@@ -661,10 +661,10 @@ function renderAdmin(){
   const pend=ADM.filter(o=>o.status==='pending'),done=ADM.filter(o=>o.status!=='pending');
   const orgRow=o=>`<div class="req"><b>${esc(o.name||'(no name)')}</b><span class="note">${esc(o.email)} · joined ${esc(new Date(o.signed_up).toLocaleDateString())}</span>${o.status==='pending'?`<span class="tag amb">Waiting</span><button type="button" class="bn small" data-orgok="${esc(o.id)}">Approve</button><button type="button" class="ghost small" data-orgno="${esc(o.id)}">Decline</button>`:o.status==='approved'?`<span class="tag g">Approved</span><button type="button" class="ghost small" data-orgno="${esc(o.id)}">Revoke</button>`:`<span class="tag x">Declined</span><button type="button" class="ghost small" data-orgok="${esc(o.id)}">Approve instead</button>`}</div>`;
   const reps=REPORTS.map(r=>{const l=LIST.find(x=>x.id===r.listing_id);return `<div class="req"><b>${l?`<a class="plink" href="#l-${esc(l.id)}">${esc(l.title)}</a>`:'(post already removed)'}</b><span class="note">${l?esc(l.org)+' · ':''}“${esc(r.reason)}” · ${esc(new Date(r.created_at).toLocaleDateString())}</span>${l?`<button type="button" class="ghost small" data-admdel="${esc(l.id)}">Remove post</button>`:''}<button type="button" class="ghost small" data-repok="${esc(r.id)}">Dismiss</button></div>`}).join('');
-  $('adminList').innerHTML=`<div class="drow"><div class="dtop"><div><h3>Organizers</h3><div class="dmeta">New organizers can’t post until you approve them.</div></div>${pend.length?`<span class="dstat" style="background:#fff1d6;color:#8a4b00">${pend.length} waiting</span>`:''}</div>
-      ${pend.map(orgRow).join('')||'<div class="note2">No one is waiting for approval.</div>'}
-      ${done.length?`<details><summary class="note2">All organizers (${done.length})</summary>${done.map(orgRow).join('')}</details>`:''}</div>
-    <div class="drow"><div class="dtop"><div><h3>Reported posts</h3><div class="dmeta">Look at the post, then remove it or dismiss the report.</div></div>${REPORTS.length?`<span class="dstat" style="background:#fff1d6;color:#8a4b00">${REPORTS.length} open</span>`:''}</div>${reps||'<div class="note2">No reports. ✓</div>'}</div>`;
+  $('adminList').innerHTML=`<div class="drow"><div class="dtop">${collBtn('adm:orgs')}<div><h3>Organizers</h3><div class="dmeta">New organizers can’t post until you approve them.</div></div>${pend.length?`<span class="dstat" style="background:#fff1d6;color:#8a4b00">${pend.length} waiting</span>`:''}</div>
+      <div data-collbody="adm:orgs"${isColl('adm:orgs')?' hidden':''}>${pend.map(orgRow).join('')||'<div class="note2">No one is waiting for approval.</div>'}
+      ${done.length?`<details><summary class="note2">All organizers (${done.length})</summary>${done.map(orgRow).join('')}</details>`:''}</div></div>
+    <div class="drow"><div class="dtop">${collBtn('adm:reps')}<div><h3>Reported posts</h3><div class="dmeta">Look at the post, then remove it or dismiss the report.</div></div>${REPORTS.length?`<span class="dstat" style="background:#fff1d6;color:#8a4b00">${REPORTS.length} open</span>`:''}</div><div data-collbody="adm:reps"${isColl('adm:reps')?' hidden':''}>${reps||'<div class="note2">No reports. ✓</div>'}</div></div>`;
 }
 {const _rr3=renderRole;renderRole=function(){_rr3();renderAdmin()}}
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
@@ -680,9 +680,9 @@ const orgKey=l=>String(l.org||'').trim().toLowerCase();
 function orgLogo(key){const l=LIST.filter(x=>isMine(x)&&orgKey(x)===key&&x.image_url).sort((a,b)=>b.createdAt-a.createdAt)[0];return l?l.image_url:null}
 function groupByOrg(list,rowFn){
   const groups=new Map();for(const l of list){const k=orgKey(l);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(l)}
-  if(groups.size<2)return list.map(rowFn).join('');
-  return [...groups.entries()].map(([k,ls])=>{const logo=orgLogo(k);
-    return `<div class="orghead">${logo?`<img class="dthumb" src="${esc(logo)}" alt="">`:`<span class="orginit">${esc(initials(ls[0].org))}</span>`}<div><b>${esc(ls[0].org)}</b><span class="note">${ls.length} fundraiser${ls.length===1?'':'s'}</span></div></div>`+ls.map(rowFn).join('')}).join('');
+  if(!groups.size)return '';
+  return [...groups.entries()].map(([k,ls])=>{const logo=orgLogo(k),ck='org:'+k,c=isColl(ck);
+    return `<button type="button" class="orghead" data-coll="${esc(ck)}" aria-expanded="${!c}">${logo?`<img class="dthumb" src="${esc(logo)}" alt="">`:`<span class="orginit">${esc(initials(ls[0].org))}</span>`}<div><b>${esc(ls[0].org)}</b><span class="note">${ls.length} fundraiser${ls.length===1?'':'s'}</span></div><span class="chev" aria-hidden="true"></span></button><div class="orgbody" data-collbody="${esc(ck)}"${c?' hidden':''}>`+ls.map(rowFn).join('')+'</div>'}).join('');
 }
 // Reuse the organization's logo when posting a new fundraiser for it.
 $('fOrg').addEventListener('change',()=>{if(editingId||fImgBlob!==undefined)return;const u=orgLogo(orgKey({org:$('fOrg').value}));fImgCurrent=u;showFImg(u)});
@@ -707,7 +707,7 @@ function orgLink(l){const p=ORGP[l.uid];return p?`<a class="plink" href="#org-${
 function renderOrgCard(){
   const box=$('orgCard');if(viewRole()!=='organizer'){box.innerHTML='';return}
   const p=ORGP[ACT||me];
-  box.innerHTML=p?`<div class="pcard" style="margin-bottom:12px"><div class="logoprev">${p.logo_url?`<img src="${esc(p.logo_url)}" alt="">`:esc(initials(p.name))}</div><div style="flex:1;min-width:0"><h3 style="margin:0">${esc(p.name)}</h3><div class="note2">hometownmatch.org/#org-${esc(p.slug)} · ${(p.levels||[]).length} sponsorship level${(p.levels||[]).length===1?'':'s'}</div></div><div class="dacts"><button type="button" class="btn outline" data-editorg="1">Edit page</button><a class="btn outline" href="#org-${esc(p.slug)}">View page</a><button type="button" class="btn primary" data-shareorg="${esc(p.owner)}">Share page</button></div></div>`
+  box.innerHTML=p?`<div class="pcard" style="margin-bottom:12px">${collBtn('page')}<div class="logoprev">${p.logo_url?`<img src="${esc(p.logo_url)}" alt="">`:esc(initials(p.name))}</div><div style="flex:1;min-width:0"><h3 style="margin:0">${esc(p.name)}</h3><div class="note2" data-collbody="page"${isColl('page')?' hidden':''}>hometownmatch.org/#org-${esc(p.slug)} · ${(p.levels||[]).length} sponsorship level${(p.levels||[]).length===1?'':'s'}</div></div><div class="dacts" data-collbody="page"${isColl('page')?' hidden':''}><button type="button" class="btn outline" data-editorg="1">Edit page</button><a class="btn outline" href="#org-${esc(p.slug)}">View page</a><button type="button" class="btn primary" data-shareorg="${esc(p.owner)}">Share page</button></div></div>`
     :`<div class="dempty" style="margin-bottom:12px"><b>Create your organization page</b><span>Your own page with a link to share: logo, cover photo, about us, upcoming events, sponsorship levels and supporters.</span><button class="btn primary" data-editorg="1">Create page</button></div>`;
 }
 function addLevelRow(name='',price='',spots=0,benefits=''){const d=document.createElement('div');d.className='tirow';d.innerHTML=`<input aria-label="Level name" maxlength="30" placeholder="Level name" value="${esc(name)}"><input aria-label="Price" type="number" min="0" step="1" placeholder="Price $" value="${esc(price)}"><input aria-label="Spots" type="number" min="0" max="500" value="${esc(spots)}"><button type="button" class="ghost small" data-rmlevel>Remove</button><textarea aria-label="What this level gets" rows="2" maxlength="400" placeholder="What this level gets">${esc(benefits)}</textarea>`;$('opLevels').appendChild(d)}
@@ -844,6 +844,18 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-qr],[data-
   if(t.dataset.qr)openQR(t.dataset.qr);else if(t.dataset.qrprint)printQR(t.dataset.qrprint);else closeQR()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('qrView').hidden)closeQR()});
 $('qrView').addEventListener('click',e=>{if(e.target===$('qrView'))closeQR()});
+
+// ── Collapsible dashboard sections, organizations and pages (remembered on this device) ──
+let COLL=new Set();try{COLL=new Set(JSON.parse(localStorage.getItem('hm-collapsed')||'[]'))}catch{}
+const isColl=k=>COLL.has(k);
+const collBtn=k=>`<button type="button" class="collbtn" data-coll="${esc(k)}" aria-expanded="${!isColl(k)}" title="Show or hide"><span class="chev" aria-hidden="true"></span></button>`;
+function setColl(k,c){c?COLL.add(k):COLL.delete(k);try{localStorage.setItem('hm-collapsed',JSON.stringify([...COLL]))}catch{}
+  document.querySelectorAll('[data-collbody]').forEach(el=>{if(el.dataset.collbody===k)el.hidden=c});
+  document.querySelectorAll('[data-coll]').forEach(el=>{if(el.dataset.coll===k)el.setAttribute('aria-expanded',String(!c))})}
+function applySecColl(){document.querySelectorAll('[data-collsec]').forEach(el=>{const k=el.dataset.collsec,c=isColl(k);el.querySelector('[data-coll]')?.setAttribute('aria-expanded',String(!c))});
+  document.querySelectorAll('[data-collbody]').forEach(el=>{if(el.dataset.collbody.startsWith('sec:'))el.hidden=isColl(el.dataset.collbody)})}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-coll]');if(!t)return;e.preventDefault();setColl(t.dataset.coll,!isColl(t.dataset.coll))});
+applySecColl();
 // ── Sign in ─────────────────────────────────────────────────────────────────
 let myRole=null,myEmail='',tipShown=false;
 const ROLE_NAMES={organizer:'Organizer',business:'Business',family:'Family / volunteer'};

@@ -328,7 +328,10 @@ button.bn,button.bo,button.bs,button.be,button.ghost{border-radius:10px}
 .dthumb{width:44px;height:44px;object-fit:cover;border-radius:10px;border:1px solid var(--rule);flex:none;background:#fff}
 .dtitle{display:flex;gap:12px;align-items:center}
 @media(max-width:480px){.evside{display:flex;gap:10px}.evside .date{flex:1}.evimg{width:64px;height:64px}}
-.orghead{display:flex;gap:12px;align-items:center;margin:14px 0 2px}
+.orghead{display:flex;gap:12px;align-items:center;margin:14px 0 2px;width:100%;background:none;border:0;padding:6px 4px;border-radius:12px;text-align:left;color:inherit;cursor:pointer;min-height:0;font:inherit}.orghead:hover{background:rgba(10,92,255,.06)}.orghead>div{flex:1;min-width:0}
+.chev{display:inline-block;width:10px;height:10px;border-right:2.5px solid currentColor;border-bottom:2.5px solid currentColor;transform:rotate(45deg);transition:transform .15s;margin:0 6px 4px}[aria-expanded="false"] .chev{transform:rotate(-45deg);margin-bottom:0}
+.collbtn{background:none;border:1px solid var(--line,#e3e8f2);border-radius:999px;width:32px;height:32px;min-height:0;padding:0;display:inline-grid;place-items:center;color:var(--ink,#0b1e4a);cursor:pointer;flex:none}.collbtn .chev{margin:0 0 3px}.collbtn[aria-expanded="false"] .chev{margin:0 2px 0 0}
+.sectitle{display:flex;gap:12px;align-items:flex-start}.sectitle .collbtn{margin-top:6px}.dtop>.collbtn{margin-right:10px;align-self:flex-start}.dtop>.collbtn+div{flex:1;min-width:0;text-align:left}.pcard>.collbtn{align-self:center}
 .orghead b{display:block;font:800 18px Figtree,Inter,sans-serif}
 .orginit{width:44px;height:44px;border-radius:10px;background:var(--alt);display:grid;place-items:center;font:800 16px Figtree,sans-serif;color:var(--mute);flex:none}
 @keyframes flash{0%,100%{box-shadow:var(--shadow)}30%{box-shadow:0 0 0 4px #0a5cff55}}
@@ -449,12 +452,13 @@ button.bn,button.bo,button.bs,button.be,button.ghost{border-radius:10px}
 </div></div>
 
 <section class="band dashband alt" id="admin" hidden><div class="wrap">
-  <div class="sechead"><div><h2>Admin</h2><p class="sub">Approve new organizers and review reported posts. Only site admins see this.</p></div></div>
-  <div class="dash" id="adminList"></div>
+  <div class="sechead" data-collsec="sec:admin"><div class="sectitle"><button type="button" class="collbtn" data-coll="sec:admin" aria-expanded="true" title="Show or hide"><span class="chev" aria-hidden="true"></span></button><div><h2>Admin</h2><p class="sub">Approve new organizers and review reported posts. Only site admins see this.</p></div></div></div>
+  <div data-collbody="sec:admin"><div class="dash" id="adminList"></div></div>
 </div></section>
 
 <section class="band dashband" id="dash" data-for="organizer" hidden><div class="wrap">
-  <div class="sechead"><div><h2>Your fundraisers</h2><p class="sub">Track pledges and volunteers, and invite businesses you think are a good fit.</p></div><div class="dacts"><button class="btn primary" data-open="event">Post a fundraiser</button><button class="btn outline" data-open="season">Post sponsor levels</button></div></div>
+  <div class="sechead" data-collsec="sec:dash"><div class="sectitle"><button type="button" class="collbtn" data-coll="sec:dash" aria-expanded="true" title="Show or hide"><span class="chev" aria-hidden="true"></span></button><div><h2>Your fundraisers</h2><p class="sub">Track pledges and volunteers, and invite businesses you think are a good fit.</p></div></div><div class="dacts"><button class="btn primary" data-open="event">Post a fundraiser</button><button class="btn outline" data-open="season">Post sponsor levels</button></div></div>
+  <div data-collbody="sec:dash">
   <div id="orgCard"></div>
   <form id="opForm" class="panel" hidden novalidate>
     <h2>Your organization page</h2>
@@ -476,6 +480,7 @@ button.bn,button.bo,button.bs,button.be,button.ghost{border-radius:10px}
     <div class="row"><button type="submit" class="btn primary">Save page</button><button type="button" class="btn outline" id="opCancel">Cancel</button><span class="err" id="opMsg"></span></div>
   </form>
   <div class="dash" id="dashList"></div>
+  </div>
 </div></section>
 
 <section class="band dashband" id="invites" data-for="business" hidden><div class="wrap">
@@ -635,7 +640,7 @@ button.bn,button.bo,button.bs,button.be,button.ghost{border-radius:10px}
   <p class="small"><a href="/privacy/" style="color:#c9d4ec">Privacy Policy</a> · <a href="/terms/" style="color:#c9d4ec">Terms of Use</a> · <a href="mailto:hello@hometownmatch.org" style="color:#c9d4ec">hello@hometownmatch.org</a></p>
 </div></footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="config.js?v=202612022035"></script>
-<script src="app.js?v=202612022035"></script>
+<script src="config.js?v=202612022039"></script>
+<script src="app.js?v=202612022039"></script>
 </body>
 </html>
