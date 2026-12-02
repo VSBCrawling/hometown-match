@@ -208,7 +208,7 @@ async function loadAll(){
     shiftN_=Object.fromEntries(N.map(r=>[r.listing_id+'|'+r.shift_id,+r.n]));
     rebuild();status(signed?'':'Browsing as a guest. Sign in to post, pledge or volunteer.');
     if(!document.activeElement?.closest?.('[data-pform],[data-jform]'))render();
-    await loadPrefs();tryDeep();
+    const firstRole=myRole===null;await loadPrefs();await loadRole();if(firstRole&&myRole&&signed&&!tipShown){tipShown=true;roleTip()}tryDeep();
   }catch(err){status('The board could not be loaded: '+(err.message||'unknown error'))}
   finally{loading=null;if(again){again=false;loadAll()}}})();
   return loading;
@@ -323,9 +323,29 @@ readHash();window.addEventListener('hashchange',()=>{readHash();tryDeep()});
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
   if(t.dataset.prefs){openPrefs();return}
   if(t.dataset.pledge&&me)setTimeout(prefill,0)});
+
+// ── Roles ───────────────────────────────────────────────────────────────────
+async function loadRole(){
+  myRole=null;if(!me){$('roleForm').hidden=true;renderAuth();return}
+  try{myRole=(await q(sb.from('profiles').select('role').eq('id',me)))[0]?.role||null}catch{myRole='?'}
+  if(myRole==='?'){myRole=null;renderAuth();return}   // roles not set up in the database yet
+  $('roleForm').hidden=!!myRole;renderAuth();
+}
+$('roleForm').addEventListener('submit',async e=>{e.preventDefault();
+  const role=document.querySelector('input[name=rRole]:checked')?.value;if(!role){$('rErr').textContent='Choose one.';return}
+  try{await q(sb.from('profiles').upsert({id:me,role,updated_at:new Date().toISOString()},{onConflict:'id'}));myRole=role;$('roleForm').hidden=true;renderAuth();roleTip()}
+  catch(err){$('rErr').textContent='Could not save: '+(err.message||'')}
+});
+function roleTip(){
+  if(myRole==='business')status('Welcome! Tap "Get alerts" in the About section to hear about fundraisers that need what you give.');
+  else if(myRole==='organizer')status('Welcome! Tap "Post a fundraiser" to share your first event and wish list.');
+  else if(myRole==='family')status('Welcome! Open your organization’s fundraiser and tap "I’m a family member: ask to join" to volunteer.');
+}
 // ── Sign in ─────────────────────────────────────────────────────────────────
-function renderAuth(email){
-  $('authbar').innerHTML=me?`<span class="note" title="${esc(email||'')}">${esc(email||'')}</span><button type="button" class="btn outline" id="signOut">Sign out</button>`
+let myRole=null,myEmail='',tipShown=false;
+const ROLE_NAMES={organizer:'Organizer',business:'Business',family:'Family / volunteer'};
+function renderAuth(email){if(email!==undefined)myEmail=email;email=myEmail;
+  $('authbar').innerHTML=me?`${myRole?`<span class="rolechip">${esc(ROLE_NAMES[myRole]||'')}</span>`:''}<span class="note" title="${esc(email||'')}">${esc(email||'')}</span><button type="button" class="btn outline" id="signOut">Sign out</button>`
     :`<button type="button" class="btn outline" id="signIn">Sign in</button><button type="button" class="btn primary" data-open="event">Post a fundraiser</button>`;
 }
 function openAuth(){$('authForm').hidden=false;$('aErr').textContent='';$('aEmail').focus();$('authForm').scrollIntoView({block:'center'})}
@@ -333,8 +353,10 @@ $('aCancel').onclick=()=>{$('authForm').hidden=true};
 $('authForm').addEventListener('submit',async e=>{e.preventDefault();
   const mode=e.submitter?.dataset.mode||'in',email=$('aEmail').value.trim(),password=$('aPass').value;
   if(!email||password.length<8){$('aErr').textContent='Enter your email and a password of at least 8 characters.';return}
+  const role=document.querySelector('input[name=aRole]:checked')?.value;
+  if(mode==='up'&&!role){$('aErr').textContent='Choose Organizer, Business or Family / volunteer.';return}
   $('aErr').textContent='Working…';
-  const r=mode==='up'?await sb.auth.signUp({email,password,options:{emailRedirectTo:location.origin+location.pathname}}):await sb.auth.signInWithPassword({email,password});
+  const r=mode==='up'?await sb.auth.signUp({email,password,options:{emailRedirectTo:location.origin+location.pathname,data:{role}}}):await sb.auth.signInWithPassword({email,password});
   if(r.error){$('aErr').textContent=r.error.message;return}
   if(mode==='up'&&!r.data.session){$('aErr').textContent='Check your email for a link to confirm your account, then sign in.';return}
   $('authForm').hidden=true;$('aPass').value='';

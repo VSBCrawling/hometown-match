@@ -50,3 +50,15 @@ Setup:
 4. Check deliveries in **Table Editor › alert_log**. Brevo's reply to each one is in the `net._http_response` table.
 
 Until the Brevo key is stored, posting works normally and no emails are sent.
+
+## Roles
+
+Everyone picks a role when they create an account: **Organizer**, **Business** or **Family / volunteer**. People who signed up before roles existed are asked once, the next time they sign in. The role shows next to their email in the top bar and decides the welcome tip they see.
+
+Setup: run `supabase/roles.sql` in the SQL Editor. To see everyone, run:
+
+```sql
+select * from admin.people order by joined desc;
+```
+
+The `admin` list is private: it cannot be reached from the app or the public API.
