@@ -172,4 +172,6 @@ Setup: run `supabase/org_pages.sql` after `organizer_approval.sql`.
 
 In **Admin › Add an organizer**, admins enter a person's name, email, organization and an optional note. The person is emailed an invitation; when they sign up (or sign in) as an **Organizer** with that email they are approved automatically, so admins aren't asked to approve them again. Pending invitations can be cancelled.
 
+**Pending invitations** (Admin) lists everyone invited who hasn't joined yet across all organizations (organizers, co-organizers, businesses, families) and families waiting for an organizer's approval.
+
 Setup: run `supabase/admin_invites.sql` after `org_pages.sql` (and again after re-running `organizer_approval.sql`).

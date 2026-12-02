@@ -82,3 +82,38 @@ begin
   return new;
 exception when others then return new;
 end $$;
+
+-- Admins: everyone invited who hasn't joined yet, and families waiting for an organizer's answer.
+create or replace function public.org_display_name(p_owner uuid) returns text
+language sql stable security definer set search_path = public as $$
+  select coalesce((select name from org_profiles where owner = p_owner),
+                  (select org from listings where owner = p_owner order by created_at desc limit 1),
+                  (select name from profiles where id = p_owner));
+$$;
+revoke all on function public.org_display_name(uuid) from public, anon;
+
+create or replace function public.admin_pending_invites()
+returns table (kind text, name text, email text, org text, detail text, invited_by text, created_at timestamptz)
+language sql stable security definer set search_path = public as $$
+  select * from (
+    select 'organizer'::text, i.name, i.email, i.org, null::text, u.email, i.created_at
+      from organizer_invites i left join auth.users u on u.id = i.invited_by where i.claimed_by is null
+    union all
+    select 'co-organizer', c.name, c.email, org_display_name(c.chair), null, u.email, c.created_at
+      from co_organizers c left join auth.users u on u.id = c.chair where c.member is null
+    union all
+    select 'business', e.business_name, e.email, l.org, l.title, u.email, e.created_at
+      from email_invites e join listings l on l.id = e.listing_id left join auth.users u on u.id = e.invited_by where e.claimed_by is null
+    union all
+    select 'family', f.family_name, f.email, org_display_name(f.org_owner), null, u.email, f.created_at
+      from family_invites f left join auth.users u on u.id = f.org_owner where f.claimed_by is null
+    union all
+    select 'family request', m.family, u.email, org_display_name(m.org_owner), m.phone, null, m.created_at
+      from memberships m left join auth.users u on u.id = m.member where m.status = 'pending'
+  ) x
+  where public.is_admin()
+  order by 7 desc
+  limit 500;
+$$;
+revoke all on function public.admin_pending_invites() from public, anon;
+grant execute on function public.admin_pending_invites() to authenticated;
