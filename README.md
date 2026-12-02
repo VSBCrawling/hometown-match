@@ -103,3 +103,9 @@ For these emails to send reliably, point Supabase at Brevo's mail server (Supaba
 Businesses tap **Create profile** (top of their page) to add a logo, About us, address, phone, website, hours, Facebook and Instagram. The public page opens at `#biz-<id>` from the supporters wall, the top-supporters strip, pledge lists and organizers' invite lists, and shows the business's trophy and the causes it has supported.
 
 Setup: run `supabase/business_profile.sql` after `permissions.sql`. It creates the `business_profiles` table and a public `logos` storage bucket (each business can only upload into its own folder).
+
+## Accepting pledges
+
+Each pledge goes **Needs your answer → Accepted → Received** (or **Declined**). Organizers use the buttons under each pledge; the business is emailed at each step. Declined pledges are hidden from the public and don't count toward totals, wish lists or trophies; only received gifts count toward trophies and the supporters wall.
+
+Setup: run `supabase/decisions.sql` after `business_profile.sql`.

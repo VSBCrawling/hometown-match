@@ -30,7 +30,7 @@ function applyTpl(k){const t=TPL[k];if(!t)return;
 
 const listings=()=>LIST;
 const allPledges=()=>PL;
-const pledgesFor=id=>allPledges().filter(p=>p.listingId===id);
+const pledgesFor=id=>allPledges().filter(p=>p.listingId===id&&p.state!=='declined');
 const isMine=l=>me&&l.uid===me;
 function status(msg){$('status').hidden=!msg;$('status').textContent=msg||''}
 
@@ -40,7 +40,7 @@ function render(){
   const events=open.filter(l=>l.kind==='event'&&(l.eventDate||'')>=today);
   const needs=open.filter(l=>l.kind==='need'),offers=open.filter(l=>l.kind==='offer');
   $('fEvents').textContent=events.length;$('fNeeds').textContent=needs.length;$('fOffers').textContent=offers.length;
-  $('fPledged').textContent=money(P.reduce((s,p)=>s+(+p.amount||0),0));
+  $('fPledged').textContent=money(P.filter(p=>p.state!=='declined').reduce((s,p)=>s+(+p.amount||0),0));
   const seasons=open.filter(l=>l.kind==='season');
   const asking=[...needs,...events,...seasons];
   const cnt=(arr,k)=>arr.filter(l=>catsOf(l).includes(k)).length;
@@ -76,11 +76,19 @@ function render(){
 }
 
 function pledgeList(l,ps){
+  const mine=isMine(l);
+  if(mine)ps=allPledges().filter(p=>p.listingId===l.id);
+  else if(me)ps=ps.concat(allPledges().filter(p=>p.listingId===l.id&&p.uid===me&&p.state==='declined'));
   if(!ps.length)return '';
-  const need=l.kind!=='offer',conf=l.confirmed||[];
-  return `<div class="pl"><b>${ps.length} ${need?'pledge':'request'}${ps.length>1?'s':''}</b>${ps.map(p=>{const ok=conf.includes(p.id);
-    return `<div><b>${p.uid&&LIST.find(x=>x.id===p.listingId)?.kind!=='offer'?`<a class="plink" href="#biz-${esc(p.uid)}">${esc(p.org)}</a>`:esc(p.org)}</b>${p.tierName?' · '+esc(p.tierName)+' level':''}${p.item?' · '+esc(p.item)+(+p.qty>1?' \u00d7 '+(+p.qty):''):(!p.tierName&&p.cat&&CN[p.cat]?' · '+esc(CN[p.cat]):'')}${+p.amount?' · '+money(p.amount):''}${ok?' <span class="tag g">Received</span>':''}${p.message?'<br>'+esc(p.message):''}<br><span class="note">${p.contact?'Contact: '+esc(p.contact):''}${p.ad&&!ok?(p.contact?' · ':'')+'wants to be featured once confirmed':''}</span>
-    <div class="mine">${need&&(isMine(l)||owner)?`<button type="button" class="ghost small" data-confirm-p="${esc(p.id)}" data-lid="${esc(l.id)}" data-luid="${esc(l.uid)}">${ok?'Undo received':'Confirm received'}</button>`:''}${(me&&p.uid===me)||owner?`<button type="button" class="ghost small" data-unpledge="${esc(p.id)}" data-puid="${esc(p.uid)}">Withdraw</button>`:''}</div></div>`}).join('')}</div>`}
+  const need=l.kind!=='offer';
+  const badge=p=>p.state==='received'?'<span class="tag g">Received ✓</span>':p.state==='accepted'?'<span class="tag">Accepted</span>':p.state==='declined'?'<span class="tag x">Declined</span>':mine?'<span class="tag amb">Needs your answer</span>':'<span class="tag">Waiting for the organizer</span>';
+  const todo=mine?ps.filter(p=>p.state==='pending').length:0;
+  return `<div class="pl"><b>${ps.length} ${need?'pledge':'request'}${ps.length>1?'s':''}${todo?` · <span style="color:#b25e00">${todo} waiting for your answer</span>`:''}</b>${ps.map(p=>{
+    const btn=(k,label,cls='ghost')=>`<button type="button" class="${cls} small" data-${k}="${esc(p.id)}">${label}</button>`;
+    const acts=mine?(p.state==='pending'?btn('accept','Accept','bn')+btn('declinep','Decline'):p.state==='accepted'?btn('received','Mark as received','bn')+btn('declinep','Decline'):p.state==='received'?btn('unreceive','Undo received'):btn('undodecide','Undo decline'))
+      :(me&&p.uid===me&&p.state!=='received'?btn('unpledge','Withdraw'):'');
+    return `<div><b>${p.uid?`<a class="plink" href="#biz-${esc(p.uid)}">${esc(p.org)}</a>`:esc(p.org)}</b>${p.tierName?' · '+esc(p.tierName)+' level':''}${p.item?' · '+esc(p.item)+(+p.qty>1?' × '+(+p.qty):''):(!p.tierName&&p.cat&&CN[p.cat]?' · '+esc(CN[p.cat]):'')}${+p.amount?' · '+money(p.amount):''} ${badge(p)}${p.message?'<br>'+esc(p.message):''}<br><span class="note">${p.contact?'Contact: '+esc(p.contact):''}${p.ad&&p.state!=='received'&&p.state!=='declined'?(p.contact?' · ':'')+'wants to be featured once received':''}</span>
+    ${acts?`<div class="mine">${acts}</div>`:''}</div>`}).join('')}</div>`}
 
 function ownerBtns(l){const mine=isMine(l),done=l.status==='done';
   return `<div class="mine">${mine?`<button type="button" class="ghost small" data-done="${esc(l.id)}">${done?'Reopen':l.kind==='event'||l.kind==='season'?'Mark finished':'Mark fulfilled'}</button><button type="button" class="ghost small" data-del="${esc(l.id)}">Remove</button>`:canWrite?`<button type="button" class="ghost small" data-report="${esc(l.id)}">Report</button>`:''}</div>`}
@@ -177,11 +185,12 @@ $('q').oninput=render;
 $('cat').onchange=e=>{filterCat=e.target.value;render()};
 
 // ── Supabase data layer ─────────────────────────────────────────────────────
+let DEC={};
 let rows={listings:[],pledges:[],confirmations:[],contacts:[],memberships:[],signups:[]};
 function rebuild(){
   const conf=new Set(rows.confirmations.map(c=>c.pledge_id));
   const contacts=Object.fromEntries(rows.contacts.map(c=>[c.pledge_id,c.contact]));
-  PL=rows.pledges.map(p=>({...p,uid:p.owner,listingId:p.listing_id,itemId:p.item_id,tierId:p.tier_id,tierName:p.tier_name,contact:contacts[p.id]||'',createdAt:Date.parse(p.created_at)}));
+  PL=rows.pledges.map(p=>({...p,state:conf.has(p.id)?'received':(DEC[p.id]||'pending'),uid:p.owner,listingId:p.listing_id,itemId:p.item_id,tierId:p.tier_id,tierName:p.tier_name,contact:contacts[p.id]||'',createdAt:Date.parse(p.created_at)}));
   LIST=rows.listings.filter(r=>r.kind!=='offer').map(r=>({...r,uid:r.owner,eventDate:r.event_date||'',date:r.date||'',time:r.time||'',venue:r.venue||'',perks:r.perks||'',season:r.season||'',createdAt:Date.parse(r.created_at),
     items:Array.isArray(r.items)?r.items:[],shifts:Array.isArray(r.shifts)?r.shifts:[],tiers:Array.isArray(r.tiers)?r.tiers:[],
     confirmed:PL.filter(p=>p.listingId===r.id&&conf.has(p.id)).map(p=>p.id)}));
@@ -206,6 +215,7 @@ async function loadAll(){
       signed?q(sb.from('signups').select('*').limit(5000)):[],
       q(sb.rpc('shift_counts'))]);
     rows={listings:L,pledges:P,confirmations:C,contacts:K,memberships:M,signups:S};
+    try{DEC=Object.fromEntries((await q(sb.from('pledge_decisions').select('pledge_id,status').limit(5000))).map(d=>[d.pledge_id,d.status]))}catch{DEC={}}
     shiftN_=Object.fromEntries(N.map(r=>[r.listing_id+'|'+r.shift_id,+r.n]));
     rebuild();status(signed?'':'Browsing as a guest. Sign in to post, pledge or volunteer.');
     if(!document.activeElement?.closest?.('[data-pform],[data-jform]'))render();
@@ -264,6 +274,14 @@ document.addEventListener('click',async e=>{
   if(t.dataset.sign){const l=LIST.find(x=>x.id===t.dataset.eid);if(!l)return;
     act(()=>q(sb.from('signups').insert({listing_id:l.id,shift_id:t.dataset.sign,family:famName(me,l.uid)})));return}
   if(t.dataset.unsign){act(()=>q(sb.from('signups').delete().eq('listing_id',t.dataset.eid).eq('shift_id',t.dataset.unsign).eq('member',me)));return}
+  {const pid=t.dataset.accept||t.dataset.declinep||t.dataset.received||t.dataset.unreceive||t.dataset.undodecide;
+   if(pid){const p=PL.find(x=>x.id===pid);if(!p)return;
+    if(t.dataset.accept){act(()=>q(sb.from('pledge_decisions').upsert({pledge_id:pid,status:'accepted',decided_at:new Date().toISOString()},{onConflict:'pledge_id'})));return}
+    if(t.dataset.declinep){if(t.dataset.sure!=='1'){t.dataset.sure='1';t.textContent='Tap again to decline';return}
+      act(async()=>{if(p.state==='received')await q(sb.from('confirmations').delete().eq('pledge_id',pid));await q(sb.from('pledge_decisions').upsert({pledge_id:pid,status:'declined',decided_at:new Date().toISOString()},{onConflict:'pledge_id'}))});return}
+    if(t.dataset.received){act(async()=>{if(p.state!=='accepted')await q(sb.from('pledge_decisions').upsert({pledge_id:pid,status:'accepted',decided_at:new Date().toISOString()},{onConflict:'pledge_id'}));await q(sb.from('confirmations').insert({pledge_id:pid}))});return}
+    if(t.dataset.unreceive){act(()=>q(sb.from('confirmations').delete().eq('pledge_id',pid)));return}
+    if(t.dataset.undodecide){act(()=>q(sb.from('pledge_decisions').delete().eq('pledge_id',pid)));return}}}
   if(t.dataset.unpledge){if(t.dataset.sure!=='1'){t.dataset.sure='1';t.textContent='Tap again to withdraw';return}act(()=>q(sb.from('pledges').delete().eq('id',t.dataset.unpledge)))}
 });
 
@@ -364,10 +382,10 @@ function renderDash(){
   const mine=LIST.filter(l=>l.uid===me&&l.kind!=='offer').sort((a,b)=>(a.status==='done')-(b.status==='done')||String(a.eventDate||a.date||'9').localeCompare(String(b.eventDate||b.date||'9')));
   if(!mine.length){$('dashList').innerHTML='<div class="dempty"><b>You haven’t posted anything yet.</b><span>Post your first fundraiser with a wish list and volunteer jobs.</span><button class="btn primary" data-open="event">Post a fundraiser</button></div>';return}
   const fams=(orgs[me]?.members||[]).length;
-  $('dashList').innerHTML=mine.map(l=>{const ps=PL.filter(p=>p.listingId===l.id),inv=INV.filter(i=>i.listing_id===l.id);
+  $('dashList').innerHTML=mine.map(l=>{const all=PL.filter(p=>p.listingId===l.id),ps=all.filter(p=>p.state!=='declined'),todo=all.filter(p=>p.state==='pending').length,inv=INV.filter(i=>i.listing_id===l.id);
     const total=ps.reduce((s,p)=>s+(+p.amount||0),0),jobs=(l.shifts||[]).reduce((s,j)=>s+(shiftN(l.id,j.id)),0),spots=(l.shifts||[]).reduce((s,j)=>s+(+j.spots||0),0);
     return `<div class="drow"><div class="dtop"><div><h3>${esc(l.title)}</h3><div class="dmeta">${esc(KIND[l.kind]||'')}${l.eventDate?' · '+esc(fmtDate(l.eventDate)):''} · ${esc(l.town)}${l.status==='done'?' · finished':''}</div></div>
-      <div class="dstats"><span class="dstat">${ps.length} pledge${ps.length===1?'':'s'}${total?' · '+money(total):''}</span><span class="dstat">${l.confirmed.length} confirmed</span>${spots?`<span class="dstat">${jobs} of ${spots} volunteer spots</span>`:''}<span class="dstat">${inv.length} invited</span></div></div>
+      <div class="dstats">${todo?`<span class="dstat" style="background:#fff1d6;color:#8a4b00">${todo} to review</span>`:''}<span class="dstat">${ps.length} pledge${ps.length===1?'':'s'}${total?' · '+money(total):''}</span><span class="dstat">${l.confirmed.length} received</span>${spots?`<span class="dstat">${jobs} of ${spots} volunteer spots</span>`:''}<span class="dstat">${inv.length} invited</span></div></div>
       <div class="dacts"><button type="button" class="btn primary" data-invite="${esc(l.id)}">${openInvite===l.id?'Close':'Invite businesses'}</button><a class="btn outline" href="#l-${esc(l.id)}">View and manage</a></div>
       ${openInvite===l.id?invitePanel(l,inv):''}</div>`}).join('')+`<p class="note2">${fams} approved ${fams===1?'family':'families'} can sign up for your volunteer jobs.</p>`;
 }
@@ -387,8 +405,8 @@ function renderInvites(){
   if(viewRole()!=='business'){$('inviteList').innerHTML='';return}
   const mine=INV.filter(i=>i.business===me).map(i=>({i,l:LIST.find(x=>x.id===i.listing_id)})).filter(x=>x.l);
   if(!mine.length){$('inviteList').innerHTML=`<div class="dempty"><b>No invitations yet.</b><span>${myPrefs?'Organizers can find you because you set up alerts. Invitations will appear here.':'Set up alerts so organizers can find your business and invite you.'}</span>${myPrefs?'':'<button class="btn primary" data-prefs="1">Get alerts</button>'}</div>`;return}
-  $('inviteList').innerHTML=mine.map(({i,l})=>{const done=PL.some(p=>p.listingId===l.id&&p.uid===me);
-    return `<div class="drow"><div class="dtop"><div><h3>${esc(l.title)}</h3><div class="dmeta">${esc(l.org)} invited you${l.eventDate?' · '+esc(fmtDate(l.eventDate)):''} · ${esc(l.town)}</div></div>${done?'<span class="tag g">You pledged ✓</span>':''}</div>
+  $('inviteList').innerHTML=mine.map(({i,l})=>{const mp=PL.find(p=>p.listingId===l.id&&p.uid===me),done=!!mp;
+    return `<div class="drow"><div class="dtop"><div><h3>${esc(l.title)}</h3><div class="dmeta">${esc(l.org)} invited you${l.eventDate?' · '+esc(fmtDate(l.eventDate)):''} · ${esc(l.town)}</div></div>${mp?`<span class="tag ${mp.state==='declined'?'x':'g'}">${{pending:'Pledged, waiting for answer',accepted:'Pledge accepted',received:'Gift received \u2713',declined:'Pledge declined'}[mp.state]}</span>`:''}</div>
       ${i.note?`<div class="note2">“${esc(i.note)}”</div>`:''}
       <div class="dacts">${done?'':`<button type="button" class="btn primary" data-pledge="${esc(l.id)}">Help with one tap</button>`}<a class="btn outline" href="#l-${esc(l.id)}">See details</a></div></div>`}).join('');
 }
