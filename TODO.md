@@ -12,6 +12,7 @@
 - [ ] Have a lawyer review the Privacy Policy and Terms of Use; add the legal operator name and governing state.
 
 ## Done
+- [x] QR code for every fundraiser, sponsorship and need: scan to open it, download the image, or print a flyer.
 - [x] Event templates (bingo, poker night, golf outing, 5K, spaghetti dinner, trivia, basket raffle, pancake breakfast, car wash, chicken BBQ, silent auction, carnival, game day) and copying a past event (Copy button or "Start from" menu).
 - [x] Organization landing pages (#org-your-name) with cover photo, logo, about, contact, upcoming and past events, supporters and family sign-up.
 - [x] Saved organization sponsorship levels, shown on the organization page and pre-filled when posting season sponsor levels.

@@ -104,7 +104,7 @@ function pledgeList(l,ps){
     ${acts?`<div class="mine">${acts}</div>`:''}</div>`}).join('')}</div>`}
 
 function ownerBtns(l){const mine=isMine(l),done=l.status==='done';
-  return `<div class="mine"><button type="button" class="ghost small" data-share="${esc(l.id)}">Share</button>${mine?`<button type="button" class="bn small" data-edit="${esc(l.id)}">Edit</button><button type="button" class="ghost small" data-done="${esc(l.id)}">${done?'Reopen':l.kind==='event'||l.kind==='season'?'Mark finished':'Mark fulfilled'}</button><button type="button" class="ghost small" data-del="${esc(l.id)}">Remove</button>`:canWrite?`<button type="button" class="ghost small" data-report="${esc(l.id)}">Report</button>`:''}</div>`}
+  return `<div class="mine"><button type="button" class="ghost small" data-share="${esc(l.id)}">Share</button><button type="button" class="ghost small" data-qr="${esc(l.id)}">QR code</button>${mine?`<button type="button" class="bn small" data-edit="${esc(l.id)}">Edit</button><button type="button" class="ghost small" data-done="${esc(l.id)}">${done?'Reopen':l.kind==='event'||l.kind==='season'?'Mark finished':'Mark fulfilled'}</button><button type="button" class="ghost small" data-del="${esc(l.id)}">Remove</button>`:canWrite?`<button type="button" class="ghost small" data-report="${esc(l.id)}">Report</button>`:''}</div>`}
 
 function progress(l,ps){const total=ps.reduce((s,p)=>s+(+p.amount||0),0);
   return +l.amount>0?`<div class="prog"><div style="width:${Math.min(100,total/l.amount*100)}%"></div></div><div class="note">${money(total)} pledged of ${money(l.amount)} goal</div>`:''}
@@ -433,7 +433,7 @@ function renderDash(){
     const total=ps.reduce((s,p)=>s+(+p.amount||0),0),jobs=(l.shifts||[]).reduce((s,j)=>s+(shiftN(l.id,j.id)),0),spots=(l.shifts||[]).reduce((s,j)=>s+(+j.spots||0),0);
     return `<div class="drow"><div class="dtop"><div><h3 class="dtitle">${l.image_url?`<img class="dthumb" src="${esc(l.image_url)}" alt="" loading="lazy">`:''}${esc(l.title)}</h3><div class="dmeta">${esc(KIND[l.kind]||'')}${l.eventDate?' · '+esc(fmtDate(l.eventDate)):''} · ${esc(l.town)}${l.status==='done'?' · finished':''}</div></div>
       <div class="dstats">${todo?`<span class="dstat" style="background:#fff1d6;color:#8a4b00">${todo} to review</span>`:''}<span class="dstat">${ps.length} pledge${ps.length===1?'':'s'}${total?' · '+money(total):''}</span><span class="dstat">${l.confirmed.length} received</span>${spots?`<span class="dstat">${jobs} of ${spots} volunteer spots</span>`:''}<span class="dstat">${inv.length+EI.filter(e=>e.listing_id===l.id&&!e.claimed_by).length} invited</span></div></div>
-      <div class="dacts"><button type="button" class="btn primary" data-invite="${esc(l.id)}">${openInvite===l.id?'Close':'Invite businesses'}</button><button type="button" class="btn outline" data-edit="${esc(l.id)}">Edit</button>${l.kind==='event'?`<button type="button" class="btn outline" data-copyev="${esc(l.id)}">Copy</button>`:''}<a class="btn outline" href="#l-${esc(l.id)}">View and manage</a></div>
+      <div class="dacts"><button type="button" class="btn primary" data-invite="${esc(l.id)}">${openInvite===l.id?'Close':'Invite businesses'}</button><button type="button" class="btn outline" data-edit="${esc(l.id)}">Edit</button>${l.kind==='event'?`<button type="button" class="btn outline" data-copyev="${esc(l.id)}">Copy</button>`:''}<button type="button" class="btn outline" data-qr="${esc(l.id)}">QR code</button><a class="btn outline" href="#l-${esc(l.id)}">View and manage</a></div>
       ${openInvite===l.id?invitePanel(l,inv):''}</div>`})+famHtml+teamHtml();
 }
 function invitePanel(l,inv){
@@ -802,6 +802,47 @@ function copyEvent(id){const l=LIST.find(x=>x.id===id);if(!l)return;
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t||!t.dataset.copyev)return;
   if(!canPost()){status('Your organizer account is waiting for approval.');return}
   openForm('event');$('fTpl').value='copy:'+t.dataset.copyev;applyTpl('copy:'+t.dataset.copyev);setTimeout(()=>$('form').scrollIntoView({block:'start'}),60)});
+
+// ── QR code for each fundraiser: scan to open it; download or print a flyer ──
+let qrLib=null;
+function loadQR(){return qrLib||(qrLib=new Promise((ok,no)=>{const s=document.createElement('script');
+  s.src='https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js';s.onload=()=>ok(window.qrcode);s.onerror=()=>{qrLib=null;no(new Error('QR'))};document.head.appendChild(s)}))}
+function qrModules(url){const q=window.qrcode(0,'M');q.addData(url);q.make();return q}
+function qrSvg(q,px){const n=q.getModuleCount(),m=4,t=n+m*2;let d='';
+  for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))d+=`M${c+m} ${r+m}h1v1h-1z`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${t} ${t}" width="${px}" height="${px}" shape-rendering="crispEdges" role="img" aria-label="QR code"><rect width="${t}" height="${t}" fill="#fff"/><path d="${d}" fill="#0b1e4a"/></svg>`}
+function qrPng(q,size){const n=q.getModuleCount(),m=4,t=n+m*2,s=Math.max(1,Math.floor(size/t)),cv=document.createElement('canvas');cv.width=cv.height=t*s;
+  const g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,cv.width,cv.height);g.fillStyle='#0b1e4a';
+  for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))g.fillRect((c+m)*s,(r+m)*s,s,s);return cv.toDataURL('image/png')}
+const fileName=s=>String(s||'fundraiser').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,50)||'fundraiser';
+async function openQR(id){const l=LIST.find(x=>x.id===id);if(!l)return;
+  try{await loadQR()}catch{status('Could not load the QR code. Check your connection and try again.');return}
+  const url=linkFor(l),q=qrModules(url),when=[l.eventDate?fmtDate(l.eventDate):'',l.time||'',l.venue||''].filter(Boolean).join(' · ');
+  $('qrSheet').innerHTML=`<div class="qrbox"><button type="button" class="bclose" data-qrclose aria-label="Close">✕</button>
+    <h2 id="qrTitle">${esc(l.title)}</h2><p class="note2">${esc(l.org)}${when?' · '+esc(when):''}</p>
+    <div class="qrimg">${qrSvg(q,260)}</div>
+    <p class="note2">Scan with a phone camera to open this fundraiser on Hometown Match.</p>
+    <p class="qrurl">${esc(url.replace(/^https?:\/\//,''))}</p>
+    <div class="qracts"><button type="button" class="btn primary" data-qrprint="${esc(l.id)}">Print a flyer</button><a class="btn outline" download="${esc(fileName(l.title))}-qr.png" href="${qrPng(q,1200)}">Download image</a><button type="button" class="btn outline" data-share="${esc(l.id)}">Share link</button></div></div>`;
+  $('qrView').hidden=false;document.body.style.overflow='hidden';setTimeout(()=>$('qrSheet').querySelector('.bclose')?.focus(),30)}
+function closeQR(){$('qrView').hidden=true;document.body.style.overflow=''}
+function printQR(id){const l=LIST.find(x=>x.id===id);if(!l||!window.qrcode)return;const url=linkFor(l),q=qrModules(url);
+  const when=[l.eventDate?new Date(l.eventDate+'T12:00').toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric',year:'numeric'}):'',l.time||'',l.venue||''].filter(Boolean).map(esc).join('<br>');
+  const w=window.open('','_blank');if(!w){status('Allow pop-ups to print the flyer.');return}
+  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(l.title)}</title><style>
+    @page{margin:.6in}body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#0b1e4a;text-align:center;margin:0}
+    .org{font-size:20px;color:#5d6b82;margin:10px 0 4px}h1{font-size:40px;margin:0 0 12px;line-height:1.1}.when{font-size:20px;line-height:1.5;margin-bottom:18px}
+    .qr svg{width:4.2in;height:4.2in}.cta{font-size:26px;font-weight:700;margin:14px 0 6px}.url{font-size:15px;color:#5d6b82;word-break:break-all}
+    .foot{margin-top:26px;font-size:14px;color:#5d6b82;display:flex;align-items:center;justify-content:center;gap:8px}.foot img{width:28px;height:28px}</style></head><body>
+    ${l.image_url?`<img src="${esc(l.image_url)}" alt="" style="max-height:1.3in;max-width:3in;object-fit:contain">`:''}
+    <div class="org">${esc(l.org)}</div><h1>${esc(l.title)}</h1>${when?`<div class="when">${when}</div>`:''}
+    <div class="qr">${qrSvg(q,400)}</div><div class="cta">Scan to help out</div><div class="url">${esc(url.replace(/^https?:\/\//,''))}</div>
+    <div class="foot"><img src="${esc(location.origin+location.pathname.replace(/[^/]*$/,''))}icon.svg" alt="">Hometown Match · Local fundraising</div>
+    <script>window.onload=()=>setTimeout(()=>window.print(),300)<\/script></body></html>`);w.document.close()}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-qr],[data-qrclose],[data-qrprint]');if(!t)return;
+  if(t.dataset.qr)openQR(t.dataset.qr);else if(t.dataset.qrprint)printQR(t.dataset.qrprint);else closeQR()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('qrView').hidden)closeQR()});
+$('qrView').addEventListener('click',e=>{if(e.target===$('qrView'))closeQR()});
 // ── Sign in ─────────────────────────────────────────────────────────────────
 let myRole=null,myEmail='',tipShown=false;
 const ROLE_NAMES={organizer:'Organizer',business:'Business',family:'Family / volunteer'};

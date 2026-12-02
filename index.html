@@ -338,6 +338,9 @@ button.bn,button.bo,button.bs,button.be,button.ghost{border-radius:10px}
 .slugrow input{border:0;padding-left:0}.slugrow .note{white-space:nowrap;font-weight:400}
 .coverprev{width:128px}
 .sheet.wide{max-width:900px}
+.sheet.narrow{max-width:440px}.qrbox{position:relative;padding:28px 24px 24px;text-align:center}.qrbox h2{margin:0 30px 4px;font-size:1.3rem}.qrbox .bclose{top:10px;right:10px;background:var(--soft,#eef2f8);color:var(--ink,#0b1e4a)}
+.qrimg{display:inline-block;margin:14px 0 6px;padding:8px;background:#fff;border-radius:14px;border:1px solid var(--line,#e3e8f2)}.qrimg svg{display:block;width:min(260px,70vw);height:auto}
+.qrurl{font-size:.85rem;color:var(--muted,#5d6b82);word-break:break-all;margin:4px 0 16px}.qracts{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
 .ohero{position:relative;min-height:220px;background:#0b1e4a center/cover no-repeat;color:#fff;display:flex;align-items:flex-end}
 .ohero::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(11,30,74,.15),rgba(11,30,74,.85))}
 .oheroin{position:relative;display:flex;gap:18px;align-items:flex-end;padding:24px 28px;width:100%}
@@ -622,6 +625,7 @@ button.bn,button.bo,button.bs,button.be,button.ghost{border-radius:10px}
 </div></section>
 
 <div class="overlay" id="orgView" hidden role="dialog" aria-modal="true" aria-labelledby="orgTitle"><div class="sheet wide" id="orgSheet"></div></div>
+<div class="overlay" id="qrView" hidden role="dialog" aria-modal="true" aria-labelledby="qrTitle"><div class="sheet narrow" id="qrSheet"></div></div>
 <div class="overlay" id="bizView" hidden role="dialog" aria-modal="true" aria-labelledby="bizTitle"><div class="sheet" id="bizSheet"></div></div>
 
 <footer class="footer"><div class="wrap footin">
@@ -631,7 +635,7 @@ button.bn,button.bo,button.bs,button.be,button.ghost{border-radius:10px}
   <p class="small"><a href="/privacy/" style="color:#c9d4ec">Privacy Policy</a> · <a href="/terms/" style="color:#c9d4ec">Terms of Use</a> · <a href="mailto:hello@hometownmatch.org" style="color:#c9d4ec">hello@hometownmatch.org</a></p>
 </div></footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="config.js?v=202612022020"></script>
-<script src="app.js?v=202612022020"></script>
+<script src="config.js?v=202612022028"></script>
+<script src="app.js?v=202612022028"></script>
 </body>
 </html>
