@@ -310,6 +310,9 @@ button.bn,button.bo,button.bs,button.be,button.ghost{border-radius:10px}
 .pcard{display:flex;gap:16px;align-items:center;flex-wrap:wrap;background:var(--bg);border:1px solid var(--rule);border-radius:14px;padding:16px 18px;box-shadow:var(--shadow)}
 @media(max-width:600px){.bfacts{grid-template-columns:1fr}.bhero{padding:22px 20px}.bbody{padding:20px}.blogo{width:64px;height:64px;font-size:26px}}
 .tag.amb{background:#fff1d6;color:#8a4b00}
+.tabs{display:inline-flex;background:var(--alt);border-radius:12px;padding:4px;gap:4px}
+.tab{background:transparent;border:0;border-radius:9px;padding:9px 16px;min-height:40px;font-weight:700;color:var(--mute)}
+.tab[aria-selected=true]{background:var(--bg);color:var(--ink);box-shadow:var(--shadow)}
 .prefs{margin-top:16px;border-top:1px solid var(--rule);padding-top:16px}
 .prefs .asks{margin-top:6px}
 .filled{background:#e8efff;color:#0a5cff;border-radius:8px;padding:8px 12px;font-size:14px;margin-bottom:12px}
@@ -383,20 +386,22 @@ button.bn,button.bo,button.bs,button.be,button.ghost{border-radius:10px}
     <div class="row"><button type="submit" class="btn primary">Save new password</button><span class="err" id="rpErr"></span></div>
   </form>
   <form id="authForm" class="panel" hidden novalidate>
-    <h2>Sign in</h2>
-    <p class="note" style="margin:4px 0 14px">New here? Enter your email, choose a password, pick who you are, and tap Create account.</p>
+    <div class="tabs" role="tablist"><button type="button" class="tab" id="tabIn" role="tab" data-amode="in">Sign in</button><button type="button" class="tab" id="tabUp" role="tab" data-amode="up">Create account</button></div>
+    <p class="note" id="aIntro" style="margin:12px 0 14px"></p>
     <div class="grid2">
       <label>Email<input id="aEmail" type="email" autocomplete="email" maxlength="120"></label>
-      <label>Password (8 or more characters)<input id="aPass" type="password" autocomplete="current-password" minlength="8"></label>
+      <label><span id="aPassLabel">Password</span><input id="aPass" type="password" autocomplete="current-password" minlength="8"></label>
     </div>
-    <label id="aNameWrap" style="margin-top:12px">New account? Business, organization or family name<input id="aName" maxlength="80" autocomplete="organization" placeholder="e.g. Main Street Bakery, Warriors Boosters, The Garcia family"></label>
-    <fieldset class="roles" id="aRoles"><legend>New account? Tell us who you are *</legend>
+    <div data-up hidden>
+    <label style="margin-top:12px">Business, organization or family name *<input id="aName" maxlength="80" autocomplete="organization" placeholder="e.g. Main Street Bakery, Warriors Boosters, The Garcia family"></label>
+    <fieldset class="roles" id="aRoles"><legend>Who are you? *</legend>
       <label class="role"><input type="radio" name="aRole" value="organizer"><span><b>Organizer</b><small>I run fundraisers for a school, team, charity or group</small></span></label>
       <label class="role"><input type="radio" name="aRole" value="business"><span><b>Business</b><small>I own or work for a local business that wants to help</small></span></label>
       <label class="role"><input type="radio" name="aRole" value="family"><span><b>Family / volunteer</b><small>I'm part of an organization and want to help at events</small></span></label>
     </fieldset>
-    <div class="row"><button type="submit" class="bn" data-mode="in">Sign in</button><button type="submit" class="ghost" data-mode="up">Create account</button><button type="button" class="ghost" id="aCancel">Cancel</button><span class="err" id="aErr"></span></div>
-    <p class="note" style="margin:10px 0 0"><button type="submit" class="linkbtn" data-mode="forgot">Forgot password?</button></p>
+    </div>
+    <div class="row"><button type="submit" class="btn primary" id="aSubmit">Sign in</button><button type="button" class="btn outline" id="aCancel">Cancel</button><span class="err" id="aErr"></span></div>
+    <p class="note" data-in style="margin:10px 0 0"><button type="submit" class="linkbtn" data-mode="forgot">Forgot password?</button></p>
   </form>
 </div></div>
 
@@ -558,7 +563,7 @@ button.bn,button.bo,button.bs,button.be,button.ghost{border-radius:10px}
   <p class="small">Sponsorships and donations are arranged directly between businesses and organizers. To report a post, use its Report button.</p>
 </div></footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="config.js?v=202612021707"></script>
-<script src="app.js?v=202612021707"></script>
+<script src="config.js?v=202612021753"></script>
+<script src="app.js?v=202612021753"></script>
 </body>
 </html>

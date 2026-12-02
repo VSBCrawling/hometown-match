@@ -253,7 +253,7 @@ $('form').addEventListener('submit',async e=>{e.preventDefault();
 
 document.addEventListener('click',async e=>{
   const t=e.target.closest('button');if(!t)return;
-  if(t.id==='signIn'||t.id==='signUp'){openAuth();return}
+  if(t.id==='signIn'||t.id==='signUp'){openAuth(t.id==='signIn'?'in':'up');return}
   if(t.id==='signOut'){await sb.auth.signOut();return}
   if(t.dataset.open){if(!me){openAuth();return}if(myRole&&myRole!=='organizer'){status('Only organizer accounts can post fundraisers.');return}openForm(t.dataset.open);return}
   if(t.dataset.cat){filterCat=filterCat===t.dataset.cat?'':t.dataset.cat;$('cat').value=filterCat;render();return}
@@ -541,7 +541,15 @@ function renderAuth(email){if(email!==undefined)myEmail=email;email=myEmail;try{
   $('authbar').innerHTML=me?`${myRole?`<span class="rolechip">${esc(ROLE_NAMES[myRole]||'')}</span>`:''}<span class="note" title="${esc(email||'')}">${esc(email||'')}</span><button type="button" class="btn outline" id="signOut">Sign out</button>`
     :`<button type="button" class="btn outline" id="signIn">Sign in</button><button type="button" class="btn primary" id="signUp">Join free</button>`;
 }
-function openAuth(){$('authForm').hidden=false;$('aErr').textContent='';$('aEmail').focus();$('authForm').scrollIntoView({block:'center'})}
+let authMode='in';
+function setAuthMode(m){authMode=m;const up=m==='up';
+  $('tabIn').setAttribute('aria-selected',String(!up));$('tabUp').setAttribute('aria-selected',String(up));
+  document.querySelectorAll('#authForm [data-up]').forEach(el=>el.hidden=!up);document.querySelectorAll('#authForm [data-in]').forEach(el=>el.hidden=up);
+  $('aSubmit').textContent=up?'Create account':'Sign in';$('aPassLabel').textContent=up?'Choose a password (8 or more characters)':'Password';
+  $('aPass').autocomplete=up?'new-password':'current-password';
+  $('aIntro').textContent=up?'New to Hometown Match? Enter your email, choose a password, and tell us who you are.':'Welcome back. Enter the email and password you signed up with.';$('aErr').textContent=''}
+function openAuth(m){setAuthMode(m||'up');$('authForm').hidden=false;$('aEmail').focus();$('authForm').scrollIntoView({block:'center'})}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-amode]');if(t){setAuthMode(t.dataset.amode);$('aEmail').focus()}});
 $('aCancel').onclick=()=>{$('authForm').hidden=true};
 $('resetForm').addEventListener('submit',async e=>{e.preventDefault();
   const p1=$('rPass').value,p2=$('rPass2').value;
@@ -553,7 +561,7 @@ $('resetForm').addEventListener('submit',async e=>{e.preventDefault();
   $('resetForm').hidden=true;$('rPass').value=$('rPass2').value='';status('Your password has been changed. You are signed in.');
 });
 $('authForm').addEventListener('submit',async e=>{e.preventDefault();
-  const mode=e.submitter?.dataset.mode||'in',email=$('aEmail').value.trim(),password=$('aPass').value;
+  const mode=e.submitter?.dataset.mode==='forgot'?'forgot':authMode,email=$('aEmail').value.trim(),password=$('aPass').value;
   if(mode==='forgot'){
     if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){$('aErr').textContent='Enter your email above first, then tap Forgot password.';return}
     $('aErr').textContent='Sending…';
@@ -567,7 +575,7 @@ $('authForm').addEventListener('submit',async e=>{e.preventDefault();
   if(mode==='up'&&!name){$('aErr').textContent='Add your business, organization or family name.';return}
   $('aErr').textContent='Working…';
   const r=mode==='up'?await sb.auth.signUp({email,password,options:{emailRedirectTo:location.origin+location.pathname,data:{role,name}}}):await sb.auth.signInWithPassword({email,password});
-  if(r.error){$('aErr').textContent=r.error.message;return}
+  if(r.error){$('aErr').textContent=/invalid login/i.test(r.error.message)?'That email and password don\u2019t match an account. New here? Tap Create account above.':/already registered/i.test(r.error.message)?'That email already has an account. Tap Sign in above, or Forgot password.':r.error.message;return}
   if(mode==='up'&&!r.data.session){$('aErr').textContent='Check your email for a link to confirm your account, then sign in.';return}
   $('authForm').hidden=true;$('aPass').value='';
 });
