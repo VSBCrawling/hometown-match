@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Hometown Match</title>
-<meta name="description" content="Connect local charities and fundraising teams with local businesses who want to help.">
+<meta name="description" content="People helping people through fundraising. Connect local charities, schools and teams with local businesses who want to help.">
 <meta name="theme-color" content="#0a5cff">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -156,6 +156,11 @@ label.chk{display:flex;gap:8px;align-items:center;font-weight:600}
 .authbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-top:14px}
 .authbar .note{overflow-wrap:anywhere}
 .foot{color:var(--mute);font-size:14px;border-top:1px solid var(--rule)}
+.brand{display:flex;align-items:center;gap:16px;margin-bottom:12px}
+.brand img{border-radius:15px;box-shadow:0 0 0 1px var(--rule);flex:none}
+.brand h1{margin:0}
+.tagline{margin:4px 0 0;font-weight:600;color:var(--mute);font-size:17px}
+@media(max-width:480px){.brand img{width:52px;height:52px;border-radius:12px}}
 </style>
 </head>
 <body>
@@ -164,7 +169,7 @@ label.chk{display:flex;gap:8px;align-items:center;font-weight:600}
 <div class="band"><div class="wrap">
   <div class="top">
     <div>
-      <h1>Hometown Match</h1>
+      <div class="brand"><img src="icon.svg" alt="" width="64" height="64"><div><h1>Hometown Match</h1><p class="tagline">People helping people through fundraising</p></div></div>
       <p class="lede">Local charities, schools and teams post fundraisers and sponsor levels. Local businesses pledge help and get thanked on the supporters wall. Families sign up to volunteer.</p>
     </div>
     <div class="figs">

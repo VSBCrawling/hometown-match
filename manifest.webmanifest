@@ -1,7 +1,7 @@
 {
   "name": "Hometown Match",
   "short_name": "Hometown",
-  "description": "Connect local fundraisers with local businesses.",
+  "description": "People helping people through fundraising.",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#ffffff",
