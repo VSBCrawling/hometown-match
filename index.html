@@ -190,10 +190,11 @@ html{scroll-behavior:smooth;scroll-padding-top:76px}
 .logo small{font:600 12px Inter,system-ui,sans-serif;color:var(--mute);letter-spacing:.01em;margin-top:3px}
 .footer .logo small{color:#8fa0c6}
 .logo img{border-radius:9px;box-shadow:0 0 0 1px var(--rule)}
-.links{display:flex;gap:4px;margin-right:auto}
-.links a{color:var(--mute);text-decoration:none;font-weight:600;font-size:15px;padding:8px 10px;border-radius:8px;white-space:nowrap}
+.links{display:flex;gap:6px;margin-right:auto;flex:none}.menubtn{display:none}
+.links a{color:var(--mute);text-decoration:none;font-weight:600;font-size:15px;padding:8px 12px;flex:none;border-radius:8px;white-space:nowrap}
 .links a:hover{color:var(--ink);background:var(--alt)}
-.nav .authbar{margin:0;flex-wrap:nowrap;gap:12px}
+.nav .authbar{margin:0 0 0 auto;flex-wrap:nowrap;gap:12px;min-width:0}
+.nav .authbar .rolechip{flex:none}.nav .authbar .who{font-weight:700;color:var(--ink);font-size:14px;max-width:24ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .nav .authbar .note{font-size:14px;max-width:22ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hero{background:radial-gradient(1200px 500px at 85% -10%,#1c3f8f 0%,transparent 60%),var(--navy);color:#fff;padding-block:clamp(48px,7vw,96px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
 .heroin{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:48px;align-items:center;padding:0}
@@ -395,17 +396,23 @@ button.bn,button.bo,button.bs,button.be,button.ghost{border-radius:10px}
 .footer{background:var(--navy);color:#c9d4ec;padding-block:40px;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));padding-bottom:calc(40px + env(safe-area-inset-bottom,0px))}
 .footer .logo{color:#fff}
 .footer p{margin:12px 0 0}.footer .small{font-size:14px;color:#8fa0c6}
-@media(max-width:1180px){.links a[href="#board"]{display:none}}
-@media(max-width:960px){.links{display:none}.nav .authbar .note{display:none}.heroin{grid-template-columns:1fr;gap:32px}}
+@media(min-width:1241px){.links a[href="#board"]{display:none}}
+@media(max-width:1240px){.menubtn{display:inline-grid;gap:4px;align-content:center;justify-items:center;width:42px;height:42px;min-height:0;padding:0;border:1px solid var(--rule);border-radius:10px;background:var(--bg);cursor:pointer;flex:none;order:3}
+  .menubtn span{display:block;width:18px;height:2px;border-radius:2px;background:var(--ink)}
+  .links{display:none;position:absolute;top:100%;right:max(5vw,16px);left:auto;flex-direction:column;gap:2px;margin:6px 0 0;padding:8px;min-width:220px;background:var(--bg);border:1px solid var(--rule);border-radius:14px;box-shadow:0 18px 40px rgba(11,30,74,.18)}
+  .nav.open .links{display:flex}.links a,.links a[href="#board"]{display:block;padding:10px 12px}.navin{position:relative}}
+@media(max-width:960px){.nav .authbar .note{display:none}.heroin{grid-template-columns:1fr;gap:32px}}
 @media(max-width:760px){.how{grid-template-columns:1fr;gap:18px}.postgroup .btn{flex:1 1 auto}}
-@media(max-width:600px){.nav .authbar .btn.primary{display:none}}
+@media(max-width:600px){.nav .authbar .btn.primary{display:none}.nav .authbar .rolechip,.nav .authbar .who{display:none}}
+@media(max-width:760px){.nav .authbar .who{max-width:14ch}}
 @media(max-width:480px){.logo span{font-size:17px}.stat{padding:16px}.hero h1{max-width:none}}
 </style>
 </head>
 <body>
 <header class="nav"><div class="navin">
   <a class="logo" href="#top"><img src="icon.svg?v=202612021944" alt="" width="36" height="36"><span>Hometown Match<small>Local fundraising</small></span></a>
-  <nav class="links" aria-label="Sections"><a href="#fundraisers">Fundraisers</a><a href="#sponsorships">Sponsorships</a><a href="#supporters">Supporters</a><a href="#find">Find</a><a href="#board">Other needs</a><a href="#about">About</a></nav>
+  <button type="button" class="menubtn" id="menuBtn" aria-expanded="false" aria-controls="navLinks" aria-label="Menu"><span></span><span></span><span></span></button>
+  <nav class="links" id="navLinks" aria-label="Sections"><a href="#fundraisers">Fundraisers</a><a href="#sponsorships">Sponsorships</a><a href="#supporters">Supporters</a><a href="#find">Find</a><a href="#board">Other needs</a><a href="#about">About</a></nav>
   <div class="authbar" id="authbar"></div>
 </div></header>
 
@@ -676,7 +683,7 @@ button.bn,button.bo,button.bs,button.be,button.ghost{border-radius:10px}
   <p class="small"><a href="/privacy/" style="color:#c9d4ec">Privacy Policy</a> · <a href="/terms/" style="color:#c9d4ec">Terms of Use</a> · <a href="mailto:hello@hometownmatch.org" style="color:#c9d4ec">hello@hometownmatch.org</a></p>
 </div></footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="config.js?v=202612022332"></script>
-<script src="app.js?v=202612022332"></script>
+<script src="config.js?v=202612022338"></script>
+<script src="app.js?v=202612022338"></script>
 </body>
 </html>

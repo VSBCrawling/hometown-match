@@ -1013,11 +1013,21 @@ async function quickAlerts(on,box){const msg=t=>{const n=box.closest('.qalerts')
   catch(err){box.checked=!on;msg(/business_prefs/.test(err.message||'')&&/exist|find/i.test(err.message||'')?'Alerts are not switched on for this site yet.':'Couldn’t change alerts: '+(err.message||''))}}
 document.addEventListener('change',e=>{const t=e.target;if(t.matches&&t.matches('input[data-qalert]')){t.disabled=true;quickAlerts(t.checked,t).finally(()=>{t.disabled=false})}});
 {const _rrQ=renderRole;renderRole=function(){_rrQ();try{renderQuickAlerts()}catch{}}}
+
+// Show who you are (company, organization or family) instead of your email in the top bar.
+function whoName(){if(!me)return '';try{
+  if(myRole==='business')return BPF[me]?.name||myPrefs?.org||PL.filter(p=>p.uid===me).sort((a,b)=>b.createdAt-a.createdAt)[0]?.org||'Your business';
+  if(myRole==='organizer'){const o=ACT||me;return ORGP[o]?.name||LIST.filter(l=>l.uid===o).sort((a,b)=>b.createdAt-a.createdAt)[0]?.org||'Your organization'}
+  if(myRole==='family'){const j=(joins[me]||[]).find(x=>x.status==='approved')||(joins[me]||[])[0];return j?.family||'Your family'}
+  }catch{}return 'My account'}
+{const _rrW=renderRole;renderRole=function(){_rrW();const el=$('whoName');if(el)el.textContent=whoName()}}
+$('menuBtn').onclick=e=>{e.stopPropagation();const n=document.querySelector('.nav'),o=!n.classList.contains('open');n.classList.toggle('open',o);$('menuBtn').setAttribute('aria-expanded',String(o))};
+document.addEventListener('click',e=>{const n=document.querySelector('.nav');if(n.classList.contains('open')&&(!e.target.closest('#navLinks')||e.target.closest('a'))){n.classList.remove('open');$('menuBtn').setAttribute('aria-expanded','false')}});
 // ── Sign in ─────────────────────────────────────────────────────────────────
 let myRole=null,myEmail='',tipShown=false;
 const ROLE_NAMES={organizer:'Organizer',business:'Business',family:'Family / volunteer'};
 function renderAuth(email){if(email!==undefined)myEmail=email;email=myEmail;try{renderRole()}catch{}
-  $('authbar').innerHTML=me?`${IS_ADMIN?`<span class="rolechip admin" title="Site admin${myRole?' · '+esc(ROLE_NAMES[myRole]||''):''}">Admin</span>`:myRole?`<span class="rolechip">${esc(ROLE_NAMES[myRole]||'')}</span>`:''}<span class="note" title="${esc(email||'')}">${esc(email||'')}</span><button type="button" class="btn outline" id="signOut">Sign out</button>`
+  $('authbar').innerHTML=me?`${IS_ADMIN?`<span class="rolechip admin" title="Site admin${myRole?' · '+esc(ROLE_NAMES[myRole]||''):''}">Admin</span>`:myRole?`<span class="rolechip">${esc(ROLE_NAMES[myRole]||'')}</span>`:''}<span class="who" id="whoName" title="Signed in as ${esc(email||'')}">${esc(whoName())}</span><button type="button" class="btn outline" id="signOut">Sign out</button>`
     :`<button type="button" class="btn outline" id="signIn">Sign in</button><button type="button" class="btn primary" id="signUp">Join free</button>`;
 }
 let authMode='in';
