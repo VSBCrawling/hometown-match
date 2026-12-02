@@ -411,7 +411,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
 // ── Roles ───────────────────────────────────────────────────────────────────
 async function loadRole(){
   myRole=null;if(!me){$('roleForm').hidden=true;renderAuth();return}
-  try{myRole=(await q(sb.from('profiles').select('role').eq('id',me)))[0]?.role||null}catch{myRole='?'}
+  try{let r;try{r=(await q(sb.from('profiles').select('role,name').eq('id',me)))[0]}catch{r=(await q(sb.from('profiles').select('role').eq('id',me)))[0]}myRole=r?.role||null;myName=r?.name||''}catch{myRole='?'}
   if(myRole==='?'){myRole=null;renderAuth();return}   // roles not set up in the database yet
   $('roleForm').hidden=!!myRole;renderAuth();
 }
@@ -1024,18 +1024,19 @@ function renderQuickAlerts(){const biz=!!me&&myRole==='business',on=!!myPrefs?.a
 async function quickAlerts(on,box){const msg=t=>{const n=box.closest('.qalerts')?.querySelector('.note');if(n)n.textContent=t};
   if(!on&&!myPrefs)return;
   try{if(myPrefs){await q(sb.from('business_prefs').update({alerts:on,updated_at:new Date().toISOString()}).eq('owner',me))}
-    else{const bp=BPF[me]||{},last=PL.filter(p=>p.uid===me).sort((a,b)=>b.createdAt-a.createdAt)[0]||{},org=bp.name||last.org;
-      if(!org){box.checked=false;status('Add your business name once, then alerts are on.');openPrefs();return}
+    else{const bp=BPF[me]||{},last=PL.filter(p=>p.uid===me).sort((a,b)=>b.createdAt-a.createdAt)[0]||{},typed=box.closest('.qalerts')?.querySelector('[data-qname]')?.value.trim(),org=typed||bp.name||last.org||myName;
+      if(!org){box.checked=false;const q=box.closest('.qalerts');if(q&&!q.querySelector('[data-qname]')){q.insertAdjacentHTML('beforeend',`<div class="qname"><label>Your business name<input data-qname maxlength="80" autocomplete="organization" placeholder="e.g. Main Street Bakery"></label><button type="button" class="btn primary" data-qnamego>Turn on alerts</button></div>`)}q?.querySelector('[data-qname]')?.focus();return}
       await q(sb.from('business_prefs').upsert({owner:me,org,email:myEmail,town:bp.town||'',contact:bp.phone||last.contact||null,website:bp.website||null,tagline:last.tagline||null,
         alerts:true,listed:true,cats:['goods','food','sponsor'],updated_at:new Date().toISOString()},{onConflict:'owner'}))}
     await loadPrefs();status(on?'Alerts are on. We’ll email '+myPrefs.email+' when a matching fundraiser is posted.':'Alerts are off.');render()}
   catch(err){box.checked=!on;msg(/business_prefs/.test(err.message||'')&&/exist|find/i.test(err.message||'')?'Alerts are not switched on for this site yet.':'Couldn’t change alerts: '+(err.message||''))}}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-qnamego]');if(!b)return;const q=b.closest('.qalerts'),i=q.querySelector('[data-qname]');if(!i.value.trim()){i.focus();return}const sw=q.querySelector('input[data-qalert]');sw.checked=true;b.disabled=true;quickAlerts(true,sw).finally(()=>{b.disabled=false})});
 document.addEventListener('change',e=>{const t=e.target;if(t.matches&&t.matches('input[data-qalert]')){t.disabled=true;quickAlerts(t.checked,t).finally(()=>{t.disabled=false})}});
 {const _rrQ=renderRole;renderRole=function(){_rrQ();try{renderQuickAlerts()}catch{}}}
 
 // Show who you are (company, organization or family) instead of your email in the top bar.
 function whoName(){if(!me)return '';try{
-  if(myRole==='business')return BPF[me]?.name||myPrefs?.org||PL.filter(p=>p.uid===me).sort((a,b)=>b.createdAt-a.createdAt)[0]?.org||'Your business';
+  if(myRole==='business')return BPF[me]?.name||myPrefs?.org||PL.filter(p=>p.uid===me).sort((a,b)=>b.createdAt-a.createdAt)[0]?.org||myName||'Your business';
   if(myRole==='organizer'){const o=ACT||me;return ORGP[o]?.name||LIST.filter(l=>l.uid===o).sort((a,b)=>b.createdAt-a.createdAt)[0]?.org||'Your organization'}
   if(myRole==='family'){const j=(joins[me]||[]).find(x=>x.status==='approved')||(joins[me]||[])[0];return j?.family||'Your family'}
   }catch{}return 'My account'}
@@ -1043,7 +1044,7 @@ function whoName(){if(!me)return '';try{
 $('menuBtn').onclick=e=>{e.stopPropagation();const n=document.querySelector('.nav'),o=!n.classList.contains('open');n.classList.toggle('open',o);$('menuBtn').setAttribute('aria-expanded',String(o))};
 document.addEventListener('click',e=>{const n=document.querySelector('.nav');if(n.classList.contains('open')&&(!e.target.closest('#navLinks')||e.target.closest('a'))){n.classList.remove('open');$('menuBtn').setAttribute('aria-expanded','false')}});
 // ── Sign in ─────────────────────────────────────────────────────────────────
-let myRole=null,myEmail='',tipShown=false;
+let myRole=null,myEmail='',myName='',tipShown=false;
 const ROLE_NAMES={organizer:'Organizer',business:'Business',family:'Family / volunteer'};
 function renderAuth(email){if(email!==undefined)myEmail=email;email=myEmail;try{renderRole()}catch{}
   $('authbar').innerHTML=me?`${IS_ADMIN?`<span class="rolechip admin" title="Site admin${myRole?' · '+esc(ROLE_NAMES[myRole]||''):''}">Admin</span>`:myRole?`<span class="rolechip">${esc(ROLE_NAMES[myRole]||'')}</span>`:''}<span class="who" id="whoName" title="Signed in as ${esc(email||'')}">${esc(whoName())}</span><button type="button" class="btn outline" id="signOut">Sign out</button>`
