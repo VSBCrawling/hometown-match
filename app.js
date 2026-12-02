@@ -292,7 +292,7 @@ $('authForm').addEventListener('submit',async e=>{e.preventDefault();
   const mode=e.submitter?.dataset.mode||'in',email=$('aEmail').value.trim(),password=$('aPass').value;
   if(!email||password.length<8){$('aErr').textContent='Enter your email and a password of at least 8 characters.';return}
   $('aErr').textContent='Working…';
-  const r=mode==='up'?await sb.auth.signUp({email,password}):await sb.auth.signInWithPassword({email,password});
+  const r=mode==='up'?await sb.auth.signUp({email,password,options:{emailRedirectTo:location.origin+location.pathname}}):await sb.auth.signInWithPassword({email,password});
   if(r.error){$('aErr').textContent=r.error.message;return}
   if(mode==='up'&&!r.data.session){$('aErr').textContent='Check your email for a link to confirm your account, then sign in.';return}
   $('authForm').hidden=true;$('aPass').value='';
