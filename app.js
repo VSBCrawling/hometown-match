@@ -104,11 +104,26 @@ function pledgeList(l,ps){
     ${acts?`<div class="mine">${acts}</div>`:''}</div>`}).join('')}</div>`}
 
 function ownerBtns(l){const mine=isMine(l),done=l.status==='done';
-  return `<div class="mine"><button type="button" class="ghost small" data-share="${esc(l.id)}">Share</button><button type="button" class="ghost small" data-qr="${esc(l.id)}">QR code</button>${mine?`<button type="button" class="bn small" data-edit="${esc(l.id)}">Edit</button><button type="button" class="ghost small" data-done="${esc(l.id)}">${done?'Reopen':l.kind==='event'||l.kind==='season'?'Mark finished':'Mark fulfilled'}</button><button type="button" class="ghost small" data-del="${esc(l.id)}">Remove</button>`:canWrite?`<button type="button" class="ghost small" data-report="${esc(l.id)}">Report</button>`:''}</div>`}
+  return `<div class="mine">${mine&&!done&&l.kind!=='offer'?`<button type="button" class="bn small" data-goinvite="${esc(l.id)}">Invite businesses</button>`:''}<button type="button" class="ghost small" data-share="${esc(l.id)}">Share</button><button type="button" class="ghost small" data-qr="${esc(l.id)}">QR code</button>${mine?`<button type="button" class="bn small" data-edit="${esc(l.id)}">Edit</button><button type="button" class="ghost small" data-done="${esc(l.id)}">${done?'Reopen':l.kind==='event'||l.kind==='season'?'Mark finished':'Mark fulfilled'}</button><button type="button" class="ghost small" data-del="${esc(l.id)}">Remove</button>`:canWrite?`<button type="button" class="ghost small" data-report="${esc(l.id)}">Report</button>`:''}</div>`}
 
 function progress(l,ps){const total=ps.reduce((s,p)=>s+(+p.amount||0),0);
   return +l.amount>0?`<div class="prog"><div style="width:${Math.min(100,total/l.amount*100)}%"></div></div><div class="note">${money(total)} pledged of ${money(l.amount)} goal</div>`:''}
 
+
+// ── Countdown to each event (ticks every second) ────────────────────────────
+function eventStart(l){if(!l.eventDate)return null;const m=String(l.time||'').trim().match(/^(\d{1,2}):(\d{2})\s*([ap])?\.?m?\.?$/i);let t=null;
+  if(m){let h=+m[1];if(m[3]){h=h%12+(/p/i.test(m[3])?12:0)}if(h<24)t=String(h).padStart(2,'0')+':'+m[2]}
+  const d=new Date(l.eventDate+'T'+(t||'00:00'));return isNaN(d)?null:{at:+d,timed:!!t}}
+function cdText(at,timed){const now=Date.now(),ms=at-now,end=timed?at+4*36e5:at+864e5;
+  if(ms<=0)return now<end?['now',timed?'Happening now!':'Today!']:null;
+  const s=Math.floor(ms/1e3),d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60),sec=s%60;
+  if(!timed){const days=Math.round((at-new Date(new Date().toDateString()))/864e5);return days<=1?['soon','Tomorrow!']:['',`${days} days to go`]}
+  if(d>=1)return [d<2?'soon':'',`${d} day${d===1?'':'s'} ${h} hr${h===1?'':'s'} ${m} min to go`];
+  return ['soon',`Starts in ${h?h+' hr'+(h===1?'':'s')+' ':''}${m} min ${String(sec).padStart(2,'0')} sec`]}
+function countdown(l,small){if(l.kind!=='event')return '';const st=eventStart(l);if(!st)return '';const r=cdText(st.at,st.timed);if(!r)return '';
+  return `<span class="cd${small?' sm':''} ${r[0]}" data-cd="${st.at}" data-timed="${st.timed?1:0}"><svg viewBox="0 0 24 24" width="${small?13:16}" height="${small?13:16}" aria-hidden="true"><circle cx="12" cy="13" r="8" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M12 9v4.5l3 2M9 2h6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span>${esc(r[1])}</span></span>`}
+setInterval(()=>{document.querySelectorAll('.cd[data-cd]').forEach(el=>{const r=cdText(+el.dataset.cd,el.dataset.timed==='1');if(!r){el.remove();return}
+  const t=el.lastElementChild;if(t.textContent!==r[1])t.textContent=r[1];el.classList.toggle('soon',r[0]==='soon');el.classList.toggle('now',r[0]==='now')})},1000);
 function eventCard(l){
   const ps=pledgesFor(l.id),d=new Date((l.eventDate||today)+'T12:00'),past=(l.eventDate||'')<today,done=l.status==='done'||past;
   const time=l.time?(/^\d{1,2}:\d{2}$/.test(l.time)?new Date('2000-01-01T'+l.time.padStart(5,'0')).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'}):l.time):'';
@@ -121,7 +136,7 @@ function eventCard(l){
   const act=done?'':(canPledge()&&!isMine(l)?`<button type="button" class="bn small" data-pledge="${esc(l.id)}">Support this event</button>`:'');
   return `<article id="l-${esc(l.id)}" class="card ev${done?' done':''}"><div class="evside"><div class="date"><span>${d.toLocaleDateString(undefined,{month:'short'})}</span><b>${d.getDate()}</b><span>${d.toLocaleDateString(undefined,{weekday:'short'})}</span></div>${l.image_url?`<img class="evimg" src="${esc(l.image_url)}" alt="" loading="lazy">`:''}</div>
   <div><div class="meta"><span class="tag x">Event</span>${l.example?'<span class="tag">Example</span>':''}${past?'<span class="tag g">Finished</span>':''}<span>${esc(l.town)}</span>${time?`<span>${esc(time)}</span>`:''}<span>${l.venue?esc(l.venue):'Venue needed'}</span></div>
-  <h3>${esc(l.title)}</h3><div class="org">${orgLink(l)}${isMine(l)?' <span class="note">(you)</span>':''}</div>
+  <h3>${esc(l.title)}</h3><div class="org">${orgLink(l)}${isMine(l)?' <span class="note">(you)</span>':''}</div>${done?'':countdown(l)}
   <div class="evgrid"><div>${l.details?`<p>${esc(l.details)}</p>`:''}${progress(l,ps)}<div class="contact"><span class="note">Contact:</span> ${esc(l.contact)}</div>${thanks?`<div class="thanks"><b>Thank you:</b> ${thanks}</div>`:''}</div>
   <div><b style="font-size:14px">${wl?'Wish list':'Help needed'}</b><ul class="checklist">${asks}</ul>${l.perks?`<div class="perks"><b>What supporters get</b>${esc(l.perks)}</div>`:''}</div></div>
   ${volunteerSection(l,done)}${pledgeList(l,ps)}<div class="row">${act}</div>${openPledge===l.id?pledgeForm(l):''}${ownerBtns(l)}</div></article>`}
@@ -438,7 +453,7 @@ function renderDash(){
   const fams=(orgs[me]?.members||[]).length;
   $('dashList').innerHTML=approvalNote()+groupByOrg(mine,l=>{const all=PL.filter(p=>p.listingId===l.id),ps=all.filter(p=>p.state!=='declined'),todo=all.filter(p=>p.state==='pending').length,inv=INV.filter(i=>i.listing_id===l.id);
     const total=ps.reduce((s,p)=>s+(+p.amount||0),0),jobs=(l.shifts||[]).reduce((s,j)=>s+(shiftN(l.id,j.id)),0),spots=(l.shifts||[]).reduce((s,j)=>s+(+j.spots||0),0);
-    return `<div class="drow"><div class="dtop"><div><h3 class="dtitle">${l.image_url?`<img class="dthumb" src="${esc(l.image_url)}" alt="" loading="lazy">`:''}${esc(l.title)}</h3><div class="dmeta">${esc(KIND[l.kind]||'')}${l.eventDate?' · '+esc(fmtDate(l.eventDate)):''} · ${esc(l.town)}${l.status==='done'?' · finished':''}</div></div>
+    return `<div class="drow"><div class="dtop"><div><h3 class="dtitle">${l.image_url?`<img class="dthumb" src="${esc(l.image_url)}" alt="" loading="lazy">`:''}${esc(l.title)}</h3><div class="dmeta">${l.kind==='event'?countdown(l,true):''}${esc(KIND[l.kind]||'')}${l.eventDate?' · '+esc(fmtDate(l.eventDate)):''} · ${esc(l.town)}${l.status==='done'?' · finished':''}</div></div>
       <div class="dstats">${todo?`<span class="dstat" style="background:#fff1d6;color:#8a4b00">${todo} to review</span>`:''}<span class="dstat">${ps.length} pledge${ps.length===1?'':'s'}${total?' · '+money(total):''}</span><span class="dstat">${l.confirmed.length} received</span>${spots?`<span class="dstat">${jobs} of ${spots} volunteer spots</span>`:''}<span class="dstat">${inv.length+EI.filter(e=>e.listing_id===l.id&&!e.claimed_by).length} invited</span></div></div>
       <div class="dacts"><button type="button" class="btn primary" data-invite="${esc(l.id)}">${openInvite===l.id?'Close':'Invite businesses'}</button><button type="button" class="btn outline" data-edit="${esc(l.id)}">Edit</button>${l.kind==='event'?`<button type="button" class="btn outline" data-copyev="${esc(l.id)}">Copy</button>`:''}<button type="button" class="btn outline" data-qr="${esc(l.id)}">QR code</button><button type="button" class="btn outline" data-dayof="${esc(l.id)}">Day-of sheet</button><a class="btn outline" href="#l-${esc(l.id)}">View and manage</a></div>
       ${openInvite===l.id?invitePanel(l,inv):''}</div>`})+famHtml+teamHtml();
@@ -466,7 +481,7 @@ function renderInvites(){
   const mine=INV.filter(i=>i.business===me).map(i=>({i,l:LIST.find(x=>x.id===i.listing_id)})).filter(x=>x.l);
   if(!mine.length){$('inviteList').innerHTML=`<div class="dempty"><b>No invitations yet.</b><span>${myPrefs?'Organizers can find you because you set up alerts. Invitations will appear here.':'Set up alerts so organizers can find your business and invite you.'}</span></div>`;return}
   $('inviteList').innerHTML=mine.map(({i,l})=>{const mp=PL.find(p=>p.listingId===l.id&&p.uid===me),done=!!mp;
-    return `<div class="drow"><div class="dtop"><div><h3 class="dtitle">${l.image_url?`<img class="dthumb" src="${esc(l.image_url)}" alt="" loading="lazy">`:''}${esc(l.title)}</h3><div class="dmeta">${esc(l.org)} invited you${l.eventDate?' · '+esc(fmtDate(l.eventDate)):''} · ${esc(l.town)}</div></div>${mp?`<span class="tag ${mp.state==='declined'?'x':'g'}">${{pending:'Pledged, waiting for answer',accepted:'Pledge accepted',received:'Gift received \u2713',declined:'Pledge declined'}[mp.state]}</span>`:''}</div>
+    return `<div class="drow"><div class="dtop"><div><h3 class="dtitle">${l.image_url?`<img class="dthumb" src="${esc(l.image_url)}" alt="" loading="lazy">`:''}${esc(l.title)}</h3><div class="dmeta">${l.kind==='event'?countdown(l,true):''}${esc(l.org)} invited you${l.eventDate?' · '+esc(fmtDate(l.eventDate)):''} · ${esc(l.town)}</div></div>${mp?`<span class="tag ${mp.state==='declined'?'x':'g'}">${{pending:'Pledged, waiting for answer',accepted:'Pledge accepted',received:'Gift received \u2713',declined:'Pledge declined'}[mp.state]}</span>`:''}</div>
       ${i.note?`<div class="note2">“${esc(i.note)}”</div>`:''}
       <div class="dacts">${done?'':`<button type="button" class="btn primary" data-pledge="${esc(l.id)}">Help with one tap</button>`}<a class="btn outline" href="#l-${esc(l.id)}">See details</a></div></div>`}).join('');
 }
@@ -486,6 +501,10 @@ function renderVol(){
 function renderRole(){applyRole();renderDash();renderInvites();renderVol()}
 {const _r=render;render=function(){_r();renderRole()}}
 document.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.goinvite){const l=LIST.find(x=>x.id===t.dataset.goinvite);if(!l)return;openInvite=l.id;
+    if(isColl('sec:dash'))setColl('sec:dash',false);const ck='org:'+orgKey(l);if(isColl(ck))setColl(ck,false);
+    renderDash();const go=()=>document.querySelector(`[data-invite="${CSS.escape(l.id)}"]`)?.closest('.drow')?.scrollIntoView({block:'start',behavior:'smooth'});go();
+    DIR=null;try{DIR=await q(sb.rpc('business_directory'))}catch{DIR=[]}renderDash();go();return}
   if(t.dataset.invite){openInvite=openInvite===t.dataset.invite?null:t.dataset.invite;renderDash();
     if(openInvite){DIR=null;renderDash();try{DIR=await q(sb.rpc('business_directory'))}catch{DIR=[]}renderDash()}return}
   if(t.dataset.sendfam){const p=$('famInvite'),er=p.querySelector('[data-fierr]');
