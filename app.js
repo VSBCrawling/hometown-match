@@ -242,6 +242,7 @@ async function loadAll(){
     try{INV=signed?await q(sb.from('invitations').select('*').limit(2000)):[]}catch{INV=[]}
     try{FI=signed&&myRole==='organizer'?await q(sb.from('family_invites').select('*').limit(2000)):[]}catch{FI=[]}
     try{IS_ADMIN=signed?((await sb.rpc('is_admin')).data===true):false}catch{IS_ADMIN=false}
+    try{renderAuth()}catch{}
     try{ADM=IS_ADMIN?await q(sb.rpc('admin_organizers')):[];REPORTS=IS_ADMIN?await q(sb.from('reports').select('*').order('created_at',{ascending:false}).limit(200)):[]}catch{ADM=[];REPORTS=[]}
     try{ORGP=Object.fromEntries((await q(sb.from('org_profiles').select('*').limit(1000))).map(o=>[o.owner,o]))}catch{ORGP={}}
     try{TEAM=signed?await q(sb.from('co_organizers').select('*').limit(500)):[]}catch{TEAM=[]}
@@ -847,7 +848,7 @@ $('qrView').addEventListener('click',e=>{if(e.target===$('qrView'))closeQR()});
 let myRole=null,myEmail='',tipShown=false;
 const ROLE_NAMES={organizer:'Organizer',business:'Business',family:'Family / volunteer'};
 function renderAuth(email){if(email!==undefined)myEmail=email;email=myEmail;try{renderRole()}catch{}
-  $('authbar').innerHTML=me?`${myRole?`<span class="rolechip">${esc(ROLE_NAMES[myRole]||'')}</span>`:''}<span class="note" title="${esc(email||'')}">${esc(email||'')}</span><button type="button" class="btn outline" id="signOut">Sign out</button>`
+  $('authbar').innerHTML=me?`${IS_ADMIN?`<span class="rolechip admin" title="Site admin${myRole?' · '+esc(ROLE_NAMES[myRole]||''):''}">Admin</span>`:myRole?`<span class="rolechip">${esc(ROLE_NAMES[myRole]||'')}</span>`:''}<span class="note" title="${esc(email||'')}">${esc(email||'')}</span><button type="button" class="btn outline" id="signOut">Sign out</button>`
     :`<button type="button" class="btn outline" id="signIn">Sign in</button><button type="button" class="btn primary" id="signUp">Join free</button>`;
 }
 let authMode='in';
