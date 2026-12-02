@@ -102,7 +102,7 @@ begin
     into b from profiles pr join auth.users u on u.id = pr.id left join business_prefs bp on bp.owner = pr.id
    where pr.id = new.business;
   if l.id is null or b.owner is null or b.email is null then return new; end if;
-  site := coalesce(site, 'https://vsbcrawling.github.io/hometown-match/');
+  site := coalesce(site, 'https://hometownmatch.org/');
   link := site || '#pledge-' || l.id;
   html := '<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#101828">'
     || '<p style="color:#5d6b82;margin:0 0 8px">You have been invited to help</p>'

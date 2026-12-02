@@ -28,7 +28,7 @@ language plpgsql security definer set search_path = public as $$
 declare site text; org_email text; org_name text; fam_email text;
 begin
   select decrypted_secret into site from vault.decrypted_secrets where name = 'site_url' limit 1;
-  site := coalesce(site, 'https://vsbcrawling.github.io/hometown-match/');
+  site := coalesce(site, 'https://hometownmatch.org/');
   select u.email into org_email from auth.users u where u.id = new.org_owner;
   select coalesce((select org from listings where owner = new.org_owner order by created_at desc limit 1), pr.name, 'your organization')
     into org_name from profiles pr where pr.id = new.org_owner;

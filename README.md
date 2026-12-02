@@ -25,7 +25,7 @@ There is no server to run. `config.js` holds the Supabase Project URL and public
 2. **Database**: in Supabase, open **SQL Editor › New query**, paste all of `supabase/schema.sql`, and click **Run**.
 3. **Sign-in settings**: in **Authentication › Sign In / Providers › Email**, keep Email enabled and turn **Confirm email** off. Supabase's built-in email service only sends a few emails an hour, so confirmation emails would fail for most people until you add your own email provider (Authentication › Emails › SMTP Settings).
 4. **Connect**: put the Project URL and anon (or publishable) key in `config.js`.
-5. **Publish**: make the repository public, then in **Settings › Pages** choose *Deploy from a branch*, branch `main`, folder `/ (root)`. The app appears at `https://vsbcrawling.github.io/hometown-match/`.
+5. **Publish**: make the repository public, then in **Settings › Pages** choose *Deploy from a branch*, branch `main`, folder `/ (root)`. The app appears at `https://hometownmatch.org/`.
 
 ## Moderation
 
@@ -45,7 +45,7 @@ Setup:
    ```sql
    select vault.create_secret('YOUR-BREVO-API-KEY', 'brevo_api_key');
    select vault.create_secret('you@example.com', 'alert_sender_email');
-   select vault.create_secret('https://vsbcrawling.github.io/hometown-match/', 'site_url');
+   select vault.create_secret('https://hometownmatch.org/', 'site_url');
    ```
 4. Check deliveries in **Table Editor › alert_log**. Brevo's reply to each one is in the `net._http_response` table.
 
@@ -96,7 +96,7 @@ For these emails to send reliably, point Supabase at Brevo's mail server (Supaba
 
 1. Brevo › **Settings › SMTP & API › SMTP**: note the **Login** and click **Generate a new SMTP key**.
 2. Supabase › **Authentication › Emails › SMTP Settings**: turn on custom SMTP and enter host `smtp-relay.brevo.com`, port `587`, the Brevo login as username, the SMTP key as password, your verified sender email, and sender name `Hometown Match`.
-3. Supabase › **Authentication › URL Configuration**: Site URL `https://vsbcrawling.github.io/hometown-match/` (and the same under Redirect URLs).
+3. Supabase › **Authentication › URL Configuration**: Site URL `https://hometownmatch.org/` (and the same under Redirect URLs).
 
 ## Company profiles
 

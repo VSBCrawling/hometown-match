@@ -22,7 +22,7 @@ begin
   select decrypted_secret into sender  from vault.decrypted_secrets where name = 'brevo_sms_sender' limit 1;
   select decrypted_secret into site    from vault.decrypted_secrets where name = 'site_url' limit 1;
   if api_key is null or sender is null then return new; end if;   -- text alerts not switched on yet
-  site := coalesce(site, 'https://vsbcrawling.github.io/hometown-match/');
+  site := coalesce(site, 'https://hometownmatch.org/');
 
   msg := 'Hometown Match: ' || left(new.org, 40) || ' needs help with ' || left(new.title, 50)
          || ' in ' || left(new.town, 30) || '. Help with one tap: ' || site || '#pledge-' || new.id

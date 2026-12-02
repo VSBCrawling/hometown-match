@@ -38,7 +38,7 @@ begin
     into b from auth.users u left join business_prefs bp on bp.owner = u.id left join business_profiles bpf on bpf.owner = u.id
    where u.id = p.owner;
   if b.email is null or l.id is null then return; end if;
-  site := coalesce(site, 'https://vsbcrawling.github.io/hometown-match/');
+  site := coalesce(site, 'https://hometownmatch.org/');
   if p_kind = 'accepted' then
     subj := l.org || ' accepted your pledge for ' || l.title;
     body := 'Great news! ' || html_escape(l.org) || ' accepted your pledge' || coalesce(' of ' || html_escape(p.item), '') || ' for <b>' || html_escape(l.title) || '</b>. Please arrange delivery with them using the contact details on the fundraiser.';

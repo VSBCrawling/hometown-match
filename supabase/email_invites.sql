@@ -29,7 +29,7 @@ language plpgsql security definer set search_path = public as $$
 declare site text; l record;
 begin
   select decrypted_secret into site from vault.decrypted_secrets where name = 'site_url' limit 1;
-  site := coalesce(site, 'https://vsbcrawling.github.io/hometown-match/');
+  site := coalesce(site, 'https://hometownmatch.org/');
   select * into l from listings where id = new.listing_id;
   perform public.send_simple_email(new.email, new.business_name,
     l.org || ' invited ' || new.business_name || ' to support ' || l.title,

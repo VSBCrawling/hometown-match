@@ -68,7 +68,7 @@ begin
   select decrypted_secret into sender  from vault.decrypted_secrets where name = 'alert_sender_email' limit 1;
   select decrypted_secret into site    from vault.decrypted_secrets where name = 'site_url' limit 1;
   if api_key is null or sender is null then return new; end if;   -- alerts not set up yet
-  site := coalesce(site, 'https://vsbcrawling.github.io/hometown-match/');
+  site := coalesce(site, 'https://hometownmatch.org/');
   link := site || '#pledge-' || new.id;
 
   what := case new.kind
