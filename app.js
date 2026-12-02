@@ -285,21 +285,26 @@ document.addEventListener('submit',async e=>{const f=e.target.closest('[data-pfo
 
 // ── Business alerts and one-tap pledges ─────────────────────────────────────
 let myPrefs=null,deep=null;
+const normPhone=t=>{let d=String(t||'').replace(/\D/g,'');if(d.length===10)d='1'+d;return /^[0-9]{11,15}$/.test(d)?d:''};
+const fmtPhone=d=>{d=String(d);return d.length===11&&d[0]==='1'?`(${d.slice(1,4)}) ${d.slice(4,7)}-${d.slice(7)}`:'+'+d};
 $('pCats').innerHTML=CATS.map(([k,v])=>`<label class="chk"><input type="checkbox" value="${k}">${v}</label>`).join('');
 async function loadPrefs(){myPrefs=null;if(!me)return;try{myPrefs=(await q(sb.from('business_prefs').select('*').eq('owner',me)))[0]||null}catch{myPrefs=null}
-  $('prefsState').textContent=myPrefs?(myPrefs.alerts?'Alerts are on for '+myPrefs.email:'Alerts are paused'):''}
+  $('prefsState').textContent=myPrefs?(myPrefs.alerts?'Alerts are on for '+myPrefs.email+(myPrefs.sms&&myPrefs.phone?' and '+fmtPhone(myPrefs.phone):''):'Alerts are paused'):''}
 async function openPrefs(){if(!me){openAuth();return}
   const p=myPrefs||{},{data}=await sb.auth.getUser();
   $('pOrg').value=p.org||'';$('pEmail').value=p.email||data?.user?.email||'';$('pTown').value=p.town||'';$('pContact').value=p.contact||'';
   $('pGift').value=p.usual_gift||'';$('pValue').value=p.usual_value??'';$('pWebsite').value=(p.website||'').replace(/^https:\/\//,'');$('pTagline').value=p.tagline||'';
-  $('pOn').checked=p.alerts!==false;[...$('pCats').querySelectorAll('input')].forEach(i=>i.checked=(p.cats||['goods','food','sponsor']).includes(i.value));
+  $('pOn').checked=p.alerts!==false;$('pPhone').value=p.phone?fmtPhone(p.phone):'';$('pSms').checked=!!p.sms;[...$('pCats').querySelectorAll('input')].forEach(i=>i.checked=(p.cats||['goods','food','sponsor']).includes(i.value));
   $('pMsg').textContent='';$('prefsForm').hidden=false;$('pOrg').focus()}
 $('pCancel').onclick=()=>{$('prefsForm').hidden=true};
 $('prefsForm').addEventListener('submit',async e=>{e.preventDefault();
   const v=id=>$(id).value.trim();
   if(!v('pOrg')||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v('pEmail'))){$('pMsg').textContent='Add your business name and a valid email.';return}
   if(v('pWebsite')&&!safeUrl(v('pWebsite'))){$('pMsg').textContent='Check the website address.';return}
-  const row={owner:me,org:v('pOrg'),email:v('pEmail'),town:v('pTown'),contact:v('pContact')||null,usual_gift:v('pGift')||null,usual_value:v('pValue')===''?null:Math.max(0,+v('pValue')),
+  const phone=normPhone(v('pPhone'));
+  if(v('pPhone')&&!phone){$('pMsg').textContent='Check the mobile number (10 digits for US numbers).';return}
+  if($('pSms').checked&&!phone){$('pMsg').textContent='Add a mobile number for text alerts.';return}
+  const row={phone:phone||null,sms:$('pSms').checked&&!!phone,owner:me,org:v('pOrg'),email:v('pEmail'),town:v('pTown'),contact:v('pContact')||null,usual_gift:v('pGift')||null,usual_value:v('pValue')===''?null:Math.max(0,+v('pValue')),
     website:safeUrl(v('pWebsite'))||null,tagline:v('pTagline')||null,alerts:$('pOn').checked,cats:[...$('pCats').querySelectorAll('input:checked')].map(i=>i.value),updated_at:new Date().toISOString()};
   try{await q(sb.from('business_prefs').upsert(row,{onConflict:'owner'}));await loadPrefs();$('prefsForm').hidden=true}
   catch(err){$('pMsg').textContent=/business_prefs/.test(err.message||'')?'Alerts are not switched on for this site yet.':'Could not save: '+(err.message||'')}

@@ -421,8 +421,8 @@ button.bn,button.bo,button.bs,button.be,button.ghost{border-radius:10px}
     <p class="sub">Helping out is as easy as saying yes.</p>
     <ol>
       <li><b>Set your preferences.</b> Choose your town and what you like to give, such as gift baskets, food, a venue or sponsorships, plus your usual gift.</li>
-      <li><b>Get an email the moment a match is posted.</b> When an organizer posts a fundraiser that fits, you hear about it right away.</li>
-      <li><b>Help with one tap.</b> The button in the email opens the pledge already filled in with your usual gift. Check it and tap Send.</li>
+      <li><b>Get an email or text the moment a match is posted.</b> When an organizer posts a fundraiser that fits, you hear about it right away.</li>
+      <li><b>Help with one tap.</b> The link in the alert opens the pledge already filled in with your usual gift. Check it and tap Send.</li>
     </ol>
     <div class="row"><button type="button" class="btn primary" data-prefs="1">Get alerts</button><span class="note" id="prefsState"></span></div>
     <form id="prefsForm" class="prefs" hidden novalidate>
@@ -437,6 +437,8 @@ button.bn,button.bo,button.bs,button.be,button.ghost{border-radius:10px}
         <label>Website<input id="pWebsite" maxlength="120" placeholder="yourbusiness.com" inputmode="url"></label>
         <label class="full">Tagline for the supporters wall<input id="pTagline" maxlength="90"></label>
         <label class="chk full"><input type="checkbox" id="pOn" checked>Email me when a matching fundraiser is posted</label>
+        <label>Mobile number for text alerts<input id="pPhone" type="tel" maxlength="20" autocomplete="tel" placeholder="(555) 555-0123"></label>
+        <label class="chk full"><input type="checkbox" id="pSms">Text me too. Message and data rates may apply. Reply STOP to opt out.</label>
       </div>
       <div class="row"><button type="submit" class="btn primary">Save</button><button type="button" class="btn outline" id="pCancel">Cancel</button><span class="err" id="pMsg"></span></div>
     </form>

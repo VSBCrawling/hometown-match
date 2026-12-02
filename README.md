@@ -62,3 +62,18 @@ select * from admin.people order by joined desc;
 ```
 
 The `admin` list is private: it cannot be reached from the app or the public API.
+
+## Text alerts (SMS)
+
+Businesses can add a mobile number and tick **Text me too** under **Get alerts**. Texts go through Brevo, like the emails.
+
+Setup:
+
+1. In Brevo, buy SMS credits and complete US sender registration (toll-free verification). US carriers block business texts from unregistered senders; approval can take days to weeks.
+2. In Supabase **SQL Editor**, run `supabase/sms.sql`.
+3. Store the sender Brevo approves (for the US, your registered number, digits only):
+   ```sql
+   select vault.create_secret('15555550123', 'brevo_sms_sender');
+   ```
+
+Until the sender is stored, no texts are sent. Each text is about 200 characters (2 SMS segments) because it includes the one-tap link.
