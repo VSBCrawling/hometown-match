@@ -108,7 +108,7 @@ function eventCard(l){
   const act=done?'':(canPledge()&&!isMine(l)?`<button type="button" class="bn small" data-pledge="${esc(l.id)}">Support this event</button>`:'');
   return `<article id="l-${esc(l.id)}" class="card ev${done?' done':''}"><div class="evside"><div class="date"><span>${d.toLocaleDateString(undefined,{month:'short'})}</span><b>${d.getDate()}</b><span>${d.toLocaleDateString(undefined,{weekday:'short'})}</span></div>${l.image_url?`<img class="evimg" src="${esc(l.image_url)}" alt="" loading="lazy">`:''}</div>
   <div><div class="meta"><span class="tag x">Event</span>${l.example?'<span class="tag">Example</span>':''}${past?'<span class="tag g">Finished</span>':''}<span>${esc(l.town)}</span>${time?`<span>${esc(time)}</span>`:''}<span>${l.venue?esc(l.venue):'Venue needed'}</span></div>
-  <h3>${esc(l.title)}</h3><div class="org">${esc(l.org)}${isMine(l)?' <span class="note">(you)</span>':''}</div>
+  <h3>${esc(l.title)}</h3><div class="org">${orgLink(l)}${isMine(l)?' <span class="note">(you)</span>':''}</div>
   <div class="evgrid"><div>${l.details?`<p>${esc(l.details)}</p>`:''}${progress(l,ps)}<div class="contact"><span class="note">Contact:</span> ${esc(l.contact)}</div>${thanks?`<div class="thanks"><b>Thank you:</b> ${thanks}</div>`:''}</div>
   <div><b style="font-size:14px">${wl?'Wish list':'Help needed'}</b><ul class="checklist">${asks}</ul>${l.perks?`<div class="perks"><b>What supporters get</b>${esc(l.perks)}</div>`:''}</div></div>
   ${volunteerSection(l,done)}${pledgeList(l,ps)}<div class="row">${act}</div>${openPledge===l.id?pledgeForm(l):''}${ownerBtns(l)}</div></article>`}
@@ -122,7 +122,7 @@ function seasonCard(l){
     const names=tp.map(p=>esc(p.org)+(conf.includes(p.id)?' ✓':'')).join(', ');
     return `<div class="tc ${lv}"><h4>${esc(t.name)}</h4><div class="price">${money(+t.price||0)}</div>${t.benefits?`<p>${esc(t.benefits)}</p>`:''}<span class="slots${full?' full':''}">${cap?`${n} of ${cap} taken`:`${n} sponsor${n===1?'':'s'}`}</span>${names?`<div class="who">${names}</div>`:''}${!closed&&canPledge()&&!isMine(l)&&!full?`<button type="button" class="bs small" data-pledge="${esc(l.id)}" data-tier="${esc(t.id)}">Choose ${esc(t.name)}</button>`:''}</div>`}).join('');
   return `<article id="l-${esc(l.id)}" class="card ss${done?' done':''}"><div class="meta"><span class="tag x">Season sponsorship</span>${l.example?'<span class="tag">Example</span>':''}${done?'<span class="tag g">Finished</span>':''}<span>${esc(l.town)}</span>${l.season?`<span>${esc(l.season)}</span>`:''}${by?`<span>Sign up by ${esc(by)}</span>`:''}</div>
-  ${l.image_url?`<img class="cimg" src="${esc(l.image_url)}" alt="" loading="lazy">`:''}<h3>${esc(l.title)}</h3><div class="org">${esc(l.org)}${isMine(l)?' <span class="note">(you)</span>':''}</div>${l.details?`<p>${esc(l.details)}</p>`:''}${progress(l,ps)}<div class="contact"><span class="note">Contact:</span> ${esc(l.contact)}</div>
+  ${l.image_url?`<img class="cimg" src="${esc(l.image_url)}" alt="" loading="lazy">`:''}<h3>${esc(l.title)}</h3><div class="org">${orgLink(l)}${isMine(l)?' <span class="note">(you)</span>':''}</div>${l.details?`<p>${esc(l.details)}</p>`:''}${progress(l,ps)}<div class="contact"><span class="note">Contact:</span> ${esc(l.contact)}</div>
   <div class="tiers">${tiers}</div>${pledgeList(l,ps)}${openPledge===l.id?pledgeForm(l):''}${ownerBtns(l)}</article>`}
 
 const isMember=o=>!!me&&(orgs[o]?.members||[]).includes(me);
@@ -154,7 +154,7 @@ function card(l){
   const ps=pledgesFor(l.id),done=l.status==='done',need=l.kind==='need';
   const date=l.date?`<span>by ${esc(new Date(l.date+'T12:00').toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}))}</span>`:'';
   const act=done?'':(canPledge()&&!isMine(l)&&need?`<button type="button" class="${need?'bn':'bo'} small" data-pledge="${esc(l.id)}">${need?'Pledge help':'Request this'}</button>`:'');
-  return `<article id="l-${esc(l.id)}" class="card${done?' done':''}"><div class="meta"><span class="tag">${esc(CN[l.cat]||l.cat)}</span>${done?'<span class="tag g">Fulfilled</span>':''}<span>${esc(l.town)}</span>${date}</div>${l.image_url?`<img class="cimg" src="${esc(l.image_url)}" alt="" loading="lazy">`:''}<h3>${esc(l.title)}</h3><div class="org">${esc(l.org)}${isMine(l)?' <span class="note">(you)</span>':''}</div>${l.details?`<p>${esc(l.details)}</p>`:''}${need?progress(l,ps):(+l.amount>0?`<div class="note">Worth up to ${money(l.amount)}</div>`:'')}${need&&l.perks?`<div class="perks"><b>What supporters get</b>${esc(l.perks)}</div>`:''}<div class="contact"><span class="note">Contact:</span> ${esc(l.contact)}</div>${pledgeList(l,ps)}<div class="row">${act}</div>${openPledge===l.id?pledgeForm(l):''}${ownerBtns(l)}</article>`}
+  return `<article id="l-${esc(l.id)}" class="card${done?' done':''}"><div class="meta"><span class="tag">${esc(CN[l.cat]||l.cat)}</span>${done?'<span class="tag g">Fulfilled</span>':''}<span>${esc(l.town)}</span>${date}</div>${l.image_url?`<img class="cimg" src="${esc(l.image_url)}" alt="" loading="lazy">`:''}<h3>${esc(l.title)}</h3><div class="org">${orgLink(l)}${isMine(l)?' <span class="note">(you)</span>':''}</div>${l.details?`<p>${esc(l.details)}</p>`:''}${need?progress(l,ps):(+l.amount>0?`<div class="note">Worth up to ${money(l.amount)}</div>`:'')}${need&&l.perks?`<div class="perks"><b>What supporters get</b>${esc(l.perks)}</div>`:''}<div class="contact"><span class="note">Contact:</span> ${esc(l.contact)}</div>${pledgeList(l,ps)}<div class="row">${act}</div>${openPledge===l.id?pledgeForm(l):''}${ownerBtns(l)}</article>`}
 
 function pledgeForm(l){const need=l.kind!=='offer',cs=catsOf(l),season=l.kind==='season';
   const wl=Array.isArray(l.items)&&l.items.length?l.items:null;
@@ -171,7 +171,7 @@ function openForm(kind){editingId=null;fImgBlob=undefined;fImgCurrent=null;showF
   $('fTitleLabel').textContent=kind==='event'?'Event name *':kind==='season'?'Program name *':'Headline *';
   $('fTitle').placeholder=kind==='season'?'e.g. Warriors 2027 Season Sponsors':'';
   $('fDateLabel').textContent=kind==='season'?'Sign up by (optional)':'Needed by (optional)';
-  $('fTiers').innerHTML='';if(kind==='season')DEF_TIERS.forEach(t=>addTierRow(...t));
+  $('fTiers').innerHTML='';if(kind==='season'){const sv=(ORGP[ACT||me]?.levels||[]);if(sv.length)sv.forEach(t=>addTierRow(t.name,t.price,t.spots,t.benefits));else DEF_TIERS.forEach(t=>addTierRow(...t))}
   $('fAmtLabel').textContent=kind==='offer'?'Value of offer ($, optional)':kind==='event'||kind==='season'?'Fundraising goal ($, optional)':'Amount needed ($, optional)';
   $('fShifts').innerHTML='';$('fItems').innerHTML='';if(kind==='event'){$('fTpl').value='bingo';applyTpl('bingo')}
   $('fSubmit').className=kind==='offer'?'bo':'bn';$('fErr').textContent='';$('fOrg').focus()}
@@ -230,11 +230,12 @@ async function loadAll(){
     try{FI=signed&&myRole==='organizer'?await q(sb.from('family_invites').select('*').limit(2000)):[]}catch{FI=[]}
     try{IS_ADMIN=signed?((await sb.rpc('is_admin')).data===true):false}catch{IS_ADMIN=false}
     try{ADM=IS_ADMIN?await q(sb.rpc('admin_organizers')):[];REPORTS=IS_ADMIN?await q(sb.from('reports').select('*').order('created_at',{ascending:false}).limit(200)):[]}catch{ADM=[];REPORTS=[]}
+    try{ORGP=Object.fromEntries((await q(sb.from('org_profiles').select('*').limit(1000))).map(o=>[o.owner,o]))}catch{ORGP={}}
     try{TEAM=signed?await q(sb.from('co_organizers').select('*').limit(500)):[]}catch{TEAM=[]}
     setTeam();
     try{EI=signed?await q(sb.from('email_invites').select('*').limit(2000)):[]}catch{EI=[]}
     try{BPF=Object.fromEntries((await q(sb.from('business_profiles').select('*').limit(2000))).map(b=>[b.owner,b]))}catch{BPF={}}
-    const firstRole=myRole===null;await loadPrefs();await loadRole();await loadApproval();if(!loadedOnce){loadedOnce=true;routeBiz();routeListing()}
+    const firstRole=myRole===null;await loadPrefs();await loadRole();await loadApproval();if(!loadedOnce){loadedOnce=true;routeBiz();routeListing();routeOrg()}
     if(myRole==='business'&&!claimedOnce){claimedOnce=true;try{const n=await q(sb.rpc('claim_email_invites'));if(+n>0){loadAll();status('You have '+n+' new invitation'+(+n>1?'s':'')+' waiting below.')}}catch{}}
     if(myRole==='organizer'&&!claimedOnce){claimedOnce=true;try{const n=await q(sb.rpc('claim_co_organizer'));if(+n>0){loadAll();status('You\u2019ve joined the organizing team. The organization\u2019s fundraisers are now on your dashboard.')}}catch{}}
     if(myRole==='family'&&!claimedOnce){claimedOnce=true;try{const n=await q(sb.rpc('claim_family_invites'));if(+n>0){loadAll();status('You\u2019ve been added to '+(+n>1?n+' organizations':'your organization')+'. Pick a volunteer job below!')}}catch{}}if(!document.activeElement?.closest?.('[data-pform],[data-jform],[data-invpanel]'))render();if(firstRole&&myRole&&signed&&!tipShown){tipShown=true;roleTip()}tryDeep();
@@ -683,6 +684,90 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-shar
 });
 function routeListing(){const m=location.hash.match(/^#l-([0-9a-f-]{36})$/i);if(!m)return;const el=document.getElementById('l-'+m[1]);if(!el)return;
   setTimeout(()=>{el.scrollIntoView({block:'start'});el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),2400)},80)}
+
+// ── Organization pages and saved sponsorship levels ─────────────────────────
+let ORGP={},opLogo,opCover;
+const slugify=t=>String(t||'').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,50);
+const orgPageUrl=p=>location.origin+location.pathname+'#org-'+p.slug;
+function orgLink(l){const p=ORGP[l.uid];return p?`<a class="plink" href="#org-${esc(p.slug)}">${esc(l.org)}</a>`:esc(l.org)}
+function renderOrgCard(){
+  const box=$('orgCard');if(viewRole()!=='organizer'){box.innerHTML='';return}
+  const p=ORGP[ACT||me];
+  box.innerHTML=p?`<div class="pcard" style="margin-bottom:12px"><div class="logoprev">${p.logo_url?`<img src="${esc(p.logo_url)}" alt="">`:esc(initials(p.name))}</div><div style="flex:1;min-width:0"><h3 style="margin:0">${esc(p.name)}</h3><div class="note2">hometownmatch.org/#org-${esc(p.slug)} · ${(p.levels||[]).length} sponsorship level${(p.levels||[]).length===1?'':'s'}</div></div><div class="dacts"><button type="button" class="btn outline" data-editorg="1">Edit page</button><a class="btn outline" href="#org-${esc(p.slug)}">View page</a><button type="button" class="btn primary" data-shareorg="${esc(p.owner)}">Share page</button></div></div>`
+    :`<div class="dempty" style="margin-bottom:12px"><b>Create your organization page</b><span>Your own page with a link to share: logo, cover photo, about us, upcoming events, sponsorship levels and supporters.</span><button class="btn primary" data-editorg="1">Create page</button></div>`;
+}
+function addLevelRow(name='',price='',spots=0,benefits=''){const d=document.createElement('div');d.className='tirow';d.innerHTML=`<input aria-label="Level name" maxlength="30" placeholder="Level name" value="${esc(name)}"><input aria-label="Price" type="number" min="0" step="1" placeholder="Price $" value="${esc(price)}"><input aria-label="Spots" type="number" min="0" max="500" value="${esc(spots)}"><button type="button" class="ghost small" data-rmlevel>Remove</button><textarea aria-label="What this level gets" rows="2" maxlength="400" placeholder="What this level gets">${esc(benefits)}</textarea>`;$('opLevels').appendChild(d)}
+$('opAddLevel').onclick=()=>addLevelRow();
+const prevImg=(id,u)=>{$(id).innerHTML=u?`<img src="${esc(u)}" alt="">`:''};
+function openOrgForm(){const owner=ACT||me,p=ORGP[owner]||{},last=LIST.filter(l=>l.uid===owner).sort((a,b)=>b.createdAt-a.createdAt)[0];
+  $('opName').value=p.name||last?.org||'';$('opSlug').value=p.slug||slugify(p.name||last?.org||'');$('opTown').value=p.town||last?.town||'';$('opEmail').value=p.contact_email||myEmail||'';
+  $('opAbout').value=p.about||'';$('opPhone').value=p.phone||'';$('opWebsite').value=(p.website||'').replace(/^https:\/\//,'');$('opFacebook').value=(p.facebook||'').replace(/^https:\/\//,'');$('opInstagram').value=(p.instagram||'').replace(/^https:\/\//,'');
+  opLogo=undefined;opCover=undefined;prevImg('opLogoPrev',p.logo_url||orgLogo(orgKey({org:$('opName').value})));prevImg('opCoverPrev',p.cover_url);
+  $('opLevels').innerHTML='';const lv=p.levels?.length?p.levels:DEF_TIERS.map(([name,price,spots,benefits])=>({name,price,spots,benefits}));lv.forEach(t=>addLevelRow(t.name,t.price,t.spots,t.benefits));
+  $('opMsg').textContent='';$('opForm').hidden=false;setTimeout(()=>{$('opForm').scrollIntoView({block:'start'});$('opName').focus()},50)}
+$('opName').addEventListener('input',()=>{if(!ORGP[ACT||me])$('opSlug').value=slugify($('opName').value)});
+$('opCancel').onclick=()=>{$('opForm').hidden=true};
+$('opLogoRm').onclick=()=>{opLogo=null;prevImg('opLogoPrev',null)};$('opCoverRm').onclick=()=>{opCover=null;prevImg('opCoverPrev',null)};
+async function readImg(f,max){const img=await createImageBitmap(f),s=Math.min(1,max/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(r,'image/webp',.85))||await new Promise(r=>c.toBlob(r,'image/png'))}
+$('opLogo').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{opLogo=await readImg(f,500);prevImg('opLogoPrev',URL.createObjectURL(opLogo))}catch{$('opMsg').textContent='That image could not be read.'}};
+$('opCover').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{opCover=await readImg(f,1600);prevImg('opCoverPrev',URL.createObjectURL(opCover))}catch{$('opMsg').textContent='That image could not be read.'}};
+async function upImg(blob){const path=`${me}/${uid4()}.${blob.type==='image/png'?'png':'webp'}`;const up=await sb.storage.from('event-images').upload(path,blob,{contentType:blob.type});if(up.error)throw up.error;return sb.storage.from('event-images').getPublicUrl(path).data.publicUrl}
+$('opForm').addEventListener('submit',async e=>{e.preventDefault();const v=id=>$(id).value.trim(),owner=ACT||me,p=ORGP[owner]||{};
+  const slug=slugify(v('opSlug'));if(!v('opName')){$('opMsg').textContent='Add your organization name.';return}
+  if(slug.length<3){$('opMsg').textContent='Choose a page link of at least 3 letters or numbers.';return}
+  const web=v('opWebsite')?safeUrl(v('opWebsite')):'',fb=social(v('opFacebook'),'facebook.com'),ig=social(v('opInstagram'),'instagram.com');
+  if(v('opWebsite')&&!web||v('opFacebook')&&!fb||v('opInstagram')&&!ig){$('opMsg').textContent='Check the website and social links.';return}
+  if(v('opEmail')&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v('opEmail'))){$('opMsg').textContent='Check the contact email.';return}
+  const levels=[...$('opLevels').querySelectorAll('.tirow')].map(r=>{const i=r.querySelectorAll('input');return {id:uid4(),name:i[0].value.trim(),price:Math.max(0,+i[1].value||0),spots:Math.max(0,+i[2].value||0),benefits:r.querySelector('textarea').value.trim()}}).filter(t=>t.name).slice(0,12);
+  $('opMsg').textContent='Saving…';
+  try{let logo=p.logo_url||(opLogo===undefined?orgLogo(orgKey({org:v('opName')})):null),cover=p.cover_url||null;
+    if(opLogo===null)logo=null;else if(opLogo)logo=await upImg(opLogo);
+    if(opCover===null)cover=null;else if(opCover)cover=await upImg(opCover);
+    await q(sb.from('org_profiles').upsert({owner,slug,name:v('opName'),town:v('opTown')||null,about:v('opAbout')||null,logo_url:logo,cover_url:cover,contact_email:v('opEmail')||null,phone:v('opPhone')||null,website:web||null,facebook:fb||null,instagram:ig||null,levels,updated_at:new Date().toISOString()},{onConflict:'owner'}));
+    $('opForm').hidden=true;await loadAll();status('Your organization page is saved. Share the link: hometownmatch.org/#org-'+slug)}
+  catch(err){const m=err.message||'';$('opMsg').textContent=/org_profiles_slug_key|duplicate/i.test(m)?'That page link is taken. Try another.':/org_profiles|relation/i.test(m)?'Organization pages aren’t switched on yet.':'Could not save: '+m}
+});
+function showOrg(owner){const p=ORGP[owner];if(!p)return;
+  const ls=LIST.filter(l=>l.uid===owner),up=ls.filter(l=>l.status!=='done'&&l.kind!=='event'||(l.kind==='event'&&l.status!=='done'&&(l.eventDate||'')>=today)),past=ls.filter(l=>l.kind==='event'&&(l.status==='done'||(l.eventDate||'')<today));
+  const ids=new Set(ls.map(l=>l.id)),gv=givers(),sup={};
+  for(const pl of PL)if(ids.has(pl.listingId)&&pl.state==='received'){const s=sup[pl.uid]??={uid:pl.uid,org:BPF[pl.uid]?.name||pl.org,total:0};s.total+=(+pl.amount||0)}
+  const sups=Object.values(sup).sort((a,b)=>b.total-a.total);
+  const link=(u,t)=>u?`<a class="btn outline small" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${t}</a>`:'';
+  const card=l=>`<a class="ocard" href="#l-${esc(l.id)}" data-closeorg>${l.image_url?`<img class="dthumb" src="${esc(l.image_url)}" alt="">`:''}<span><b>${esc(l.title)}</b><small>${esc(KIND[l.kind]||'')}${l.eventDate?' · '+esc(fmtDate(l.eventDate)):''}${l.town?' · '+esc(l.town):''}</small></span></a>`;
+  const season=up.find(l=>l.kind==='season');
+  const joinBox=(!me||myRole==='family')?`<div class="ojoin" id="orgJoin"><b>Families: volunteer with ${esc(p.name)}</b>${me&&rows.memberships.some(m=>m.org_owner===owner&&m.member===me)?'<span class="note2">You’ve already asked to join, or you’re already a member.</span>':`<div class="grid2"><label>Family name<input data-ojname maxlength="60" placeholder="e.g. The Garcia family"></label><label>Phone (optional)<input data-ojphone maxlength="40"></label></div><div class="row" style="margin:0"><button type="button" class="btn primary" data-orgjoin="${esc(owner)}">Ask to join as a family</button><span class="err" data-ojerr></span></div>`}</div>`:'';
+  $('orgSheet').innerHTML=`<div class="ohero" style="${p.cover_url?`background-image:url('${esc(p.cover_url)}')`:''}"><div class="oheroin"><div class="blogo">${p.logo_url?`<img src="${esc(p.logo_url)}" alt="">`:esc(initials(p.name))}</div><div style="min-width:0"><h2 id="orgTitle">${esc(p.name)}</h2><p>${esc(p.town||'')}${p.town?' · ':''}Local fundraising on Hometown Match</p></div></div><button type="button" class="bclose" data-closeorg aria-label="Close">×</button></div>
+  <div class="bbody">
+    <div class="olinks"><button type="button" class="btn primary small" data-shareorg="${esc(owner)}">Share this page</button>${p.contact_email?`<a class="btn outline small" href="mailto:${esc(p.contact_email)}">Email us</a>`:''}${p.phone?`<a class="btn outline small" href="tel:${esc(p.phone.replace(/[^\d+]/g,''))}">${esc(p.phone)}</a>`:''}${link(p.website,'Website')}${link(p.facebook,'Facebook')}${link(p.instagram,'Instagram')}</div>
+    ${p.about?`<p style="margin:0;font-size:17px;white-space:pre-wrap">${esc(p.about)}</p>`:''}
+    <div class="osec"><h3>Upcoming</h3>${up.length?`<div class="ocards">${up.map(card).join('')}</div>`:'<p class="note2" style="margin:0">No upcoming fundraisers right now. Check back soon!</p>'}</div>
+    ${(p.levels||[]).length?`<div class="osec"><h3>Sponsorship levels</h3><div class="olevels">${p.levels.map(t=>{const lv=/gold|platinum/i.test(t.name)?'gold':/silver/i.test(t.name)?'silver':/bronze/i.test(t.name)?'bronze':'';return `<div class="tc ${lv}"><h4>${esc(t.name)}</h4><div class="price">${money(+t.price||0)}</div>${t.benefits?`<p>${esc(t.benefits)}</p>`:''}${+t.spots?`<span class="note2">${+t.spots} spot${+t.spots===1?'':'s'}</span>`:''}</div>`}).join('')}</div>
+      <p class="note2" style="margin:10px 0 0">${season?`<a href="#l-${esc(season.id)}" data-closeorg>Become a sponsor for ${esc(season.title)}</a>`:p.contact_email?`Interested? <a href="mailto:${esc(p.contact_email)}">Email us</a> to become a sponsor.`:'Interested? Contact us to become a sponsor.'}</p></div>`:''}
+    ${sups.length?`<div class="osec"><h3>Thank you to our supporters</h3><div class="osup">${sups.map(s=>{const g=gv.find(x=>x.uid===s.uid);return `<a href="#biz-${esc(s.uid)}" data-closeorg>${g?cup(g.trophy.color,16):''}${esc(s.org)}</a>`}).join('')}</div></div>`:''}
+    ${joinBox}
+    ${past.length?`<div class="osec"><h3>Past fundraisers</h3><div class="ocards">${past.map(card).join('')}</div></div>`:''}
+  </div>`;
+  $('orgView').hidden=false;document.body.style.overflow='hidden';
+}
+function closeOrg(){$('orgView').hidden=true;document.body.style.overflow='';if(/^#org-/.test(location.hash))history.replaceState(null,'',location.pathname+location.search)}
+function routeOrg(){const m=location.hash.match(/^#org-([a-z0-9-]{3,50})$/);if(!m)return;const p=Object.values(ORGP).find(o=>o.slug===m[1]);if(p)showOrg(p.owner)}
+window.addEventListener('hashchange',routeOrg);
+{const _rr4=renderRole;renderRole=function(){_rr4();renderOrgCard()}}
+$('orgView').addEventListener('click',e=>{if(e.target===$('orgView'))closeOrg()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('orgView').hidden)closeOrg()});
+document.addEventListener('click',async e=>{const t=e.target.closest('button,a');if(!t)return;
+  if('closeorg' in t.dataset){if(t.tagName==='A'){$('orgView').hidden=true;document.body.style.overflow='';return}closeOrg();return}
+  if('rmlevel' in t.dataset){t.closest('.tirow').remove();return}
+  if(t.dataset.editorg){openOrgForm();return}
+  if(t.dataset.shareorg){const p=ORGP[t.dataset.shareorg];if(!p)return;const url=orgPageUrl(p);
+    try{if(navigator.share){await navigator.share({title:p.name,text:`${p.name} on Hometown Match: upcoming fundraisers and ways to help.`,url});return}}catch(err){if(err?.name==='AbortError')return}
+    try{await navigator.clipboard.writeText(url);const o=t.textContent;t.textContent='Link copied ✓';setTimeout(()=>{t.textContent=o},2500)}catch{window.prompt('Copy this link to share:',url)}return}
+  if(t.dataset.orgjoin){const box=$('orgJoin'),er=box.querySelector('[data-ojerr]');
+    if(!me){closeOrg();openAuth('up');const r=document.querySelector('input[name=aRole][value=family]');if(r)r.checked=true;return}
+    const fam=box.querySelector('[data-ojname]').value.trim(),ph=box.querySelector('[data-ojphone]').value.trim();if(!fam){er.textContent='Add your family name.';return}
+    t.disabled=true;try{await q(sb.from('memberships').insert({org_owner:t.dataset.orgjoin,family:fam,phone:ph||null}));await loadAll();showOrg(t.dataset.orgjoin);status('Request sent. You’ll get an email when you’re approved.')}
+    catch(err){er.textContent=/duplicate|unique/i.test(err.message||'')?'You already asked to join.':'Could not send: '+(err.message||'');t.disabled=false}}
+});
 // ── Sign in ─────────────────────────────────────────────────────────────────
 let myRole=null,myEmail='',tipShown=false;
 const ROLE_NAMES={organizer:'Organizer',business:'Business',family:'Family / volunteer'};

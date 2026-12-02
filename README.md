@@ -161,3 +161,9 @@ insert into site_admins (user_id) select id from auth.users where email = 'you@e
 Organizers can add a logo or photo when posting or editing. New fundraisers for the same organization reuse its latest logo. The dashboard groups fundraisers by organization.
 
 Setup: run `supabase/event_images.sql` (any time after `schema.sql`).
+
+## Organization pages and sponsorship levels
+
+Organizers create their organization's public page from the dashboard (**Create page**): name, page link (`hometownmatch.org/#org-your-name`), town, about, logo, cover photo, contact and social links, and the organization's standard **sponsorship levels** (name, price, spots, what each level gets). The page lists upcoming and past fundraisers, sponsorship levels, supporters and a "Join as a family" form. Saved levels pre-fill new season sponsor levels. The chair and co-organizers can edit it.
+
+Setup: run `supabase/org_pages.sql` after `organizer_approval.sql`.

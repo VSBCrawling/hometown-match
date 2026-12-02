@@ -334,6 +334,24 @@ button.bn,button.bo,button.bs,button.be,button.ghost{border-radius:10px}
 @keyframes flash{0%,100%{box-shadow:var(--shadow)}30%{box-shadow:0 0 0 4px #0a5cff55}}
 .card.flash{animation:flash 1.2s ease 2}
 @media(prefers-reduced-motion:reduce){.card.flash{animation:none;outline:3px solid #0a5cff55}}
+.slugrow{display:flex;align-items:center;gap:4px;border:1.5px solid var(--rule);border-radius:8px;padding-left:10px;background:var(--bg)}
+.slugrow input{border:0;padding-left:0}.slugrow .note{white-space:nowrap;font-weight:400}
+.coverprev{width:128px}
+.sheet.wide{max-width:900px}
+.ohero{position:relative;min-height:220px;background:#0b1e4a center/cover no-repeat;color:#fff;display:flex;align-items:flex-end}
+.ohero::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(11,30,74,.15),rgba(11,30,74,.85))}
+.oheroin{position:relative;display:flex;gap:18px;align-items:flex-end;padding:24px 28px;width:100%}
+.ohero h2{margin:0;font-size:clamp(26px,4vw,36px);color:#fff}.ohero p{margin:4px 0 0;color:#dbe4f7}
+.olinks{display:flex;flex-wrap:wrap;gap:8px}
+.osec h3{margin:0 0 10px;font-size:19px}
+.ocards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:10px}
+.ocard{border:1px solid var(--rule);border-radius:12px;padding:12px 14px;text-decoration:none;color:var(--ink);display:flex;gap:10px;align-items:center;background:var(--bg)}
+.ocard:hover{border-color:#0a5cff}.ocard b{display:block}.ocard small{display:block;color:var(--mute)}
+.olevels{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:10px}
+.osup{display:flex;flex-wrap:wrap;gap:8px}.osup a{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--rule);border-radius:999px;padding:6px 12px;text-decoration:none;color:var(--ink);font-weight:600;font-size:14px}
+.ojoin{background:var(--alt);border-radius:14px;padding:16px;display:grid;gap:10px}
+.org a.plink{color:inherit}
+@media(max-width:600px){.oheroin{flex-direction:column;align-items:flex-start;gap:10px;padding:20px}.ohero{min-height:200px}.ohero .blogo{width:56px;height:56px;font-size:22px}}
 .prefs{margin-top:16px;border-top:1px solid var(--rule);padding-top:16px}
 .prefs .asks{margin-top:6px}
 .filled{background:#e8efff;color:#0a5cff;border-radius:8px;padding:8px 12px;font-size:14px;margin-bottom:12px}
@@ -434,6 +452,26 @@ button.bn,button.bo,button.bs,button.be,button.ghost{border-radius:10px}
 
 <section class="band dashband" id="dash" data-for="organizer" hidden><div class="wrap">
   <div class="sechead"><div><h2>Your fundraisers</h2><p class="sub">Track pledges and volunteers, and invite businesses you think are a good fit.</p></div><div class="dacts"><button class="btn primary" data-open="event">Post a fundraiser</button><button class="btn outline" data-open="season">Post sponsor levels</button></div></div>
+  <div id="orgCard"></div>
+  <form id="opForm" class="panel" hidden novalidate>
+    <h2>Your organization page</h2>
+    <p class="note" style="margin:4px 0 14px">Your public page with its own link. Share it on flyers, Facebook and your school or team website.</p>
+    <div class="grid2">
+      <label>Organization name *<input id="opName" maxlength="80"></label>
+      <label>Page link *<span class="slugrow"><span class="note">hometownmatch.org/#org-</span><input id="opSlug" maxlength="50" placeholder="warriors-boosters"></span></label>
+      <label>Town<input id="opTown" maxlength="60"></label>
+      <label>Contact email<input id="opEmail" type="email" maxlength="120"></label>
+      <label class="full">About us<textarea id="opAbout" rows="4" maxlength="1500" placeholder="Who you are, who you support, and what the money goes toward"></textarea></label>
+      <div><b style="font-size:14px">Logo</b><div class="logoedit" style="margin:6px 0 0"><div class="logoprev" id="opLogoPrev"></div><div><label class="btn outline" style="display:inline-flex">Upload<input id="opLogo" type="file" accept="image/png,image/jpeg,image/webp" hidden></label><button type="button" class="linkbtn" id="opLogoRm" style="margin-left:10px">Remove</button></div></div></div>
+      <div><b style="font-size:14px">Cover photo</b><div class="logoedit" style="margin:6px 0 0"><div class="logoprev coverprev" id="opCoverPrev"></div><div><label class="btn outline" style="display:inline-flex">Upload<input id="opCover" type="file" accept="image/png,image/jpeg,image/webp" hidden></label><button type="button" class="linkbtn" id="opCoverRm" style="margin-left:10px">Remove</button></div></div></div>
+      <label>Phone<input id="opPhone" type="tel" maxlength="40"></label>
+      <label>Website<input id="opWebsite" maxlength="160" inputmode="url" placeholder="yourteam.org"></label>
+      <label>Facebook<input id="opFacebook" maxlength="160" placeholder="facebook.com/yourpage"></label>
+      <label>Instagram<input id="opInstagram" maxlength="160" placeholder="@yourhandle"></label>
+      <div class="full"><b style="font-size:14px">Sponsorship levels</b><p class="note" style="margin:2px 0 8px">Your standard levels and what each one gets. They show on your page and fill in automatically when you post season sponsor levels.</p><div id="opLevels" class="shifts"></div><button type="button" class="ghost small" id="opAddLevel" style="margin-top:8px">Add a level</button></div>
+    </div>
+    <div class="row"><button type="submit" class="btn primary">Save page</button><button type="button" class="btn outline" id="opCancel">Cancel</button><span class="err" id="opMsg"></span></div>
+  </form>
   <div class="dash" id="dashList"></div>
 </div></section>
 
@@ -583,6 +621,7 @@ button.bn,button.bo,button.bs,button.be,button.ghost{border-radius:10px}
   </div>
 </div></section>
 
+<div class="overlay" id="orgView" hidden role="dialog" aria-modal="true" aria-labelledby="orgTitle"><div class="sheet wide" id="orgSheet"></div></div>
 <div class="overlay" id="bizView" hidden role="dialog" aria-modal="true" aria-labelledby="bizTitle"><div class="sheet" id="bizSheet"></div></div>
 
 <footer class="footer"><div class="wrap footin">
@@ -592,7 +631,7 @@ button.bn,button.bo,button.bs,button.be,button.ghost{border-radius:10px}
   <p class="small"><a href="/privacy/" style="color:#c9d4ec">Privacy Policy</a> · <a href="/terms/" style="color:#c9d4ec">Terms of Use</a> · <a href="mailto:hello@hometownmatch.org" style="color:#c9d4ec">hello@hometownmatch.org</a></p>
 </div></footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="config.js?v=202612021956"></script>
-<script src="app.js?v=202612021956"></script>
+<script src="config.js?v=202612022003"></script>
+<script src="app.js?v=202612022003"></script>
 </body>
 </html>
