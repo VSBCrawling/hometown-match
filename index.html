@@ -355,6 +355,11 @@ button.bn,button.bo,button.bs,button.be,button.ghost{border-radius:10px}
 .dlogo{width:52px;height:52px;flex:none;border-radius:12px;background:#eef2f8;display:grid;place-items:center;font-weight:800;color:#0b1e4a;overflow:hidden}.dlogo img{width:100%;height:100%;object-fit:contain;background:#fff}
 .dbody{display:grid;gap:2px;min-width:0}.dbody b{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dbody .note{font-size:13px}.dbody .trophy{vertical-align:-2px}
 .dkind{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:#0a5cff}.dkind.k-biz{color:#0a7a3d}.dbody .mi{color:var(--ink,#0b1e4a)}.findbar select[hidden]{display:none}
+.qalerts{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin:8px 0}.qalerts.panel{padding:14px 16px;margin:0 0 12px}
+.switch{display:flex;gap:12px;align-items:center;cursor:pointer;flex:1 1 320px}.switch input{position:absolute;opacity:0;width:1px;height:1px}
+.switch .knob{flex:none;width:46px;height:28px;border-radius:999px;background:#c9d3e6;position:relative;transition:background .15s}.switch .knob:after{content:'';position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .15s}
+.switch input:checked+.knob{background:#0a7a3d}.switch input:checked+.knob:after{transform:translateX(18px)}.switch input:focus-visible+.knob{outline:3px solid #7cc4ff;outline-offset:2px}.switch input:disabled+.knob{opacity:.6}
+.switch b{display:block}.switch .note{display:block;font-size:13px}.linkbtn{background:none;border:0;padding:0;min-height:0;color:#0a5cff;font:600 14px inherit;text-decoration:underline;cursor:pointer}
 .sheet.narrow{max-width:440px}.qrbox{position:relative;padding:28px 24px 24px;text-align:center}.qrbox h2{margin:0 30px 4px;font-size:1.3rem}.qrbox .bclose{top:10px;right:10px;background:var(--soft,#eef2f8);color:var(--ink,#0b1e4a)}
 .qrimg{display:inline-block;margin:14px 0 6px;padding:8px;background:#fff;border-radius:14px;border:1px solid var(--line,#e3e8f2)}.qrimg svg{display:block;width:min(260px,70vw);height:auto}
 .qrurl{font-size:.85rem;color:var(--muted,#5d6b82);word-break:break-all;margin:4px 0 16px}.qracts{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
@@ -500,7 +505,7 @@ button.bn,button.bo,button.bs,button.be,button.ghost{border-radius:10px}
 
 <section class="band dashband" id="invites" data-for="business" hidden><div class="wrap">
   <div class="sechead"><div><h2>Invitations for you</h2><p class="sub">Organizers who think your business would be a great fit.</p></div></div>
-  <div class="dash"><div id="profileCard"></div>
+  <div class="dash"><div id="profileCard"></div><div class="qalerts panel" hidden></div>
     <form id="bpForm" class="panel" hidden novalidate>
       <h2>Your company profile</h2>
       <p class="note" style="margin:4px 0 14px">This is your public page. Organizers see it before inviting you, and everyone can open it from the supporters wall.</p>
@@ -637,7 +642,8 @@ button.bn,button.bo,button.bs,button.be,button.ghost{border-radius:10px}
       <li><b>Get an email the moment a match is posted.</b> When an organizer posts a fundraiser that fits, you hear about it right away.</li>
       <li><b>Help with one tap.</b> The button in the email opens the pledge already filled in with your usual gift. Check it and tap Send.</li>
     </ol>
-    <div class="row"><button type="button" class="btn primary" data-prefs="1">Get alerts</button><span class="note" id="prefsState"></span></div>
+    <div class="qalerts" hidden></div>
+    <div class="row" data-getalerts><button type="button" class="btn primary" data-prefs="1">Get alerts</button><span class="note" id="prefsState"></span></div>
     <form id="prefsForm" class="prefs" hidden novalidate>
       <div class="grid2">
         <label>Business name *<input id="pOrg" maxlength="80" autocomplete="organization"></label>
@@ -670,7 +676,7 @@ button.bn,button.bo,button.bs,button.be,button.ghost{border-radius:10px}
   <p class="small"><a href="/privacy/" style="color:#c9d4ec">Privacy Policy</a> · <a href="/terms/" style="color:#c9d4ec">Terms of Use</a> · <a href="mailto:hello@hometownmatch.org" style="color:#c9d4ec">hello@hometownmatch.org</a></p>
 </div></footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="config.js?v=202612022327"></script>
-<script src="app.js?v=202612022327"></script>
+<script src="config.js?v=202612022332"></script>
+<script src="app.js?v=202612022332"></script>
 </body>
 </html>

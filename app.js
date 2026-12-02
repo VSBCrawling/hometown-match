@@ -349,7 +349,7 @@ const normPhone=t=>{let d=String(t||'').replace(/\D/g,'');if(d.length===10)d='1'
 const fmtPhone=d=>{d=String(d);return d.length===11&&d[0]==='1'?`(${d.slice(1,4)}) ${d.slice(4,7)}-${d.slice(7)}`:'+'+d};
 $('pCats').innerHTML=CATS.map(([k,v])=>`<label class="chk"><input type="checkbox" value="${k}">${v}</label>`).join('');
 async function loadPrefs(){myPrefs=null;if(!me)return;try{myPrefs=(await q(sb.from('business_prefs').select('*').eq('owner',me)))[0]||null}catch{myPrefs=null}
-  $('prefsState').textContent=myPrefs?(myPrefs.alerts?'Alerts are on for '+myPrefs.email+(myPrefs.sms&&myPrefs.phone?' and '+fmtPhone(myPrefs.phone):''):'Alerts are paused'):''}
+  $('prefsState').textContent=myPrefs?(myPrefs.alerts?'Alerts are on for '+myPrefs.email+(myPrefs.sms&&myPrefs.phone?' and '+fmtPhone(myPrefs.phone):''):'Alerts are paused'):'';renderQuickAlerts()}
 async function openPrefs(){if(!me){openAuth();return}
   const p=myPrefs||{},{data}=await sb.auth.getUser();
   $('pOrg').value=p.org||'';$('pEmail').value=p.email||data?.user?.email||'';$('pTown').value=p.town||'';$('pContact').value=p.contact||'';
@@ -406,7 +406,7 @@ $('roleForm').addEventListener('submit',async e=>{e.preventDefault();
   catch(err){$('rErr').textContent='Could not save: '+(err.message||'')}
 });
 function roleTip(){
-  if(myRole==='business')status('Welcome! Tap "Get alerts" in the About section to hear about fundraisers that need what you give.');
+  if(myRole==='business')status('Welcome! Turn on alerts on your page to hear about fundraisers that need what you give.');
   else if(myRole==='organizer')status('Welcome! Tap "Post a fundraiser" to share your first event and wish list.');
   else if(myRole==='family')status('Welcome! Open your organization’s fundraiser and tap "I’m a family member: ask to join" to volunteer.');
 }
@@ -464,7 +464,7 @@ function invitePanel(l,inv){
 function renderInvites(){
   if(viewRole()!=='business'){$('inviteList').innerHTML='';return}
   const mine=INV.filter(i=>i.business===me).map(i=>({i,l:LIST.find(x=>x.id===i.listing_id)})).filter(x=>x.l);
-  if(!mine.length){$('inviteList').innerHTML=`<div class="dempty"><b>No invitations yet.</b><span>${myPrefs?'Organizers can find you because you set up alerts. Invitations will appear here.':'Set up alerts so organizers can find your business and invite you.'}</span>${myPrefs?'':'<button class="btn primary" data-prefs="1">Get alerts</button>'}</div>`;return}
+  if(!mine.length){$('inviteList').innerHTML=`<div class="dempty"><b>No invitations yet.</b><span>${myPrefs?'Organizers can find you because you set up alerts. Invitations will appear here.':'Set up alerts so organizers can find your business and invite you.'}</span></div>`;return}
   $('inviteList').innerHTML=mine.map(({i,l})=>{const mp=PL.find(p=>p.listingId===l.id&&p.uid===me),done=!!mp;
     return `<div class="drow"><div class="dtop"><div><h3 class="dtitle">${l.image_url?`<img class="dthumb" src="${esc(l.image_url)}" alt="" loading="lazy">`:''}${esc(l.title)}</h3><div class="dmeta">${esc(l.org)} invited you${l.eventDate?' · '+esc(fmtDate(l.eventDate)):''} · ${esc(l.town)}</div></div>${mp?`<span class="tag ${mp.state==='declined'?'x':'g'}">${{pending:'Pledged, waiting for answer',accepted:'Pledge accepted',received:'Gift received \u2713',declined:'Pledge declined'}[mp.state]}</span>`:''}</div>
       ${i.note?`<div class="note2">“${esc(i.note)}”</div>`:''}
@@ -995,6 +995,24 @@ $('dirMore').onclick=()=>{dirShow+=60;renderDir()};
 document.addEventListener('click',e=>{const t=e.target.closest('[data-dirtype]');if(!t)return;dirType=t.dataset.dirtype;dirShow=60;
   document.querySelectorAll('[data-dirtype]').forEach(b=>b.setAttribute('aria-pressed',String(b===t)));if(dirType!=='org')dirLoadBiz();renderDir()});
 {const _rrD=renderRole;renderRole=function(){_rrD();try{renderDir()}catch{}}}
+
+// One switch for signed-in businesses: alerts on or off, using what we already know about them.
+function renderQuickAlerts(){const biz=!!me&&myRole==='business',on=!!myPrefs?.alerts;
+  document.querySelectorAll('[data-getalerts]').forEach(b=>b.hidden=biz);
+  document.querySelectorAll('.qalerts').forEach(el=>{el.hidden=!biz;if(!biz){el.innerHTML='';return}
+    el.innerHTML=`<label class="switch"><input type="checkbox" data-qalert${on?' checked':''}><span class="knob" aria-hidden="true"></span><span><b>Email me when a matching fundraiser is posted</b><span class="note">${on?`On · sent to ${esc(myPrefs.email)}${myPrefs.town?' · '+esc(myPrefs.town):' · any town'}`:'Off · uses your account email and company profile, no new sign-up needed'}</span></span></label>
+      <button type="button" class="linkbtn" data-prefs="1">${myPrefs?'Change town and what you like to give':'Choose town and what you like to give'}</button>`})}
+async function quickAlerts(on,box){const msg=t=>{const n=box.closest('.qalerts')?.querySelector('.note');if(n)n.textContent=t};
+  if(!on&&!myPrefs)return;
+  try{if(myPrefs){await q(sb.from('business_prefs').update({alerts:on,updated_at:new Date().toISOString()}).eq('owner',me))}
+    else{const bp=BPF[me]||{},last=PL.filter(p=>p.uid===me).sort((a,b)=>b.createdAt-a.createdAt)[0]||{},org=bp.name||last.org;
+      if(!org){box.checked=false;status('Add your business name once, then alerts are on.');openPrefs();return}
+      await q(sb.from('business_prefs').upsert({owner:me,org,email:myEmail,town:bp.town||'',contact:bp.phone||last.contact||null,website:bp.website||null,tagline:last.tagline||null,
+        alerts:true,listed:true,cats:['goods','food','sponsor'],updated_at:new Date().toISOString()},{onConflict:'owner'}))}
+    await loadPrefs();status(on?'Alerts are on. We’ll email '+myPrefs.email+' when a matching fundraiser is posted.':'Alerts are off.');render()}
+  catch(err){box.checked=!on;msg(/business_prefs/.test(err.message||'')&&/exist|find/i.test(err.message||'')?'Alerts are not switched on for this site yet.':'Couldn’t change alerts: '+(err.message||''))}}
+document.addEventListener('change',e=>{const t=e.target;if(t.matches&&t.matches('input[data-qalert]')){t.disabled=true;quickAlerts(t.checked,t).finally(()=>{t.disabled=false})}});
+{const _rrQ=renderRole;renderRole=function(){_rrQ();try{renderQuickAlerts()}catch{}}}
 // ── Sign in ─────────────────────────────────────────────────────────────────
 let myRole=null,myEmail='',tipShown=false;
 const ROLE_NAMES={organizer:'Organizer',business:'Business',family:'Family / volunteer'};
