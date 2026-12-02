@@ -91,7 +91,7 @@ function pledgeList(l,ps){
     ${acts?`<div class="mine">${acts}</div>`:''}</div>`}).join('')}</div>`}
 
 function ownerBtns(l){const mine=isMine(l),done=l.status==='done';
-  return `<div class="mine">${mine?`<button type="button" class="ghost small" data-done="${esc(l.id)}">${done?'Reopen':l.kind==='event'||l.kind==='season'?'Mark finished':'Mark fulfilled'}</button><button type="button" class="ghost small" data-del="${esc(l.id)}">Remove</button>`:canWrite?`<button type="button" class="ghost small" data-report="${esc(l.id)}">Report</button>`:''}</div>`}
+  return `<div class="mine">${mine?`<button type="button" class="bn small" data-edit="${esc(l.id)}">Edit</button><button type="button" class="ghost small" data-done="${esc(l.id)}">${done?'Reopen':l.kind==='event'||l.kind==='season'?'Mark finished':'Mark fulfilled'}</button><button type="button" class="ghost small" data-del="${esc(l.id)}">Remove</button>`:canWrite?`<button type="button" class="ghost small" data-report="${esc(l.id)}">Report</button>`:''}</div>`}
 
 function progress(l,ps){const total=ps.reduce((s,p)=>s+(+p.amount||0),0);
   return +l.amount>0?`<div class="prog"><div style="width:${Math.min(100,total/l.amount*100)}%"></div></div><div class="note">${money(total)} pledged of ${money(l.amount)} goal</div>`:''}
@@ -163,7 +163,8 @@ function pledgeForm(l){const need=l.kind!=='offer',cs=catsOf(l),season=l.kind===
   return `<form class="panel ${l.kind}" data-pform="${esc(l.id)}" novalidate><div class="grid2"><label>Your ${need?'business':'organization'} *<input name="org" maxlength="80"></label><label>Contact (email or phone) *<input name="contact" maxlength="120"></label>${season?`<label class="full">Sponsor level *<select name="tier">${(l.tiers||[]).map(t=>`<option value="${esc(t.id)}"${t.id===openTier?' selected':''}>${esc(t.name)} (${money(+t.price||0)})</option>`).join('')}</select></label>`:`${pick}<label>${need?'Cash amount or value of what you give ($)':'Amount requested ($, optional)'}<input name="amount" type="number" min="0" step="1" inputmode="numeric"></label>`}<label class="full">Message<textarea name="message" rows="2" maxlength="600" placeholder="${need?'What you are giving. For a basket: what is in it and its value':'What you would use it for'}"></textarea></label>${ad}</div><div class="row"><button type="submit" class="${need?'bn':'bo'} small">${need?'Send pledge':'Send request'}</button><button type="button" class="ghost small" data-cancelp>Cancel</button><span class="err"></span></div></form>`}
 
 const HINTS={event:['Post an event','For a basket bingo, game day, raffle or dinner: list what you need from businesses, add volunteer jobs for your families, and say what supporters get in return.'],need:['Post a need','For charities, schools, clubs and fundraising teams: say what you are raising for.'],offer:['Post an offer','For local businesses: say what you can give.'],season:['Post sponsor levels','For a season or a whole year: set Gold, Silver and Bronze packages, what each one gets, and a sign-up deadline.']};
-function openForm(kind){formKind=kind;const f=$('form');f.hidden=false;f.className='panel '+kind;
+let editingId=null;
+function openForm(kind){editingId=null;$('fSubmit').textContent='Post';formKind=kind;const f=$('form');f.hidden=false;f.className='panel '+kind;
   [$('formTitle').textContent,$('formHint').textContent]=HINTS[kind];
   f.querySelectorAll('[data-only]').forEach(el=>el.hidden=!el.dataset.only.split(' ').includes(kind));
   $('fTitleLabel').textContent=kind==='event'?'Event name *':kind==='season'?'Program name *':'Headline *';
@@ -180,7 +181,7 @@ const DEF_TIERS=[['Gold',1000,2,'Logo on team shirts, a banner at every home gam
 function addTierRow(name='',price='',spots=0,benefits=''){const d=document.createElement('div');d.className='tirow';d.innerHTML=`<input aria-label="Level name" maxlength="30" placeholder="Level name" value="${esc(name)}"><input aria-label="Price" type="number" min="0" step="1" placeholder="Price $" value="${esc(price)}"><input aria-label="Spots" type="number" min="0" max="500" value="${esc(spots)}"><button type="button" class="ghost small" data-rmtier>Remove</button><textarea aria-label="What this level gets" rows="2" maxlength="400" placeholder="What this level gets">${esc(benefits)}</textarea>`;$('fTiers').appendChild(d)}
 $('addTier').onclick=()=>addTierRow();
 $('fTpl').onchange=e=>applyTpl(e.target.value);
-$('fCancel').onclick=()=>{$('form').hidden=true};
+$('fCancel').onclick=()=>{$('form').hidden=true;editingId=null};
 $('q').oninput=render;
 $('cat').onchange=e=>{filterCat=e.target.value;render()};
 
@@ -240,18 +241,18 @@ async function act(fn){try{await fn();await loadAll()}catch(err){fail(err)}}
 $('form').addEventListener('submit',async e=>{e.preventDefault();
   if(!me){openAuth();return}
   const v=id=>$(id).value.trim();
-  const witems=[...$('fItems').querySelectorAll('.shrow')].map(r=>[r.querySelector('input'),r.querySelector('select'),r.querySelectorAll('input')[1]]).filter(x=>x[0].value.trim()).map(([n,c,qq])=>({id:uid4(),name:n.value.trim(),cat:c.value,qty:Math.min(500,Math.max(1,+qq.value||1))}));
+  const witems=[...$('fItems').querySelectorAll('.shrow')].map(r=>[r.querySelector('input'),r.querySelector('select'),r.querySelectorAll('input')[1],r]).filter(x=>x[0].value.trim()).map(([n,c,qq,r])=>({id:r.dataset.id||uid4(),name:n.value.trim(),cat:c.value,qty:Math.min(500,Math.max(1,+qq.value||1))}));
   const asks=[...new Set(witems.map(i=>i.cat))];
   if(!v('fOrg')||!v('fTown')||!v('fTitle')||!v('fContact')){$('fErr').textContent='Please fill in the fields marked *.';return}
-  const tiers=[...$('fTiers').querySelectorAll('.tirow')].map(r=>{const i=r.querySelectorAll('input');return {id:uid4(),name:i[0].value.trim(),price:Math.max(0,+i[1].value||0),spots:Math.max(0,+i[2].value||0),benefits:r.querySelector('textarea').value.trim()}}).filter(t=>t.name);
+  const tiers=[...$('fTiers').querySelectorAll('.tirow')].map(r=>{const i=r.querySelectorAll('input');return {id:r.dataset.id||uid4(),name:i[0].value.trim(),price:Math.max(0,+i[1].value||0),spots:Math.max(0,+i[2].value||0),benefits:r.querySelector('textarea').value.trim()}}).filter(t=>t.name);
   if(formKind==='season'&&!tiers.length){$('fErr').textContent='Add at least one sponsor level.';return}
   if(formKind==='event'&&(!asks.length||!v('fEDate'))){$('fErr').textContent='Add the event date and at least one wish list item.';return}
   const row={kind:formKind,org:v('fOrg'),town:v('fTown'),title:v('fTitle'),amount:Math.max(0,+$('fAmt').value||0),contact:v('fContact'),details:v('fDetails')};
-  if(formKind==='event')Object.assign(row,{items:witems,shifts:[...$('fShifts').querySelectorAll('.shrow')].map(r=>r.querySelectorAll('input')).filter(i=>i[0].value.trim()).map(i=>({id:uid4(),job:i[0].value.trim(),time:i[1].value.trim(),spots:Math.min(50,Math.max(1,+i[2].value||1))})),cats:asks,cat:asks[0],event_date:v('fEDate'),time:v('fTime')||null,venue:v('fVenue')||null,perks:v('fPerks')||null});
+  if(formKind==='event')Object.assign(row,{items:witems,shifts:[...$('fShifts').querySelectorAll('.shrow')].map(r=>[r.querySelectorAll('input'),r]).filter(([i])=>i[0].value.trim()).map(([i,r])=>({id:r.dataset.id||uid4(),job:i[0].value.trim(),time:i[1].value.trim(),spots:Math.min(50,Math.max(1,+i[2].value||1))})),cats:asks,cat:asks[0],event_date:v('fEDate'),time:v('fTime')||null,venue:v('fVenue')||null,perks:v('fPerks')||null});
   else if(formKind==='season')Object.assign(row,{tiers,season:v('fSeason')||null,date:v('fDate')||null,cats:['sponsor'],cat:'sponsor'});
   else Object.assign(row,{cat:$('fCat').value,cats:[$('fCat').value],date:v('fDate')||null,perks:formKind==='need'?(v('fPerks')||null):null});
   $('fSubmit').disabled=true;
-  try{await q(sb.from('listings').insert(row));$('form').reset();$('form').hidden=true;await loadAll()}catch(err){fail(err,$('fErr'))}
+  try{if(editingId){delete row.kind;await q(sb.from('listings').update(row).eq('id',editingId))}else await q(sb.from('listings').insert(row));$('form').reset();$('form').hidden=true;const was=editingId;editingId=null;await loadAll();if(was){status('Your changes are saved.');document.getElementById('l-'+was)?.scrollIntoView({block:'start'})}}catch(err){fail(err,$('fErr'))}
   $('fSubmit').disabled=false;
 });
 
@@ -402,7 +403,7 @@ function renderDash(){
     const total=ps.reduce((s,p)=>s+(+p.amount||0),0),jobs=(l.shifts||[]).reduce((s,j)=>s+(shiftN(l.id,j.id)),0),spots=(l.shifts||[]).reduce((s,j)=>s+(+j.spots||0),0);
     return `<div class="drow"><div class="dtop"><div><h3>${esc(l.title)}</h3><div class="dmeta">${esc(KIND[l.kind]||'')}${l.eventDate?' · '+esc(fmtDate(l.eventDate)):''} · ${esc(l.town)}${l.status==='done'?' · finished':''}</div></div>
       <div class="dstats">${todo?`<span class="dstat" style="background:#fff1d6;color:#8a4b00">${todo} to review</span>`:''}<span class="dstat">${ps.length} pledge${ps.length===1?'':'s'}${total?' · '+money(total):''}</span><span class="dstat">${l.confirmed.length} received</span>${spots?`<span class="dstat">${jobs} of ${spots} volunteer spots</span>`:''}<span class="dstat">${inv.length+EI.filter(e=>e.listing_id===l.id&&!e.claimed_by).length} invited</span></div></div>
-      <div class="dacts"><button type="button" class="btn primary" data-invite="${esc(l.id)}">${openInvite===l.id?'Close':'Invite businesses'}</button><a class="btn outline" href="#l-${esc(l.id)}">View and manage</a></div>
+      <div class="dacts"><button type="button" class="btn primary" data-invite="${esc(l.id)}">${openInvite===l.id?'Close':'Invite businesses'}</button><button type="button" class="btn outline" data-edit="${esc(l.id)}">Edit</button><a class="btn outline" href="#l-${esc(l.id)}">View and manage</a></div>
       ${openInvite===l.id?invitePanel(l,inv):''}</div>`}).join('')+famHtml;
 }
 function invitePanel(l,inv){
@@ -570,6 +571,26 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
   if('closebiz' in t.dataset){closeBiz();return}
   if(t.dataset.editbp){closeBiz();openBpForm();setTimeout(()=>$('bpForm').scrollIntoView({block:'start'}),50)}});
 {const _rr2=renderRole;renderRole=function(){_rr2();renderProfileCard()}}
+
+// ── Edit a posted fundraiser ────────────────────────────────────────────────
+function editListing(l){
+  openForm(l.kind);editingId=l.id;
+  const set=(id,v)=>{$(id).value=v??''};
+  $('formTitle').textContent=l.kind==='event'?'Edit fundraiser':l.kind==='season'?'Edit sponsor levels':'Edit need';
+  $('formHint').textContent='Change anything and tap Save changes. Pledges and volunteer sign-ups are kept.';
+  $('fTpl').closest('label').hidden=true;
+  set('fOrg',l.org);set('fTown',l.town);set('fTitle',l.title);set('fAmt',+l.amount||'');set('fContact',l.contact);set('fDetails',l.details);
+  if(l.kind==='event'){set('fEDate',l.eventDate);set('fTime',/^\d{1,2}:\d{2}$/.test(l.time||'')?l.time:'');set('fVenue',l.venue);set('fPerks',l.perks);
+    $('fItems').innerHTML='';(l.items||[]).forEach(it=>{addItemRow(it.name,it.cat,it.qty);$('fItems').lastElementChild.dataset.id=it.id});if(!(l.items||[]).length)addItemRow();
+    $('fShifts').innerHTML='';(l.shifts||[]).forEach(s=>{addShiftRow(s.job,s.time,s.spots);$('fShifts').lastElementChild.dataset.id=s.id})}
+  else if(l.kind==='season'){set('fSeason',l.season);set('fDate',l.date);
+    $('fTiers').innerHTML='';(l.tiers||[]).forEach(t=>{addTierRow(t.name,t.price,t.spots,t.benefits);$('fTiers').lastElementChild.dataset.id=t.id})}
+  else{set('fCat',l.cat);set('fDate',l.date);set('fPerks',l.perks)}
+  $('fSubmit').textContent='Save changes';
+  setTimeout(()=>{$('form').scrollIntoView({block:'start'});$('fTitle').focus()},50);
+}
+document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t||!t.dataset.edit)return;
+  const l=LIST.find(x=>x.id===t.dataset.edit);if(l&&isMine(l))editListing(l)});
 // ── Sign in ─────────────────────────────────────────────────────────────────
 let myRole=null,myEmail='',tipShown=false;
 const ROLE_NAMES={organizer:'Organizer',business:'Business',family:'Family / volunteer'};
