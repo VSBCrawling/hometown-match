@@ -287,6 +287,28 @@ button.bn,button.bo,button.bs,button.be,button.ghost{border-radius:10px}
 .give h3{margin:0;font-size:18px}.give .bar2{height:10px;background:var(--alt);border-radius:5px;overflow:hidden;margin:8px 0 4px}.give .bar2 div{height:100%;background:#0a5cff}
 @media(max-width:860px){.legend{grid-template-columns:repeat(2,minmax(0,1fr))}.ad.t-hero{grid-column:auto}}
 .linkbtn{background:none;border:0;padding:0;min-height:0;color:#0a5cff;font:inherit;font-weight:600;cursor:pointer;text-decoration:underline}
+.overlay{position:fixed;inset:0;z-index:50;background:rgba(11,30,74,.55);display:grid;place-items:start center;overflow:auto;padding:max(24px,env(safe-area-inset-top,0px)) 16px 24px}
+.sheet{background:var(--bg);color:var(--ink);border-radius:20px;max-width:760px;width:100%;box-shadow:0 30px 80px rgba(0,0,0,.35);overflow:hidden}
+.bhero{background:linear-gradient(135deg,#0b1e4a,#1c3f8f);color:#fff;padding:28px;display:flex;gap:20px;align-items:center;position:relative}
+.bhero h2{margin:0;font-size:clamp(24px,4vw,32px);color:#fff}.bhero p{margin:6px 0 0;color:#c9d4ec}
+.blogo{width:88px;height:88px;border-radius:18px;background:#fff;flex:none;display:grid;place-items:center;overflow:hidden;font:800 34px Figtree,sans-serif;color:#0b1e4a}
+.blogo img{width:100%;height:100%;object-fit:cover}
+.bclose{position:absolute;top:14px;right:14px;background:rgba(255,255,255,.15);color:#fff;border:0;border-radius:999px;width:40px;height:40px;min-height:0;padding:0;font-size:22px;line-height:1}
+.bbody{padding:24px 28px;display:grid;gap:18px}
+.btrophy{display:flex;gap:12px;align-items:center;background:var(--alt);border-radius:12px;padding:12px 14px}
+.bfacts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 24px;font-size:15px}
+.bfacts div{overflow-wrap:anywhere}.bfacts b{display:block;font-size:13px;color:var(--mute);font-weight:600}
+.bfacts a{color:#0a5cff;font-weight:600}
+.blist{list-style:none;margin:0;padding:0;display:grid;gap:8px}.blist li{border:1px solid var(--rule);border-radius:10px;padding:10px 12px}
+.blist small{display:block;color:var(--mute)}
+.logoedit{display:flex;gap:16px;align-items:center;margin-bottom:14px}
+.logoprev{width:72px;height:72px;border-radius:14px;border:1px solid var(--rule);background:var(--alt);display:grid;place-items:center;overflow:hidden;font:800 28px Figtree,sans-serif;color:var(--mute);flex:none}
+.logoprev img{width:100%;height:100%;object-fit:cover}
+.adlogo{width:48px;height:48px;border-radius:10px;object-fit:cover;border:1px solid var(--rule);background:#fff}
+.t-hero .adlogo{width:64px;height:64px}
+.plink{color:inherit;text-decoration:none}.plink:hover{text-decoration:underline}
+.pcard{display:flex;gap:16px;align-items:center;flex-wrap:wrap;background:var(--bg);border:1px solid var(--rule);border-radius:14px;padding:16px 18px;box-shadow:var(--shadow)}
+@media(max-width:600px){.bfacts{grid-template-columns:1fr}.bhero{padding:22px 20px}.bbody{padding:20px}.blogo{width:64px;height:64px;font-size:26px}}
 .prefs{margin-top:16px;border-top:1px solid var(--rule);padding-top:16px}
 .prefs .asks{margin-top:6px}
 .filled{background:#e8efff;color:#0a5cff;border-radius:8px;padding:8px 12px;font-size:14px;margin-bottom:12px}
@@ -384,7 +406,25 @@ button.bn,button.bo,button.bs,button.be,button.ghost{border-radius:10px}
 
 <section class="band dashband" id="invites" data-for="business" hidden><div class="wrap">
   <div class="sechead"><div><h2>Invitations for you</h2><p class="sub">Organizers who think your business would be a great fit.</p></div></div>
-  <div class="dash"><div id="givingCard"></div><div class="dash" id="inviteList"></div></div>
+  <div class="dash"><div id="profileCard"></div>
+    <form id="bpForm" class="panel" hidden novalidate>
+      <h2>Your company profile</h2>
+      <p class="note" style="margin:4px 0 14px">This is your public page. Organizers see it before inviting you, and everyone can open it from the supporters wall.</p>
+      <div class="logoedit"><div class="logoprev" id="bpLogoPrev"></div><div><label class="btn outline" style="display:inline-flex">Upload logo<input id="bpLogo" type="file" accept="image/png,image/jpeg,image/webp" hidden></label><button type="button" class="linkbtn" id="bpLogoRemove" style="margin-left:12px">Remove</button><p class="note" style="margin:6px 0 0">Square images look best. PNG, JPG or WebP.</p></div></div>
+      <div class="grid2">
+        <label>Business name *<input id="bpName" maxlength="80" autocomplete="organization"></label>
+        <label>Town<input id="bpTown" maxlength="60" placeholder="e.g. Warrington"></label>
+        <label class="full">About us<textarea id="bpAbout" rows="3" maxlength="600" placeholder="What you do, how long you have been in town, what you love about the community"></textarea></label>
+        <label>Street address<input id="bpAddress" maxlength="160" autocomplete="street-address"></label>
+        <label>Public phone<input id="bpPhone" type="tel" maxlength="40"></label>
+        <label>Website<input id="bpWebsite" maxlength="160" inputmode="url" placeholder="yourbusiness.com"></label>
+        <label>Opening hours<input id="bpHours" maxlength="200" placeholder="e.g. Mon to Sat 7am to 6pm"></label>
+        <label>Facebook<input id="bpFacebook" maxlength="160" placeholder="facebook.com/yourpage"></label>
+        <label>Instagram<input id="bpInstagram" maxlength="160" placeholder="@yourhandle"></label>
+      </div>
+      <div class="row"><button type="submit" class="btn primary">Save profile</button><button type="button" class="btn outline" id="bpCancel">Cancel</button><span class="err" id="bpMsg"></span></div>
+    </form>
+    <div id="givingCard"></div><div class="dash" id="inviteList"></div></div>
 </div></section>
 
 <section class="band dashband" id="volunteering" data-for="family" hidden><div class="wrap">
@@ -508,6 +548,8 @@ button.bn,button.bo,button.bs,button.be,button.ghost{border-radius:10px}
     </form>
   </div>
 </div></section>
+
+<div class="overlay" id="bizView" hidden role="dialog" aria-modal="true" aria-labelledby="bizTitle"><div class="sheet" id="bizSheet"></div></div>
 
 <footer class="footer"><div class="wrap footin">
   <div class="logo"><img src="icon.svg" alt="" width="36" height="36"><span>Hometown Match</span></div>

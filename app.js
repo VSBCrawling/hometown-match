@@ -79,7 +79,7 @@ function pledgeList(l,ps){
   if(!ps.length)return '';
   const need=l.kind!=='offer',conf=l.confirmed||[];
   return `<div class="pl"><b>${ps.length} ${need?'pledge':'request'}${ps.length>1?'s':''}</b>${ps.map(p=>{const ok=conf.includes(p.id);
-    return `<div><b>${esc(p.org)}</b>${p.tierName?' · '+esc(p.tierName)+' level':''}${p.item?' · '+esc(p.item)+(+p.qty>1?' \u00d7 '+(+p.qty):''):(!p.tierName&&p.cat&&CN[p.cat]?' · '+esc(CN[p.cat]):'')}${+p.amount?' · '+money(p.amount):''}${ok?' <span class="tag g">Received</span>':''}${p.message?'<br>'+esc(p.message):''}<br><span class="note">${p.contact?'Contact: '+esc(p.contact):''}${p.ad&&!ok?(p.contact?' · ':'')+'wants to be featured once confirmed':''}</span>
+    return `<div><b>${p.uid&&LIST.find(x=>x.id===p.listingId)?.kind!=='offer'?`<a class="plink" href="#biz-${esc(p.uid)}">${esc(p.org)}</a>`:esc(p.org)}</b>${p.tierName?' · '+esc(p.tierName)+' level':''}${p.item?' · '+esc(p.item)+(+p.qty>1?' \u00d7 '+(+p.qty):''):(!p.tierName&&p.cat&&CN[p.cat]?' · '+esc(CN[p.cat]):'')}${+p.amount?' · '+money(p.amount):''}${ok?' <span class="tag g">Received</span>':''}${p.message?'<br>'+esc(p.message):''}<br><span class="note">${p.contact?'Contact: '+esc(p.contact):''}${p.ad&&!ok?(p.contact?' · ':'')+'wants to be featured once confirmed':''}</span>
     <div class="mine">${need&&(isMine(l)||owner)?`<button type="button" class="ghost small" data-confirm-p="${esc(p.id)}" data-lid="${esc(l.id)}" data-luid="${esc(l.uid)}">${ok?'Undo received':'Confirm received'}</button>`:''}${(me&&p.uid===me)||owner?`<button type="button" class="ghost small" data-unpledge="${esc(p.id)}" data-puid="${esc(p.uid)}">Withdraw</button>`:''}</div></div>`}).join('')}</div>`}
 
 function ownerBtns(l){const mine=isMine(l),done=l.status==='done';
@@ -191,7 +191,7 @@ function rebuild(){
   for(const s of rows.signups)(signups[s.member]??=[]).push({eventId:s.listing_id,shiftId:s.shift_id,family:s.family});
 }
 async function q(p){const {data,error}=await p;if(error)throw error;return data||[]}
-let loading=null,again=false;
+let loading=null,again=false,loadedOnce=false;
 async function loadAll(){
   if(loading){again=true;return loading}
   loading=(async()=>{try{
@@ -209,7 +209,8 @@ async function loadAll(){
     rebuild();status(signed?'':'Browsing as a guest. Sign in to post, pledge or volunteer.');
     if(!document.activeElement?.closest?.('[data-pform],[data-jform]'))render();
     try{INV=signed?await q(sb.from('invitations').select('*').limit(2000)):[]}catch{INV=[]}
-    const firstRole=myRole===null;await loadPrefs();await loadRole();if(!document.activeElement?.closest?.('[data-pform],[data-jform],[data-invpanel]'))render();if(firstRole&&myRole&&signed&&!tipShown){tipShown=true;roleTip()}tryDeep();
+    try{BPF=Object.fromEntries((await q(sb.from('business_profiles').select('*').limit(2000))).map(b=>[b.owner,b]))}catch{BPF={}}
+    const firstRole=myRole===null;await loadPrefs();await loadRole();if(!loadedOnce){loadedOnce=true;routeBiz()}if(!document.activeElement?.closest?.('[data-pform],[data-jform],[data-invpanel]'))render();if(firstRole&&myRole&&signed&&!tipShown){tipShown=true;roleTip()}tryDeep();
   }catch(err){status('The board could not be loaded: '+(err.message||'unknown error'))}
   finally{loading=null;if(again){again=false;loadAll()}}})();
   return loading;
@@ -377,7 +378,7 @@ function invitePanel(l,inv){
   const score=b=>(norm(b.town)===norm(l.town)||!b.town?2:0)+((b.cats||[]).some(c=>cats.includes(c))?1:0);
   const list=[...DIR].sort((a,b)=>score(b)-score(a)||a.org.localeCompare(b.org));
   return `<div class="invpanel" data-invpanel="${esc(l.id)}"><b>Choose businesses that would be a good fit</b><div class="bizlist">${list.map(b=>{const done=invited.has(b.id);
-    return `<label class="biz"><input type="checkbox" value="${esc(b.id)}"${done?' checked disabled':''}><span><b>${esc(b.org)}</b><small>${esc(b.town||'Any town')}${(b.cats||[]).length?' · gives '+esc(b.cats.map(c=>CN[c]||c).join(', ')):''}</small>${done?`<small>${pledged.has(b.id)?' ✓ Pledged':' Invited'}</small>`:score(b)>=3?'<small> ⭐ Good fit</small>':''}</span></label>`}).join('')}</div>
+    return `<label class="biz"><input type="checkbox" value="${esc(b.id)}"${done?' checked disabled':''}><span><b>${esc(b.org)}</b><a class="note2" href="#biz-${esc(b.id)}" style="color:#0a5cff">View profile</a><small>${esc(b.town||'Any town')}${(b.cats||[]).length?' · gives '+esc(b.cats.map(c=>CN[c]||c).join(', ')):''}</small>${done?`<small>${pledged.has(b.id)?' ✓ Pledged':' Invited'}</small>`:score(b)>=3?'<small> ⭐ Good fit</small>':''}</span></label>`}).join('')}</div>
     <label>Personal note (optional)<input maxlength="300" data-invnote placeholder="e.g. Your baskets were a hit last year!"></label>
     <div class="row" style="margin:0"><button type="button" class="btn primary" data-sendinv="${esc(l.id)}">Send invites</button><span class="err" data-inverr></span></div></div>`;
 }
@@ -435,12 +436,12 @@ function renderTrophies(){
   $('trophyLegend').innerHTML=TROPHIES.map(t=>`<div class="lg">${cup(t.color,28)}<div><b>${t.name}</b><small>${t.min?money(t.min)+'+ given':'Any confirmed gift'} · ${t.perk}</small></div></div>`).join('');
   const G=givers(),shown=G.filter(g=>g.featured);
   $('wall').innerHTML=shown.length?shown.map(g=>{const t=g.trophy,big=t.key!=='helper';
-    return `<div class="ad t-${t.key}"><span class="tier">${cup(t.color,18)}${t.name}</span><h3>${esc(g.org)}</h3>${big&&g.tagline?`<p>${esc(g.tagline)}</p>`:''}${big&&g.website?`<a href="${esc(g.website)}" target="_blank" rel="noopener noreferrer">${esc(g.website.replace(/^https:\/\/(www\.)?/,'').replace(/\/$/,''))}</a>`:''}<span class="note">Has given ${money(g.total)} to ${g.n} local cause${g.n===1?'':'s'}</span></div>`}).join('')
+    const bp=BPF[g.uid];return `<div class="ad t-${t.key}">${bp?.logo_url&&big?`<img class="adlogo" src="${esc(bp.logo_url)}" alt="">`:''}<span class="tier">${cup(t.color,18)}${t.name}</span><h3><a class="plink" href="#biz-${esc(g.uid)}">${esc(bp?.name||g.org)}</a></h3>${big&&g.tagline?`<p>${esc(g.tagline)}</p>`:''}${big&&g.website?`<a href="${esc(g.website)}" target="_blank" rel="noopener noreferrer">${esc(g.website.replace(/^https:\/\/(www\.)?/,'').replace(/\/$/,''))}</a>`:''}<span class="note">Has given ${money(g.total)} to ${g.n} local cause${g.n===1?'':'s'}</span></div>`}).join('')
     :'<div class="empty full">No supporters yet. When an organizer confirms a gift, the business appears here and starts earning trophies.</div>';
   const top=shown.filter(g=>g.trophy.key==='hero'||g.trophy.key==='champion').slice(0,6);
   $('featured').hidden=!top.length;
-  $('featuredList').innerHTML=top.map(g=>{const inner=`${cup(g.trophy.color,34)}<span><b>${esc(g.org)}</b><small>${g.trophy.name} · ${money(g.total)} given</small>${g.tagline?`<small>${esc(g.tagline)}</small>`:''}</span>`;
-    return g.website?`<a class="fcard" href="${esc(g.website)}" target="_blank" rel="noopener noreferrer">${inner}</a>`:`<div class="fcard">${inner}</div>`}).join('');
+  $('featuredList').innerHTML=top.map(g=>{const bp=BPF[g.uid];const inner=`${bp?.logo_url?`<img class="adlogo" src="${esc(bp.logo_url)}" alt="">`:cup(g.trophy.color,34)}<span><b>${esc(bp?.name||g.org)}</b><small>${g.trophy.name} · ${money(g.total)} given</small>${g.tagline?`<small>${esc(g.tagline)}</small>`:''}</span>`;
+    return `<a class="fcard" href="#biz-${esc(g.uid)}">${inner}</a>`}).join('');
   // business: your giving
   if(viewRole()==='business'){const me_g=G.find(g=>g.uid===me)||{total:0,n:0};const t=trophyFor(me_g.total),i=TROPHIES.indexOf(t),next=i>0?TROPHIES[i-1]:null;
     const pending=PL.filter(p=>p.uid===me&&!LIST.find(l=>l.id===p.listingId)?.confirmed.includes(p.id)).reduce((s,p)=>s+(+p.amount||0),0);
@@ -450,6 +451,70 @@ function renderTrophies(){
   else $('givingCard').innerHTML='';
 }
 {const _rr=renderRole;renderRole=function(){_rr();renderTrophies()}}
+
+// ── Company profiles ────────────────────────────────────────────────────────
+let BPF={},bpLogo=undefined;
+const initials=n=>String(n||'?').trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase();
+const logoBox=(bp,name)=>bp?.logo_url?`<img src="${esc(bp.logo_url)}" alt="">`:esc(initials(name));
+const social=(v,site)=>{v=String(v||'').trim();if(!v)return '';if(/^@?[\w.]+$/.test(v))return 'https://'+site+'/'+v.replace(/^@/,'');return safeUrl(v)};
+function renderProfileCard(){
+  if(viewRole()!=='business'){$('profileCard').innerHTML='';return}
+  const bp=BPF[me];
+  $('profileCard').innerHTML=bp?`<div class="pcard"><div class="logoprev">${logoBox(bp,bp.name)}</div><div style="flex:1;min-width:0"><h3 style="margin:0">${esc(bp.name)}</h3><div class="note2">${esc(bp.about?bp.about.slice(0,120)+(bp.about.length>120?'…':''):'Add an “About us” so organizers know you.')}</div></div><div class="dacts"><button type="button" class="btn outline" data-editbp="1">Edit profile</button><a class="btn primary" href="#biz-${esc(me)}">View public profile</a></div></div>`
+    :`<div class="dempty"><b>Create your company profile</b><span>Add your logo, story, hours and links. It’s free advertising that organizers and the whole town can see.</span><button class="btn primary" data-editbp="1">Create profile</button></div>`;
+}
+function openBpForm(){const bp=BPF[me]||{};
+  $('bpName').value=bp.name||myPrefs?.org||'';$('bpTown').value=bp.town||myPrefs?.town||'';$('bpAbout').value=bp.about||'';$('bpAddress').value=bp.address||'';$('bpPhone').value=bp.phone||'';
+  $('bpWebsite').value=(bp.website||myPrefs?.website||'').replace(/^https:\/\//,'');$('bpHours').value=bp.hours||'';$('bpFacebook').value=(bp.facebook||'').replace(/^https:\/\//,'');$('bpInstagram').value=(bp.instagram||'').replace(/^https:\/\//,'');
+  bpLogo=undefined;$('bpLogoPrev').innerHTML=logoBox(bp,bp.name||$('bpName').value);$('bpMsg').textContent='';$('bpForm').hidden=false;$('bpName').focus()}
+$('bpCancel').onclick=()=>{$('bpForm').hidden=true};
+$('bpLogoRemove').onclick=()=>{bpLogo=null;$('bpLogoPrev').textContent=initials($('bpName').value)};
+$('bpLogo').onchange=async e=>{const f=e.target.files[0];if(!f)return;
+  try{const img=await createImageBitmap(f),s=Math.min(1,400/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);
+    c.getContext('2d').drawImage(img,0,0,c.width,c.height);bpLogo=await new Promise(r=>c.toBlob(r,'image/webp',.85))||await new Promise(r=>c.toBlob(r,'image/png'));
+    $('bpLogoPrev').innerHTML=`<img src="${URL.createObjectURL(bpLogo)}" alt="">`;$('bpMsg').textContent=''}
+  catch{$('bpMsg').textContent='That image could not be read. Try a PNG or JPG.'}
+  e.target.value=''};
+$('bpForm').addEventListener('submit',async e=>{e.preventDefault();const v=id=>$(id).value.trim();
+  if(!v('bpName')){$('bpMsg').textContent='Add your business name.';return}
+  const web=v('bpWebsite')?safeUrl(v('bpWebsite')):'',fb=social(v('bpFacebook'),'facebook.com'),ig=social(v('bpInstagram'),'instagram.com');
+  if(v('bpWebsite')&&!web||v('bpFacebook')&&!fb||v('bpInstagram')&&!ig){$('bpMsg').textContent='Check the website and social links.';return}
+  $('bpMsg').textContent='Saving…';
+  try{let logo=BPF[me]?.logo_url||null;
+    if(bpLogo===null)logo=null;
+    else if(bpLogo){const ext=bpLogo.type==='image/png'?'png':'webp',path=`${me}/logo-${Date.now()}.${ext}`;
+      const up=await sb.storage.from('logos').upload(path,bpLogo,{contentType:bpLogo.type,upsert:true});if(up.error)throw up.error;
+      logo=sb.storage.from('logos').getPublicUrl(path).data.publicUrl}
+    await q(sb.from('business_profiles').upsert({owner:me,name:v('bpName'),town:v('bpTown')||null,about:v('bpAbout')||null,address:v('bpAddress')||null,phone:v('bpPhone')||null,website:web||null,facebook:fb||null,instagram:ig||null,hours:v('bpHours')||null,logo_url:logo,updated_at:new Date().toISOString()},{onConflict:'owner'}));
+    $('bpForm').hidden=true;await loadAll();status('Your company profile is saved.')}
+  catch(err){$('bpMsg').textContent=/business_profiles|logos|bucket/i.test(err.message||'')?'Company profiles are not switched on for this site yet.':'Could not save: '+(err.message||'')}
+});
+function showBiz(uid){
+  const bp=BPF[uid],g=givers().find(x=>x.uid===uid),name=bp?.name||g?.org||PL.find(p=>p.uid===uid)?.org||'Local business';
+  const causes=PL.filter(p=>p.uid===uid&&LIST.find(l=>l.id===p.listingId)?.confirmed.includes(p.id)).map(p=>({p,l:LIST.find(l=>l.id===p.listingId)}));
+  const t=g?g.trophy:null,fact=(k,v)=>v?`<div><b>${k}</b>${v}</div>`:'';
+  const tel=bp?.phone?`<a href="tel:${esc(bp.phone.replace(/[^\d+]/g,''))}">${esc(bp.phone)}</a>`:'';
+  const addr=bp?.address?`<a href="https://maps.google.com/?q=${encodeURIComponent(bp.address+(bp.town?', '+bp.town:''))}" target="_blank" rel="noopener noreferrer">${esc(bp.address)}</a>`:'';
+  const link=(u,label)=>u?`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(label||u.replace(/^https:\/\/(www\.)?/,'').replace(/\/$/,''))}</a>`:'';
+  $('bizSheet').innerHTML=`<div class="bhero"><div class="blogo">${logoBox(bp,name)}</div><div style="min-width:0"><h2 id="bizTitle">${esc(name)}</h2><p>${esc(bp?.town||'')}${t?(bp?.town?' · ':'')+t.name:''}</p></div><button type="button" class="bclose" data-closebiz aria-label="Close">×</button></div>
+    <div class="bbody">
+      ${bp?.about?`<p style="margin:0;font-size:17px;white-space:pre-wrap">${esc(bp.about)}</p>`:''}
+      ${t?`<div class="btrophy">${cup(t.color,36)}<div><b>${t.name}</b><div class="note2">Has given ${money(g.total)} to ${g.n} local cause${g.n===1?'':'s'}</div></div></div>`:''}
+      <div class="bfacts">${fact('Website',link(bp?.website))}${fact('Phone',tel)}${fact('Address',addr)}${fact('Hours',bp?.hours?esc(bp.hours):'')}${fact('Facebook',link(bp?.facebook,'Facebook page'))}${fact('Instagram',link(bp?.instagram,'Instagram'))}</div>
+      <div><h3 style="margin:0 0 10px;font-size:18px">Causes supported</h3>${causes.length?`<ul class="blist">${causes.map(({p,l})=>`<li><b>${esc(l.title)}</b><small>${esc(l.org)}${l.eventDate?' · '+esc(fmtDate(l.eventDate)):''}${p.item?' · '+esc(p.item):''}${+p.amount?' · '+money(p.amount):''}</small></li>`).join('')}</ul>`:'<p class="note2" style="margin:0">No confirmed gifts yet.</p>'}</div>
+      ${uid===me?'<div class="dacts"><button type="button" class="btn outline" data-editbp="1">Edit profile</button></div>':''}
+    </div>`;
+  $('bizView').hidden=false;document.body.style.overflow='hidden';setTimeout(()=>$('bizSheet').querySelector('.bclose')?.focus(),30);
+}
+function closeBiz(){$('bizView').hidden=true;document.body.style.overflow='';if(/^#biz-/.test(location.hash))history.replaceState(null,'',location.pathname+location.search)}
+function routeBiz(){const m=location.hash.match(/^#biz-([\w-]{1,64})$/);if(m)showBiz(m[1])}
+window.addEventListener('hashchange',routeBiz);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('bizView').hidden)closeBiz()});
+$('bizView').addEventListener('click',e=>{if(e.target===$('bizView'))closeBiz()});
+document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
+  if('closebiz' in t.dataset){closeBiz();return}
+  if(t.dataset.editbp){closeBiz();openBpForm();setTimeout(()=>$('bpForm').scrollIntoView({block:'start'}),50)}});
+{const _rr2=renderRole;renderRole=function(){_rr2();renderProfileCard()}}
 // ── Sign in ─────────────────────────────────────────────────────────────────
 let myRole=null,myEmail='',tipShown=false;
 const ROLE_NAMES={organizer:'Organizer',business:'Business',family:'Family / volunteer'};

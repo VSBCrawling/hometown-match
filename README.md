@@ -97,3 +97,9 @@ For these emails to send reliably, point Supabase at Brevo's mail server (Supaba
 1. Brevo › **Settings › SMTP & API › SMTP**: note the **Login** and click **Generate a new SMTP key**.
 2. Supabase › **Authentication › Emails › SMTP Settings**: turn on custom SMTP and enter host `smtp-relay.brevo.com`, port `587`, the Brevo login as username, the SMTP key as password, your verified sender email, and sender name `Hometown Match`.
 3. Supabase › **Authentication › URL Configuration**: Site URL `https://vsbcrawling.github.io/hometown-match/` (and the same under Redirect URLs).
+
+## Company profiles
+
+Businesses tap **Create profile** (top of their page) to add a logo, About us, address, phone, website, hours, Facebook and Instagram. The public page opens at `#biz-<id>` from the supporters wall, the top-supporters strip, pledge lists and organizers' invite lists, and shows the business's trophy and the causes it has supported.
+
+Setup: run `supabase/business_profile.sql` after `permissions.sql`. It creates the `business_profiles` table and a public `logos` storage bucket (each business can only upload into its own folder).
