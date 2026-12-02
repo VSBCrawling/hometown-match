@@ -114,15 +114,15 @@ function progress(l,ps){const total=ps.reduce((s,p)=>s+(+p.amount||0),0);
 function eventStart(l){if(!l.eventDate)return null;const m=String(l.time||'').trim().match(/^(\d{1,2}):(\d{2})\s*([ap])?\.?m?\.?$/i);let t=null;
   if(m){let h=+m[1];if(m[3]){h=h%12+(/p/i.test(m[3])?12:0)}if(h<24)t=String(h).padStart(2,'0')+':'+m[2]}
   const d=new Date(l.eventDate+'T'+(t||'00:00'));return isNaN(d)?null:{at:+d,timed:!!t}}
-function cdText(at,timed){const now=Date.now(),ms=at-now,end=timed?at+4*36e5:at+864e5;
-  if(ms<=0)return now<end?['now',timed?'Happening now!':'Today!']:null;
+function cdText(at,timed,dl){const now=Date.now(),ms=at-now,end=timed?at+4*36e5:at+864e5;
+  if(ms<=0)return now<end?[dl?'soon':'now',dl?'Last day to sign up!':timed?'Happening now!':'Today!']:null;
   const s=Math.floor(ms/1e3),d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60),sec=s%60;
-  if(!timed){const days=Math.round((at-new Date(new Date().toDateString()))/864e5);return days<=1?['soon','Tomorrow!']:['',`${days} days to go`]}
+  if(!timed){const days=Math.round((at-new Date(new Date().toDateString()))/864e5);if(dl)return [days<=7?'soon':'',`${days+1} days left to sign up`];return days<=1?['soon','Tomorrow!']:['',`${days} days to go`]}
   if(d>=1)return [d<2?'soon':'',`${d} day${d===1?'':'s'} ${h} hr${h===1?'':'s'} ${m} min to go`];
   return ['soon',`Starts in ${h?h+' hr'+(h===1?'':'s')+' ':''}${m} min ${String(sec).padStart(2,'0')} sec`]}
-function countdown(l,small){if(l.kind!=='event')return '';const st=eventStart(l);if(!st)return '';const r=cdText(st.at,st.timed);if(!r)return '';
-  return `<span class="cd${small?' sm':''} ${r[0]}" data-cd="${st.at}" data-timed="${st.timed?1:0}"><svg viewBox="0 0 24 24" width="${small?13:16}" height="${small?13:16}" aria-hidden="true"><circle cx="12" cy="13" r="8" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M12 9v4.5l3 2M9 2h6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span>${esc(r[1])}</span></span>`}
-setInterval(()=>{document.querySelectorAll('.cd[data-cd]').forEach(el=>{const r=cdText(+el.dataset.cd,el.dataset.timed==='1');if(!r){el.remove();return}
+function countdown(l,small){const st=l.kind==='event'?eventStart(l):l.kind==='season'&&l.date?{at:+new Date(l.date+'T00:00'),timed:false,dl:true}:null;if(!st)return '';const r=cdText(st.at,st.timed,st.dl);if(!r)return '';
+  return `<span class="cd${small?' sm':''} ${r[0]}" data-cd="${st.at}" data-timed="${st.timed?1:0}"${st.dl?' data-dl="1"':''}><svg viewBox="0 0 24 24" width="${small?13:16}" height="${small?13:16}" aria-hidden="true"><circle cx="12" cy="13" r="8" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M12 9v4.5l3 2M9 2h6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span>${esc(r[1])}</span></span>`}
+setInterval(()=>{document.querySelectorAll('.cd[data-cd]').forEach(el=>{const r=cdText(+el.dataset.cd,el.dataset.timed==='1',el.dataset.dl==='1');if(!r){el.remove();return}
   const t=el.lastElementChild;if(t.textContent!==r[1])t.textContent=r[1];el.classList.toggle('soon',r[0]==='soon');el.classList.toggle('now',r[0]==='now')})},1000);
 function eventCard(l){
   const ps=pledgesFor(l.id),d=new Date((l.eventDate||today)+'T12:00'),past=(l.eventDate||'')<today,done=l.status==='done'||past;
@@ -150,7 +150,7 @@ function seasonCard(l){
     const names=tp.map(p=>esc(p.org)+(conf.includes(p.id)?' ✓':'')).join(', ');
     return `<div class="tc ${lv}"><h4>${esc(t.name)}</h4><div class="price">${money(+t.price||0)}</div>${t.benefits?`<p>${esc(t.benefits)}</p>`:''}<span class="slots${full?' full':''}">${cap?`${n} of ${cap} taken`:`${n} sponsor${n===1?'':'s'}`}</span>${names?`<div class="who">${names}</div>`:''}${!closed&&canPledge()&&!isMine(l)&&!full?`<button type="button" class="bs small" data-pledge="${esc(l.id)}" data-tier="${esc(t.id)}">Choose ${esc(t.name)}</button>`:''}</div>`}).join('');
   return `<article id="l-${esc(l.id)}" class="card ss${done?' done':''}"><div class="meta"><span class="tag x">Season sponsorship</span>${l.example?'<span class="tag">Example</span>':''}${done?'<span class="tag g">Finished</span>':''}<span>${esc(l.town)}</span>${l.season?`<span>${esc(l.season)}</span>`:''}${by?`<span>Sign up by ${esc(by)}</span>`:''}</div>
-  ${l.image_url?`<img class="cimg" src="${esc(l.image_url)}" alt="" loading="lazy">`:''}<h3>${esc(l.title)}</h3><div class="org">${orgLink(l)}${isMine(l)?' <span class="note">(you)</span>':''}</div>${l.details?`<p>${esc(l.details)}</p>`:''}${progress(l,ps)}<div class="contact"><span class="note">Contact:</span> ${esc(l.contact)}</div>
+  ${l.image_url?`<img class="cimg" src="${esc(l.image_url)}" alt="" loading="lazy">`:''}<h3>${esc(l.title)}</h3><div class="org">${orgLink(l)}${isMine(l)?' <span class="note">(you)</span>':''}</div>${closed?'':countdown(l)}${l.details?`<p>${esc(l.details)}</p>`:''}${progress(l,ps)}<div class="contact"><span class="note">Contact:</span> ${esc(l.contact)}</div>
   <div class="tiers">${tiers}</div>${pledgeList(l,ps)}${openPledge===l.id?pledgeForm(l):''}${ownerBtns(l)}</article>`}
 
 const isMember=o=>!!me&&(orgs[o]?.members||[]).includes(me);
@@ -453,7 +453,7 @@ function renderDash(){
   const fams=(orgs[me]?.members||[]).length;
   $('dashList').innerHTML=approvalNote()+groupByOrg(mine,l=>{const all=PL.filter(p=>p.listingId===l.id),ps=all.filter(p=>p.state!=='declined'),todo=all.filter(p=>p.state==='pending').length,inv=INV.filter(i=>i.listing_id===l.id);
     const total=ps.reduce((s,p)=>s+(+p.amount||0),0),jobs=(l.shifts||[]).reduce((s,j)=>s+(shiftN(l.id,j.id)),0),spots=(l.shifts||[]).reduce((s,j)=>s+(+j.spots||0),0);
-    return `<div class="drow"><div class="dtop"><div><h3 class="dtitle">${l.image_url?`<img class="dthumb" src="${esc(l.image_url)}" alt="" loading="lazy">`:''}${esc(l.title)}</h3><div class="dmeta">${l.kind==='event'?countdown(l,true):''}${esc(KIND[l.kind]||'')}${l.eventDate?' · '+esc(fmtDate(l.eventDate)):''} · ${esc(l.town)}${l.status==='done'?' · finished':''}</div></div>
+    return `<div class="drow"><div class="dtop"><div><h3 class="dtitle">${l.image_url?`<img class="dthumb" src="${esc(l.image_url)}" alt="" loading="lazy">`:''}${esc(l.title)}</h3><div class="dmeta">${countdown(l,true)}${esc(KIND[l.kind]||'')}${l.eventDate?' · '+esc(fmtDate(l.eventDate)):''} · ${esc(l.town)}${l.status==='done'?' · finished':''}</div></div>
       <div class="dstats">${todo?`<span class="dstat" style="background:#fff1d6;color:#8a4b00">${todo} to review</span>`:''}<span class="dstat">${ps.length} pledge${ps.length===1?'':'s'}${total?' · '+money(total):''}</span><span class="dstat">${l.confirmed.length} received</span>${spots?`<span class="dstat">${jobs} of ${spots} volunteer spots</span>`:''}<span class="dstat">${inv.length+EI.filter(e=>e.listing_id===l.id&&!e.claimed_by).length} invited</span></div></div>
       <div class="dacts"><button type="button" class="btn primary" data-invite="${esc(l.id)}">${openInvite===l.id?'Close':'Invite businesses'}</button><button type="button" class="btn outline" data-edit="${esc(l.id)}">Edit</button>${l.kind==='event'?`<button type="button" class="btn outline" data-copyev="${esc(l.id)}">Copy</button>`:''}<button type="button" class="btn outline" data-qr="${esc(l.id)}">QR code</button><button type="button" class="btn outline" data-dayof="${esc(l.id)}">Day-of sheet</button><a class="btn outline" href="#l-${esc(l.id)}">View and manage</a></div>
       ${openInvite===l.id?invitePanel(l,inv):''}</div>`})+famHtml+teamHtml();
@@ -481,7 +481,7 @@ function renderInvites(){
   const mine=INV.filter(i=>i.business===me).map(i=>({i,l:LIST.find(x=>x.id===i.listing_id)})).filter(x=>x.l);
   if(!mine.length){$('inviteList').innerHTML=`<div class="dempty"><b>No invitations yet.</b><span>${myPrefs?'Organizers can find you because you set up alerts. Invitations will appear here.':'Set up alerts so organizers can find your business and invite you.'}</span></div>`;return}
   $('inviteList').innerHTML=mine.map(({i,l})=>{const mp=PL.find(p=>p.listingId===l.id&&p.uid===me),done=!!mp;
-    return `<div class="drow"><div class="dtop"><div><h3 class="dtitle">${l.image_url?`<img class="dthumb" src="${esc(l.image_url)}" alt="" loading="lazy">`:''}${esc(l.title)}</h3><div class="dmeta">${l.kind==='event'?countdown(l,true):''}${esc(l.org)} invited you${l.eventDate?' · '+esc(fmtDate(l.eventDate)):''} · ${esc(l.town)}</div></div>${mp?`<span class="tag ${mp.state==='declined'?'x':'g'}">${{pending:'Pledged, waiting for answer',accepted:'Pledge accepted',received:'Gift received \u2713',declined:'Pledge declined'}[mp.state]}</span>`:''}</div>
+    return `<div class="drow"><div class="dtop"><div><h3 class="dtitle">${l.image_url?`<img class="dthumb" src="${esc(l.image_url)}" alt="" loading="lazy">`:''}${esc(l.title)}</h3><div class="dmeta">${countdown(l,true)}${esc(l.org)} invited you${l.eventDate?' · '+esc(fmtDate(l.eventDate)):''} · ${esc(l.town)}</div></div>${mp?`<span class="tag ${mp.state==='declined'?'x':'g'}">${{pending:'Pledged, waiting for answer',accepted:'Pledge accepted',received:'Gift received \u2713',declined:'Pledge declined'}[mp.state]}</span>`:''}</div>
       ${i.note?`<div class="note2">“${esc(i.note)}”</div>`:''}
       <div class="dacts">${done?'':`<button type="button" class="btn primary" data-pledge="${esc(l.id)}">Help with one tap</button>`}<a class="btn outline" href="#l-${esc(l.id)}">See details</a></div></div>`}).join('');
 }
