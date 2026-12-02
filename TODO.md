@@ -1,7 +1,7 @@
 # Hometown Match to-do list
 
 ## Next up
-_(Nothing queued. Pick from the ideas below.)_
+- [ ] **Search by area for businesses and organizations.** A directory page where anyone can search by town or ZIP (and nearby towns) and filter by type: organizations (schools, sports teams, fire companies, charities) and businesses (by what they give: baskets, food, venues, sponsorships). Results show logos, names, trophies and links to each organization page or company profile. Organizers could use it to find businesses to invite; businesses to find causes near them.
 
 ## Ideas and later
 - [ ] True multi-organization accounts (one login chairing several organizations, each with its own families and co-organizers).
