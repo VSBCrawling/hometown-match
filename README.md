@@ -109,3 +109,15 @@ Setup: run `supabase/business_profile.sql` after `permissions.sql`. It creates t
 Each pledge goes **Needs your answer → Accepted → Received** (or **Declined**). Organizers use the buttons under each pledge; the business is emailed at each step. Declined pledges are hidden from the public and don't count toward totals, wish lists or trophies; only received gifts count toward trophies and the supporters wall.
 
 Setup: run `supabase/decisions.sql` after `business_profile.sql`.
+
+## Changing the sender email address
+
+1. Brevo › **Senders**: add and verify the new address.
+2. Supabase › **Authentication › Emails › SMTP Settings**: change **Sender email address**.
+3. Supabase › **SQL Editor**:
+   ```sql
+   select vault.update_secret((select id from vault.secrets where name = 'alert_sender_email'), 'new-address@example.com');
+   ```
+4. Remove the old sender in Brevo.
+
+Account logins (Brevo, Supabase, GitHub) are changed in each service's own account settings.
