@@ -1,7 +1,7 @@
 {
   "name": "Hometown Match",
   "short_name": "Hometown",
-  "description": "People helping people through fundraising.",
+  "description": "Local fundraising for schools, teams, fire departments and charities.",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#ffffff",

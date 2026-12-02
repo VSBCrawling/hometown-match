@@ -1,7 +1,23 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
 <rect width="512" height="512" rx="112" fill="#0b1e4a"/>
-<circle cx="156" cy="132" r="50" fill="#4d88ff"/><circle cx="356" cy="132" r="50" fill="#ffb400"/>
-<path d="M76 420 c0-104 26-190 80-198 c38 0 66 36 100 84" fill="none" stroke="#4d88ff" stroke-width="64" stroke-linecap="round"/>
-<path d="M436 420 c0-104 -26-190 -80-198 c-38 0 -66 36 -100 84" fill="none" stroke="#ffb400" stroke-width="64" stroke-linecap="round"/>
-<circle cx="256" cy="372" r="66" fill="#0b1e4a"/><circle cx="256" cy="372" r="58" fill="#f5b400"/><circle cx="256" cy="372" r="58" fill="none" stroke="#c98a00" stroke-width="5"/><circle cx="256" cy="372" r="45" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="5"/><text x="256" y="400" text-anchor="middle" font-family="Arial Black, Arial, Helvetica, sans-serif" font-weight="900" font-size="80" fill="#fff">$</text>
+<!-- school (left) -->
+<path d="M44 420 V236 L112 182 L180 236 V420 Z" fill="#3d7bff"/>
+<rect x="94" y="330" width="36" height="90" rx="5" fill="#fff"/><rect x="66" y="250" width="30" height="30" rx="5" fill="#fff"/><rect x="128" y="250" width="30" height="30" rx="5" fill="#fff"/>
+<rect x="109" y="128" width="7" height="58" fill="#3d7bff"/>
+<!-- sports pennant on the school flagpole -->
+<path d="M116 128 L170 145 L116 162 Z" fill="#00a05a"/><circle cx="133" cy="145" r="7" fill="#fff"/>
+<!-- fire station (middle, back) -->
+<rect x="176" y="160" width="160" height="260" rx="6" fill="#e7533f"/>
+<rect x="232" y="118" width="48" height="50" rx="4" fill="#e7533f"/><rect x="242" y="128" width="28" height="26" rx="3" fill="#fff"/>
+<rect x="198" y="186" width="116" height="34" rx="4" fill="#fff"/>
+<text x="256" y="212" text-anchor="middle" font-family="Arial Black, Arial, Helvetica, sans-serif" font-weight="900" font-size="24" fill="#e7533f">FIRE</text>
+<rect x="200" y="250" width="112" height="170" rx="6" fill="#fff"/>
+<path d="M200 290 h112 M200 330 h112 M200 370 h112" stroke="#e7533f" stroke-opacity=".35" stroke-width="6"/>
+<!-- shop (right) -->
+<rect x="332" y="236" width="136" height="184" rx="6" fill="#ffb400"/>
+<path d="M324 236 h152 v28 q-9.5 13 -19 0 q-9.5 13 -19 0 q-9.5 13 -19 0 q-9.5 13 -19 0 q-9.5 13 -19 0 q-9.5 13 -19 0 q-9.5 13 -19 0 q-9.5 13 -19 0 z" fill="#c98a00"/>
+<rect x="350" y="292" width="48" height="44" rx="5" fill="#fff"/><rect x="414" y="310" width="38" height="110" rx="5" fill="#fff"/>
+<!-- coin -->
+<circle cx="256" cy="400" r="62" fill="#0b1e4a"/><circle cx="256" cy="400" r="54" fill="#00a05a"/><circle cx="256" cy="400" r="42" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="5"/>
+<text x="256" y="427" text-anchor="middle" font-family="Arial Black, Arial, Helvetica, sans-serif" font-weight="900" font-size="76" fill="#fff">$</text>
 </svg>

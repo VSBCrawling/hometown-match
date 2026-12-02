@@ -3,12 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Hometown Match</title>
-<meta name="description" content="People helping people through fundraising. Connect local charities, schools and teams with local businesses who want to help.">
+<title>Hometown Match · Local fundraising for schools, teams and charities</title>
+<meta name="description" content="Local fundraising for schools, sports teams, fire departments and charities. Connect your cause with local businesses and volunteer families.">
+<meta property="og:title" content="Hometown Match · Local fundraising">
+<meta property="og:description" content="Local fundraising for schools, sports teams, fire departments and charities. Connect your cause with local businesses and volunteer families.">
+<meta property="og:image" content="https://hometownmatch.org/main-street.jpg">
+<meta property="og:url" content="https://hometownmatch.org/">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0a5cff">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon.svg?v=202612021941" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon-192.png?v=202612021941">
+<link rel="icon" href="icon.svg?v=202612021944" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png?v=202612021944">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Hometown Match">
 <link rel="preload" as="image" href="main-street.webp" type="image/webp">
@@ -175,6 +180,9 @@ html{scroll-behavior:smooth;scroll-padding-top:76px}
 .nav{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:saturate(1.4) blur(10px);border-bottom:1px solid var(--rule);padding-top:env(safe-area-inset-top,0px)}
 .navin{max-width:1180px;margin:0 auto;display:flex;align-items:center;gap:24px;height:64px;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
 .logo{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);font-weight:800;font-size:19px;letter-spacing:-.01em;white-space:nowrap}
+.logo span{display:flex;flex-direction:column;line-height:1.05}
+.logo small{font:600 12px Inter,system-ui,sans-serif;color:var(--mute);letter-spacing:.01em;margin-top:3px}
+.footer .logo small{color:#8fa0c6}
 .logo img{border-radius:9px;box-shadow:0 0 0 1px var(--rule)}
 .links{display:flex;gap:4px;margin-right:auto}
 .links a{color:var(--mute);text-decoration:none;font-weight:600;font-size:15px;padding:8px 10px;border-radius:8px;white-space:nowrap}
@@ -341,7 +349,7 @@ button.bn,button.bo,button.bs,button.be,button.ghost{border-radius:10px}
 </head>
 <body>
 <header class="nav"><div class="navin">
-  <a class="logo" href="#top"><img src="icon.svg?v=202612021941" alt="" width="36" height="36"><span>Hometown Match</span></a>
+  <a class="logo" href="#top"><img src="icon.svg?v=202612021944" alt="" width="36" height="36"><span>Hometown Match<small>Local fundraising</small></span></a>
   <nav class="links" aria-label="Sections"><a href="#fundraisers">Fundraisers</a><a href="#sponsorships">Sponsorships</a><a href="#supporters">Supporters</a><a href="#board">Other needs</a><a href="#about">About</a></nav>
   <div class="authbar" id="authbar"></div>
 </div></header>
@@ -565,13 +573,13 @@ button.bn,button.bo,button.bs,button.be,button.ghost{border-radius:10px}
 <div class="overlay" id="bizView" hidden role="dialog" aria-modal="true" aria-labelledby="bizTitle"><div class="sheet" id="bizSheet"></div></div>
 
 <footer class="footer"><div class="wrap footin">
-  <div class="logo"><img src="icon.svg?v=202612021941" alt="" width="36" height="36"><span>Hometown Match</span></div>
+  <div class="logo"><img src="icon.svg?v=202612021944" alt="" width="36" height="36"><span>Hometown Match<small>Local fundraising</small></span></div>
   <p>People helping people through fundraising.</p>
   <p class="small">Sponsorships and donations are arranged directly between businesses and organizers. To report a post, use its Report button.</p>
   <p class="small"><a href="/privacy/" style="color:#c9d4ec">Privacy Policy</a> · <a href="/terms/" style="color:#c9d4ec">Terms of Use</a> · <a href="mailto:hello@hometownmatch.org" style="color:#c9d4ec">hello@hometownmatch.org</a></p>
 </div></footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="config.js?v=202612021941"></script>
-<script src="app.js?v=202612021941"></script>
+<script src="config.js?v=202612021944"></script>
+<script src="app.js?v=202612021944"></script>
 </body>
 </html>
