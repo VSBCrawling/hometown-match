@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480" role="img" aria-label="A hometown main street on fundraiser day: a Basket Bingo tent, local shops, and neighbors handing over a gift basket">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bcd4ff"/><stop offset="1" stop-color="#fff1d6"/></linearGradient>
+    <linearGradient id="grass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7cc97a"/><stop offset="1" stop-color="#5bb26a"/></linearGradient>
+    <pattern id="awnA" width="24" height="20" patternUnits="userSpaceOnUse"><rect width="12" height="20" fill="#ffb400"/><rect x="12" width="12" height="20" fill="#fff"/></pattern>
+    <pattern id="awnB" width="24" height="20" patternUnits="userSpaceOnUse"><rect width="12" height="20" fill="#0a5cff"/><rect x="12" width="12" height="20" fill="#fff"/></pattern>
+    <pattern id="tent" width="40" height="80" patternUnits="userSpaceOnUse"><rect width="20" height="80" fill="#0a5cff"/><rect x="20" width="20" height="80" fill="#f4f7ff"/></pattern>
+    <pattern id="weave" width="8" height="8" patternUnits="userSpaceOnUse"><rect width="8" height="8" fill="#c98a3d"/><path d="M0 4h8M4 0v8" stroke="#a86d2a" stroke-width="1.6"/></pattern>
+    <clipPath id="frame"><rect width="640" height="480" rx="28"/></clipPath>
+    <g id="basket">
+      <path d="M-26 0 h52 l-6 30 h-40 z" fill="url(#weave)"/>
+      <path d="M-22 0 a22 22 0 0 1 44 0" fill="none" stroke="#a86d2a" stroke-width="5"/>
+      <circle cx="-10" cy="-4" r="9" fill="#ff4d6d"/><circle cx="6" cy="-6" r="10" fill="#7cc97a"/><circle cx="14" cy="-2" r="7" fill="#ffb400"/>
+      <path d="M-6 6 l6 -5 l6 5 z" fill="#1fb2f5"/>
+    </g>
+  </defs>
+  <g clip-path="url(#frame)">
+    <rect width="640" height="480" fill="url(#sky)"/>
+    <circle cx="540" cy="86" r="38" fill="#ffd35c"/><circle cx="540" cy="86" r="56" fill="#ffd35c" opacity=".25"/>
+    <g fill="#fff" opacity=".9"><ellipse cx="120" cy="70" rx="44" ry="14"/><ellipse cx="150" cy="60" rx="30" ry="16"/><ellipse cx="400" cy="48" rx="36" ry="11"/></g>
+
+    <!-- distant hills and trees -->
+    <path d="M0 250 C120 200 220 230 320 210 C430 190 520 225 640 205 V300 H0 Z" fill="#a9d8a0"/>
+    <g fill="#5bb26a"><circle cx="40" cy="238" r="22"/><circle cx="70" cy="244" r="18"/><circle cx="600" cy="226" r="24"/><circle cx="628" cy="236" r="18"/></g>
+
+    <!-- school with bell tower -->
+    <rect x="22" y="168" width="150" height="122" fill="#e7533f"/>
+    <path d="M14 172 L97 120 L180 172 Z" fill="#b63d2d"/>
+    <rect x="80" y="92" width="34" height="38" fill="#e7533f"/><path d="M74 94 L97 70 L120 94 Z" fill="#b63d2d"/>
+    <circle cx="97" cy="111" r="9" fill="#fff4d6"/>
+    <line x1="97" y1="70" x2="97" y2="40" stroke="#14181f" stroke-width="3"/><path d="M97 40 h26 l-6 8 l6 8 h-26 z" fill="#0a5cff"/>
+    <g fill="#fff4d6"><rect x="36" y="190" width="24" height="26" rx="3"/><rect x="134" y="190" width="24" height="26" rx="3"/><rect x="36" y="232" width="24" height="26" rx="3"/><rect x="134" y="232" width="24" height="26" rx="3"/></g>
+    <rect x="82" y="236" width="30" height="54" rx="4" fill="#7a2c20"/>
+    <text x="97" y="160" font-family="Arial, sans-serif" font-size="11" font-weight="700" fill="#fff" text-anchor="middle">SCHOOL</text>
+
+    <!-- bakery -->
+    <rect x="186" y="150" width="130" height="140" fill="#fff8ec"/>
+    <rect x="186" y="142" width="130" height="16" fill="#f1e2c8"/>
+    <rect x="198" y="164" width="106" height="24" rx="4" fill="#14181f"/>
+    <text x="251" y="181" font-family="Arial, sans-serif" font-size="14" font-weight="700" fill="#ffd35c" text-anchor="middle" letter-spacing="2">BAKERY</text>
+    <path d="M182 196 h138 v18 q-11.5 10 -23 0 q-11.5 10 -23 0 q-11.5 10 -23 0 q-11.5 10 -23 0 q-11.5 10 -23 0 q-11.5 10 -23 0 z" fill="url(#awnA)"/>
+    <rect x="198" y="226" width="58" height="46" rx="3" fill="#bfe0ff"/><rect x="270" y="226" width="34" height="64" rx="3" fill="#a05a2c"/>
+    <g fill="#c98a3d"><ellipse cx="214" cy="262" rx="11" ry="6"/><ellipse cx="238" cy="262" rx="11" ry="6"/></g>
+
+    <!-- hardware store -->
+    <rect x="330" y="160" width="124" height="130" fill="#dfe9ff"/>
+    <rect x="342" y="172" width="100" height="24" rx="4" fill="#0b1e4a"/>
+    <text x="392" y="189" font-family="Arial, sans-serif" font-size="12" font-weight="700" fill="#fff" text-anchor="middle" letter-spacing="1.5">HARDWARE</text>
+    <path d="M326 204 h132 v18 q-11 10 -22 0 q-11 10 -22 0 q-11 10 -22 0 q-11 10 -22 0 q-11 10 -22 0 q-11 10 -22 0 z" fill="url(#awnB)"/>
+    <rect x="342" y="234" width="56" height="40" rx="3" fill="#fff4d6"/><rect x="410" y="234" width="32" height="56" rx="3" fill="#3d5a99"/>
+
+    <!-- sidewalk and street -->
+    <rect y="288" width="640" height="22" fill="#e8e2d6"/>
+    <rect y="310" width="640" height="170" fill="url(#grass)"/>
+
+    <!-- bunting -->
+    <path d="M0 116 Q160 150 320 126 T640 120" fill="none" stroke="#5d6b82" stroke-width="1.5"/>
+    <g>
+      <path d="M30 122 l14 3 l-9 16 z" fill="#0a5cff"/><path d="M80 130 l14 2 l-8 16 z" fill="#ffb400"/><path d="M130 135 l14 1 l-7 17 z" fill="#ff4d6d"/><path d="M180 137 l14 0 l-7 17 z" fill="#1fb2f5"/><path d="M230 136 l14 -1 l-6 16 z" fill="#ffb400"/><path d="M280 131 l14 -2 l-5 16 z" fill="#0a5cff"/><path d="M450 120 l14 0 l-7 16 z" fill="#ff4d6d"/><path d="M500 121 l14 0 l-7 16 z" fill="#0a5cff"/><path d="M550 122 l14 0 l-7 16 z" fill="#ffb400"/><path d="M600 121 l14 -1 l-7 16 z" fill="#1fb2f5"/>
+    </g>
+
+    <!-- Basket Bingo tent -->
+    <g>
+      <path d="M440 236 L548 150 L656 236 Z" fill="url(#tent)"/><circle cx="548" cy="148" r="5" fill="#ffb400"/>
+      <path d="M440 236 h216 v14 q-13.5 10 -27 0 q-13.5 10 -27 0 q-13.5 10 -27 0 q-13.5 10 -27 0 q-13.5 10 -27 0 q-13.5 10 -27 0 q-13.5 10 -27 0 q-13.5 10 -27 0 z" fill="#0b1e4a"/>
+      <rect x="448" y="250" width="6" height="96" fill="#5d6b82"/><rect x="636" y="250" width="6" height="96" fill="#5d6b82"/>
+      <rect x="470" y="200" width="156" height="30" rx="6" fill="#fff"/>
+      <text x="548" y="221" font-family="Arial, sans-serif" font-size="15" font-weight="800" fill="#0b1e4a" text-anchor="middle" letter-spacing="1">BASKET BINGO</text>
+      <rect x="460" y="304" width="176" height="12" rx="3" fill="#fff"/><rect x="470" y="316" width="8" height="30" fill="#d9dee8"/><rect x="618" y="316" width="8" height="30" fill="#d9dee8"/>
+      <use href="#basket" transform="translate(500 274)"/><use href="#basket" transform="translate(556 274) scale(.9)"/><use href="#basket" transform="translate(606 276) scale(.8)"/>
+    </g>
+
+    <!-- heart balloons -->
+    <g>
+      <path d="M586 168 q-6 40 6 74" fill="none" stroke="#5d6b82" stroke-width="1.5"/>
+      <path d="M586 170c-14-12-34-22-34-40 0-15 20-19 34-4 14-15 34-11 34 4 0 18-20 28-34 40z" fill="#1fb2f5"/>
+      <path d="M470 178 q4 34 -6 64" fill="none" stroke="#5d6b82" stroke-width="1.5"/>
+      <path d="M470 180c-11-9-27-17-27-31 0-12 16-15 27-3 11-12 27-9 27 3 0 14-16 22-27 31z" fill="#ff4d6d"/>
+    </g>
+
+    <!-- people: a business owner hands a gift basket to an organizer -->
+    <g>
+      <!-- organizer (blue) -->
+      <circle cx="150" cy="330" r="22" fill="#8a5a3c"/><circle cx="142.08" cy="331" r="1.98" fill="#14181f"/><circle cx="157.92" cy="331" r="1.98" fill="#14181f"/><path d="M143.664 337.7 Q150 343.64 156.336 337.7" fill="none" stroke="#14181f" stroke-width="1.76" stroke-linecap="round"/><path d="M127 328 V328 A23 23 0 0 1 173 328 V328 Q163.2 317.9 150 320.1 Q136.8 317.9 127 328Z" fill="#2a1d14"/>
+      <path d="M118 440 v-50 q0 -36 32 -36 q32 0 32 36 v50 z" fill="#0a5cff"/>
+      <path d="M176 380 q26 8 40 -6" fill="none" stroke="#0a5cff" stroke-width="16" stroke-linecap="round"/>
+      <rect x="138" y="396" width="26" height="18" rx="3" fill="#fff"/><path d="M144 402 h14 M144 408 h10" stroke="#0a5cff" stroke-width="2"/>
+      <!-- business owner (amber) with apron -->
+      <circle cx="290" cy="326" r="22" fill="#f1c7a0"/><circle cx="282.08" cy="327" r="1.98" fill="#14181f"/><circle cx="297.92" cy="327" r="1.98" fill="#14181f"/><path d="M283.664 333.7 Q290 339.64 296.336 333.7" fill="none" stroke="#14181f" stroke-width="1.76" stroke-linecap="round"/><path d="M267 337.0 V324 A23 23 0 0 1 313 324 V337.0 Q303.2 313.9 290 316.1 Q276.8 313.9 267 337.0Z" fill="#c2662b"/>
+      <path d="M258 440 v-52 q0 -36 32 -36 q32 0 32 36 v52 z" fill="#ffb400"/>
+      <path d="M274 364 h32 v60 h-32 z" fill="#fff" opacity=".9"/><path d="M290 364 v-8" stroke="#fff" stroke-width="3"/>
+      <path d="M264 380 q-26 8 -40 -6" fill="none" stroke="#ffb400" stroke-width="16" stroke-linecap="round"/>
+      <use href="#basket" transform="translate(220 370) scale(1.15)"/>
+      <!-- child (sky) -->
+      <circle cx="80" cy="378" r="15" fill="#f1c7a0"/><circle cx="74.6" cy="379" r="1.6" fill="#14181f"/><circle cx="85.4" cy="379" r="1.6" fill="#14181f"/><path d="M75.68 383.25 Q80 387.3 84.32 383.25" fill="none" stroke="#14181f" stroke-width="1.4" stroke-linecap="round"/><path d="M64 376 V376 A16 16 0 0 1 96 376 V376 Q89.0 369.75 80 371.25 Q71.0 369.75 64 376Z" fill="#2a1d14"/>
+      <path d="M60 440 v-30 q0 -22 20 -22 q20 0 20 22 v30 z" fill="#1fb2f5"/>
+      <path d="M96 400 q14 -6 22 -20" fill="none" stroke="#1fb2f5" stroke-width="10" stroke-linecap="round"/>
+      <!-- volunteer (green) at the tent -->
+      <circle cx="400" cy="334" r="20" fill="#5c3b26"/><circle cx="392.8" cy="335" r="1.7999999999999998" fill="#14181f"/><circle cx="407.2" cy="335" r="1.7999999999999998" fill="#14181f"/><path d="M394.24 341.0 Q400 346.4 405.76 341.0" fill="none" stroke="#14181f" stroke-width="1.6" stroke-linecap="round"/><path d="M379 344.0 V332 A21 21 0 0 1 421 332 V344.0 Q412.0 323.0 400 325.0 Q388.0 323.0 379 344.0Z" fill="#14181f"/>
+      <path d="M372 440 v-46 q0 -32 28 -32 q28 0 28 32 v46 z" fill="#00a05a"/>
+      <text x="400" y="408" font-family="Arial, sans-serif" font-size="10" font-weight="700" fill="#fff" text-anchor="middle">VOLUNTEER</text>
+    </g>
+
+    <!-- floating heart between the hands -->
+    <path d="M220 318c-9-8-22-14-22-26 0-10 13-12 22-3 9-9 22-7 22 3 0 12-13 18-22 26z" fill="#ff4d6d"/>
+
+    <rect y="440" width="640" height="40" fill="#5bb26a"/>
+  </g>
+</svg>

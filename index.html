@@ -176,7 +176,7 @@ html{scroll-behavior:smooth;scroll-padding-top:76px}
 .logo{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);font-weight:800;font-size:19px;letter-spacing:-.01em;white-space:nowrap}
 .logo img{border-radius:9px;box-shadow:0 0 0 1px var(--rule)}
 .links{display:flex;gap:4px;margin-right:auto}
-.links a{color:var(--mute);text-decoration:none;font-weight:600;font-size:15px;padding:8px 12px;border-radius:8px}
+.links a{color:var(--mute);text-decoration:none;font-weight:600;font-size:15px;padding:8px 10px;border-radius:8px;white-space:nowrap}
 .links a:hover{color:var(--ink);background:var(--alt)}
 .nav .authbar{margin:0;flex-wrap:nowrap;gap:12px}
 .nav .authbar .note{font-size:14px;max-width:22ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -256,9 +256,16 @@ button.bn,button.bo,button.bs,button.be,button.ghost{border-radius:10px}
 .filled{background:#e8efff;color:#0a5cff;border-radius:8px;padding:8px 12px;font-size:14px;margin-bottom:12px}
 .soon .fine{margin:16px 0 0;font-size:14px;color:var(--mute)}
 @media(max-width:860px){.aboutgrid{grid-template-columns:1fr;gap:28px}}
+.heroart{width:100%;height:auto;border-radius:22px;box-shadow:0 24px 60px rgba(0,0,0,.35);display:block}
+.hero{padding-bottom:clamp(88px,9vw,120px)}
+.statwrap{padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));margin-top:-56px;position:relative;z-index:2}
+.statcard.strip{grid-template-columns:repeat(4,minmax(0,1fr));box-shadow:0 12px 32px rgba(16,24,40,.12);border:1px solid var(--rule)}
+.statcard.strip .stat{border:0;border-right:1px solid #eef1f5}.statcard.strip .stat:last-child{border-right:0}
+@media(max-width:760px){.statcard.strip{grid-template-columns:repeat(2,minmax(0,1fr))}.statcard.strip .stat:nth-child(2){border-right:0}.statcard.strip .stat:nth-child(-n+2){border-bottom:1px solid #eef1f5}}
 .footer{background:var(--navy);color:#c9d4ec;padding-block:40px;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));padding-bottom:calc(40px + env(safe-area-inset-bottom,0px))}
 .footer .logo{color:#fff}
 .footer p{margin:12px 0 0}.footer .small{font-size:14px;color:#8fa0c6}
+@media(max-width:1180px){.links a[href="#board"]{display:none}}
 @media(max-width:960px){.links{display:none}.nav .authbar .note{display:none}.heroin{grid-template-columns:1fr;gap:32px}}
 @media(max-width:760px){.how{grid-template-columns:1fr;gap:18px}.postgroup .btn{flex:1 1 auto}}
 @media(max-width:600px){.nav .authbar .btn.primary{display:none}}
@@ -278,13 +285,17 @@ button.bn,button.bo,button.bs,button.be,button.ghost{border-radius:10px}
     <p class="lede">Hometown Match connects local charities, schools and teams with the businesses and families who want to help. Post a fundraiser, offer a gift basket, sponsor a season, or sign up to volunteer.</p>
     <div class="cta"><button class="btn primary" data-open="event">Post a fundraiser</button><a class="btn light" href="#fundraisers">See fundraisers</a><a class="btn light" href="#alerts">Business? Get alerts</a></div>
   </div>
-  <div class="statcard" aria-label="Board totals">
+  <img class="heroart" src="hero.svg" width="640" height="480" alt="A hometown main street on fundraiser day: a Basket Bingo tent, local shops, and neighbors handing over a gift basket">
+</div></section>
+
+<div class="statwrap"><div class="wrap">
+  <div class="statcard strip" aria-label="Board totals">
     <div class="stat"><b id="fEvents">0</b><span>Upcoming fundraisers</span></div>
     <div class="stat"><b id="fNeeds">0</b><span>Open needs</span></div>
     <div class="stat"><b id="fOffers">0</b><span>Business offers</span></div>
     <div class="stat"><b id="fPledged">$0</b><span>Pledged so far</span></div>
   </div>
-</div></section>
+</div></div>
 
 <div class="band slim"><div class="wrap">
   <div id="status" class="banner" hidden></div>
