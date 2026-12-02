@@ -123,6 +123,7 @@ const famName=(uid,o)=>{const j=(joins[uid]||[]).filter(x=>x.orgUid===o).pop();r
 const validSignups=(l,sid)=>Object.entries(signups).flatMap(([uid,items])=>items.filter(x=>x.eventId===l.id&&x.shiftId===sid).map(x=>({...x,uid})));
 const shiftN=(lid,sid)=>shiftN_[lid+'|'+sid]||0;
 function volunteerSection(l,done){
+  if(me&&myRole==='business')return '';
   const shifts=Array.isArray(l.shifts)?l.shifts:[];
   const org=l.uid,mine=isMine(l),member=isMember(org);
   const requests=mine?[...new Map(Object.entries(joins).flatMap(([uid,items])=>items.filter(j=>j.orgUid===org).map(j=>[uid,{...j,uid}]))).values()].filter(j=>!(orgs[org]?.members||[]).includes(j.uid)&&!(orgs[org]?.declined||[]).includes(j.uid)):[];
