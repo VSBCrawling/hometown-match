@@ -77,3 +77,13 @@ Setup:
    ```
 
 Until the sender is stored, no texts are sent. Each text is about 200 characters (2 SMS segments) because it includes the one-tap link.
+
+## What each role can do
+
+| Role | Sees | Can do |
+|---|---|---|
+| Organizer | **Your fundraisers** dashboard | Post fundraisers, season sponsorships and other needs; confirm gifts; approve families; invite businesses |
+| Business | **Invitations for you**, opportunities, Get alerts | Pledge; choose whether organizers can find and invite them |
+| Family / volunteer | **Your volunteering** | Ask to join an organization; sign up for volunteer jobs |
+
+The rules are enforced by the database. Run `supabase/permissions.sql` after `roles.sql` (and again whenever `schema.sql` is re-run). Business offers are retired: nobody can post new ones and old ones are hidden.

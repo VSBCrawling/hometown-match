@@ -97,8 +97,8 @@ function eventCard(l){
   const asks=wl?wl.map(it=>{const n=got(it),q=Math.max(1,+it.qty||1),ok=n>=q;return `<li class="${ok?'ok':''}"><i>${ok?'✓':''}</i><span>${esc(it.name)}${q>1||n?` <b class="slots${ok?' full':''}">${n} of ${q}</b>`:''}</span></li>`}).join(''):catsOf(l).map(k=>`<li class="${covered(k)?'ok':''}"><i>${covered(k)?'✓':''}</i><span>${esc(CN[k]||k)}${covered(k)?' (pledged)':''}</span></li>`).join('');
   const conf=l.confirmed||[];
   const thanks=ps.filter(p=>conf.includes(p.id)).map(p=>esc(p.org)).join(', ');
-  const act=done?'':(canWrite&&!isMine(l)?`<button type="button" class="bn small" data-pledge="${esc(l.id)}">Support this event</button>`:'');
-  return `<article class="card ev${done?' done':''}"><div class="date"><span>${d.toLocaleDateString(undefined,{month:'short'})}</span><b>${d.getDate()}</b><span>${d.toLocaleDateString(undefined,{weekday:'short'})}</span></div>
+  const act=done?'':(canPledge()&&!isMine(l)?`<button type="button" class="bn small" data-pledge="${esc(l.id)}">Support this event</button>`:'');
+  return `<article id="l-${esc(l.id)}" class="card ev${done?' done':''}"><div class="date"><span>${d.toLocaleDateString(undefined,{month:'short'})}</span><b>${d.getDate()}</b><span>${d.toLocaleDateString(undefined,{weekday:'short'})}</span></div>
   <div><div class="meta"><span class="tag x">Event</span>${l.example?'<span class="tag">Example</span>':''}${past?'<span class="tag g">Finished</span>':''}<span>${esc(l.town)}</span>${time?`<span>${esc(time)}</span>`:''}<span>${l.venue?esc(l.venue):'Venue needed'}</span></div>
   <h3>${esc(l.title)}</h3><div class="org">${esc(l.org)}${isMine(l)?' <span class="note">(you)</span>':''}</div>
   <div class="evgrid"><div>${l.details?`<p>${esc(l.details)}</p>`:''}${progress(l,ps)}<div class="contact"><span class="note">Contact:</span> ${esc(l.contact)}</div>${thanks?`<div class="thanks"><b>Thank you:</b> ${thanks}</div>`:''}</div>
@@ -112,8 +112,8 @@ function seasonCard(l){
   const tiers=(Array.isArray(l.tiers)?l.tiers:[]).map(t=>{const tp=ps.filter(p=>p.tierId===t.id),n=tp.length,cap=+t.spots||0,full=cap&&n>=cap;
     const lv=/gold|platinum/i.test(t.name)?'gold':/silver/i.test(t.name)?'silver':/bronze/i.test(t.name)?'bronze':'';
     const names=tp.map(p=>esc(p.org)+(conf.includes(p.id)?' ✓':'')).join(', ');
-    return `<div class="tc ${lv}"><h4>${esc(t.name)}</h4><div class="price">${money(+t.price||0)}</div>${t.benefits?`<p>${esc(t.benefits)}</p>`:''}<span class="slots${full?' full':''}">${cap?`${n} of ${cap} taken`:`${n} sponsor${n===1?'':'s'}`}</span>${names?`<div class="who">${names}</div>`:''}${!closed&&canWrite&&!isMine(l)&&!full?`<button type="button" class="bs small" data-pledge="${esc(l.id)}" data-tier="${esc(t.id)}">Choose ${esc(t.name)}</button>`:''}</div>`}).join('');
-  return `<article class="card ss${done?' done':''}"><div class="meta"><span class="tag x">Season sponsorship</span>${l.example?'<span class="tag">Example</span>':''}${done?'<span class="tag g">Finished</span>':''}<span>${esc(l.town)}</span>${l.season?`<span>${esc(l.season)}</span>`:''}${by?`<span>Sign up by ${esc(by)}</span>`:''}</div>
+    return `<div class="tc ${lv}"><h4>${esc(t.name)}</h4><div class="price">${money(+t.price||0)}</div>${t.benefits?`<p>${esc(t.benefits)}</p>`:''}<span class="slots${full?' full':''}">${cap?`${n} of ${cap} taken`:`${n} sponsor${n===1?'':'s'}`}</span>${names?`<div class="who">${names}</div>`:''}${!closed&&canPledge()&&!isMine(l)&&!full?`<button type="button" class="bs small" data-pledge="${esc(l.id)}" data-tier="${esc(t.id)}">Choose ${esc(t.name)}</button>`:''}</div>`}).join('');
+  return `<article id="l-${esc(l.id)}" class="card ss${done?' done':''}"><div class="meta"><span class="tag x">Season sponsorship</span>${l.example?'<span class="tag">Example</span>':''}${done?'<span class="tag g">Finished</span>':''}<span>${esc(l.town)}</span>${l.season?`<span>${esc(l.season)}</span>`:''}${by?`<span>Sign up by ${esc(by)}</span>`:''}</div>
   <h3>${esc(l.title)}</h3><div class="org">${esc(l.org)}${isMine(l)?' <span class="note">(you)</span>':''}</div>${l.details?`<p>${esc(l.details)}</p>`:''}${progress(l,ps)}<div class="contact"><span class="note">Contact:</span> ${esc(l.contact)}</div>
   <div class="tiers">${tiers}</div>${pledgeList(l,ps)}${openPledge===l.id?pledgeForm(l):''}${ownerBtns(l)}</article>`}
 
@@ -138,14 +138,14 @@ function volunteerSection(l,done){
   else if(member)gate=`<p class="note" style="margin:8px 0 0">You're signed up as a family of ${esc(l.org)}.</p>`;
   else if(isDeclined(org))gate='';
   else if(me&&(joins[me]||[]).some(j=>j.orgUid===org))gate=`<p class="note" style="margin:8px 0 0">Your request to join is waiting for ${esc(l.org)} to approve it.</p>`;
-  else if(canWrite&&!done)gate=openJoin===l.id?`<form class="panel event" data-jform="${esc(l.id)}" novalidate><div class="grid2"><label>Family name *<input name="family" maxlength="60" placeholder="e.g. The Garcia family"></label><label>Phone (optional)<input name="phone" maxlength="40"></label></div><div class="row"><button type="submit" class="bn small">Ask to join</button><button type="button" class="ghost small" data-canceljoin>Cancel</button><span class="err"></span></div></form>`:`<div class="row" style="margin-top:8px"><span class="note">Volunteering is for families of ${esc(l.org)}.</span><button type="button" class="ghost small" data-join="${esc(l.id)}">I'm a family member: ask to join</button></div>`;
+  else if((!me||myRole==='family')&&!done)gate=openJoin===l.id?`<form class="panel event" data-jform="${esc(l.id)}" novalidate><div class="grid2"><label>Family name *<input name="family" maxlength="60" placeholder="e.g. The Garcia family"></label><label>Phone (optional)<input name="phone" maxlength="40"></label></div><div class="row"><button type="submit" class="bn small">Ask to join</button><button type="button" class="ghost small" data-canceljoin>Cancel</button><span class="err"></span></div></form>`:`<div class="row" style="margin-top:8px"><span class="note">Volunteering is for families of ${esc(l.org)}.</span><button type="button" class="ghost small" data-join="${esc(l.id)}">I'm a family member: ask to join</button></div>`;
   return `<div class="vol"><h4>Volunteer jobs <span class="note">(families only)</span></h4>${jobs}${gate}</div>`}
 
 function card(l){
   const ps=pledgesFor(l.id),done=l.status==='done',need=l.kind==='need';
   const date=l.date?`<span>by ${esc(new Date(l.date+'T12:00').toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}))}</span>`:'';
-  const act=done?'':(canWrite&&!isMine(l)?`<button type="button" class="${need?'bn':'bo'} small" data-pledge="${esc(l.id)}">${need?'Pledge help':'Request this'}</button>`:'');
-  return `<article class="card${done?' done':''}"><div class="meta"><span class="tag">${esc(CN[l.cat]||l.cat)}</span>${done?'<span class="tag g">Fulfilled</span>':''}<span>${esc(l.town)}</span>${date}</div><h3>${esc(l.title)}</h3><div class="org">${esc(l.org)}${isMine(l)?' <span class="note">(you)</span>':''}</div>${l.details?`<p>${esc(l.details)}</p>`:''}${need?progress(l,ps):(+l.amount>0?`<div class="note">Worth up to ${money(l.amount)}</div>`:'')}${need&&l.perks?`<div class="perks"><b>What supporters get</b>${esc(l.perks)}</div>`:''}<div class="contact"><span class="note">Contact:</span> ${esc(l.contact)}</div>${pledgeList(l,ps)}<div class="row">${act}</div>${openPledge===l.id?pledgeForm(l):''}${ownerBtns(l)}</article>`}
+  const act=done?'':(canPledge()&&!isMine(l)&&need?`<button type="button" class="${need?'bn':'bo'} small" data-pledge="${esc(l.id)}">${need?'Pledge help':'Request this'}</button>`:'');
+  return `<article id="l-${esc(l.id)}" class="card${done?' done':''}"><div class="meta"><span class="tag">${esc(CN[l.cat]||l.cat)}</span>${done?'<span class="tag g">Fulfilled</span>':''}<span>${esc(l.town)}</span>${date}</div><h3>${esc(l.title)}</h3><div class="org">${esc(l.org)}${isMine(l)?' <span class="note">(you)</span>':''}</div>${l.details?`<p>${esc(l.details)}</p>`:''}${need?progress(l,ps):(+l.amount>0?`<div class="note">Worth up to ${money(l.amount)}</div>`:'')}${need&&l.perks?`<div class="perks"><b>What supporters get</b>${esc(l.perks)}</div>`:''}<div class="contact"><span class="note">Contact:</span> ${esc(l.contact)}</div>${pledgeList(l,ps)}<div class="row">${act}</div>${openPledge===l.id?pledgeForm(l):''}${ownerBtns(l)}</article>`}
 
 function pledgeForm(l){const need=l.kind!=='offer',cs=catsOf(l),season=l.kind==='season';
   const wl=Array.isArray(l.items)&&l.items.length?l.items:null;
@@ -181,7 +181,7 @@ function rebuild(){
   const conf=new Set(rows.confirmations.map(c=>c.pledge_id));
   const contacts=Object.fromEntries(rows.contacts.map(c=>[c.pledge_id,c.contact]));
   PL=rows.pledges.map(p=>({...p,uid:p.owner,listingId:p.listing_id,itemId:p.item_id,tierId:p.tier_id,tierName:p.tier_name,contact:contacts[p.id]||'',createdAt:Date.parse(p.created_at)}));
-  LIST=rows.listings.map(r=>({...r,uid:r.owner,eventDate:r.event_date||'',date:r.date||'',time:r.time||'',venue:r.venue||'',perks:r.perks||'',season:r.season||'',createdAt:Date.parse(r.created_at),
+  LIST=rows.listings.filter(r=>r.kind!=='offer').map(r=>({...r,uid:r.owner,eventDate:r.event_date||'',date:r.date||'',time:r.time||'',venue:r.venue||'',perks:r.perks||'',season:r.season||'',createdAt:Date.parse(r.created_at),
     items:Array.isArray(r.items)?r.items:[],shifts:Array.isArray(r.shifts)?r.shifts:[],tiers:Array.isArray(r.tiers)?r.tiers:[],
     confirmed:PL.filter(p=>p.listingId===r.id&&conf.has(p.id)).map(p=>p.id)}));
   for(const k in orgs)delete orgs[k];for(const k in joins)delete joins[k];for(const k in signups)delete signups[k];
@@ -208,7 +208,8 @@ async function loadAll(){
     shiftN_=Object.fromEntries(N.map(r=>[r.listing_id+'|'+r.shift_id,+r.n]));
     rebuild();status(signed?'':'Browsing as a guest. Sign in to post, pledge or volunteer.');
     if(!document.activeElement?.closest?.('[data-pform],[data-jform]'))render();
-    const firstRole=myRole===null;await loadPrefs();await loadRole();if(firstRole&&myRole&&signed&&!tipShown){tipShown=true;roleTip()}tryDeep();
+    try{INV=signed?await q(sb.from('invitations').select('*').limit(2000)):[]}catch{INV=[]}
+    const firstRole=myRole===null;await loadPrefs();await loadRole();if(!document.activeElement?.closest?.('[data-pform],[data-jform],[data-invpanel]'))render();if(firstRole&&myRole&&signed&&!tipShown){tipShown=true;roleTip()}tryDeep();
   }catch(err){status('The board could not be loaded: '+(err.message||'unknown error'))}
   finally{loading=null;if(again){again=false;loadAll()}}})();
   return loading;
@@ -240,9 +241,9 @@ $('form').addEventListener('submit',async e=>{e.preventDefault();
 
 document.addEventListener('click',async e=>{
   const t=e.target.closest('button');if(!t)return;
-  if(t.id==='signIn'){openAuth();return}
+  if(t.id==='signIn'||t.id==='signUp'){openAuth();return}
   if(t.id==='signOut'){await sb.auth.signOut();return}
-  if(t.dataset.open){if(!me){openAuth();return}openForm(t.dataset.open);return}
+  if(t.dataset.open){if(!me){openAuth();return}if(myRole&&myRole!=='organizer'){status('Only organizer accounts can post fundraisers.');return}openForm(t.dataset.open);return}
   if(t.dataset.cat){filterCat=filterCat===t.dataset.cat?'':t.dataset.cat;$('cat').value=filterCat;render();return}
   if(t.dataset.pledge){if(!me){openAuth();return}openPledge=t.dataset.pledge;openTier=t.dataset.tier||null;render();return}
   if('cancelp' in t.dataset){openPledge=null;render();return}
@@ -294,7 +295,7 @@ async function openPrefs(){if(!me){openAuth();return}
   const p=myPrefs||{},{data}=await sb.auth.getUser();
   $('pOrg').value=p.org||'';$('pEmail').value=p.email||data?.user?.email||'';$('pTown').value=p.town||'';$('pContact').value=p.contact||'';
   $('pGift').value=p.usual_gift||'';$('pValue').value=p.usual_value??'';$('pWebsite').value=(p.website||'').replace(/^https:\/\//,'');$('pTagline').value=p.tagline||'';
-  $('pOn').checked=p.alerts!==false;$('pPhone').value=p.phone?fmtPhone(p.phone):'';$('pSms').checked=!!p.sms;[...$('pCats').querySelectorAll('input')].forEach(i=>i.checked=(p.cats||['goods','food','sponsor']).includes(i.value));
+  $('pOn').checked=p.alerts!==false;$('pListed').checked=p.listed!==false;$('pPhone').value=p.phone?fmtPhone(p.phone):'';$('pSms').checked=!!p.sms;[...$('pCats').querySelectorAll('input')].forEach(i=>i.checked=(p.cats||['goods','food','sponsor']).includes(i.value));
   $('pMsg').textContent='';$('prefsForm').hidden=false;$('pOrg').focus()}
 $('pCancel').onclick=()=>{$('prefsForm').hidden=true};
 $('prefsForm').addEventListener('submit',async e=>{e.preventDefault();
@@ -305,7 +306,7 @@ $('prefsForm').addEventListener('submit',async e=>{e.preventDefault();
   if(v('pPhone')&&!phone){$('pMsg').textContent='Check the mobile number (10 digits for US numbers).';return}
   if($('pSms').checked&&!phone){$('pMsg').textContent='Add a mobile number for text alerts.';return}
   const row={phone:phone||null,sms:$('pSms').checked&&!!phone,owner:me,org:v('pOrg'),email:v('pEmail'),town:v('pTown'),contact:v('pContact')||null,usual_gift:v('pGift')||null,usual_value:v('pValue')===''?null:Math.max(0,+v('pValue')),
-    website:safeUrl(v('pWebsite'))||null,tagline:v('pTagline')||null,alerts:$('pOn').checked,cats:[...$('pCats').querySelectorAll('input:checked')].map(i=>i.value),updated_at:new Date().toISOString()};
+    website:safeUrl(v('pWebsite'))||null,tagline:v('pTagline')||null,alerts:$('pOn').checked,listed:$('pListed').checked,cats:[...$('pCats').querySelectorAll('input:checked')].map(i=>i.value),updated_at:new Date().toISOString()};
   try{await q(sb.from('business_prefs').upsert(row,{onConflict:'owner'}));await loadPrefs();$('prefsForm').hidden=true}
   catch(err){$('pMsg').textContent=/business_prefs/.test(err.message||'')?'Alerts are not switched on for this site yet.':'Could not save: '+(err.message||'')}
 });
@@ -338,7 +339,7 @@ async function loadRole(){
 }
 $('roleForm').addEventListener('submit',async e=>{e.preventDefault();
   const role=document.querySelector('input[name=rRole]:checked')?.value;if(!role){$('rErr').textContent='Choose one.';return}
-  try{await q(sb.from('profiles').upsert({id:me,role,updated_at:new Date().toISOString()},{onConflict:'id'}));myRole=role;$('roleForm').hidden=true;renderAuth();roleTip()}
+  try{await q(sb.from('profiles').upsert({id:me,role,updated_at:new Date().toISOString()},{onConflict:'id'}));myRole=role;$('roleForm').hidden=true;renderAuth();render();roleTip()}
   catch(err){$('rErr').textContent='Could not save: '+(err.message||'')}
 });
 function roleTip(){
@@ -346,12 +347,79 @@ function roleTip(){
   else if(myRole==='organizer')status('Welcome! Tap "Post a fundraiser" to share your first event and wish list.');
   else if(myRole==='family')status('Welcome! Open your organization’s fundraiser and tap "I’m a family member: ask to join" to volunteer.');
 }
+
+// ── Role views ──────────────────────────────────────────────────────────────
+let INV=[],DIR=null,openInvite=null;
+const canPledge=()=>!me||myRole==='business';
+const viewRole=()=>me&&myRole?myRole:'guest';
+function applyRole(){const r=viewRole();document.body.dataset.role=r;
+  document.querySelectorAll('[data-for]').forEach(el=>el.hidden=!el.dataset.for.split(' ').includes(r));
+  $('findTitle').textContent=r==='organizer'?'Find a cause or post your own':r==='guest'?'Find a cause or post your own':'Find a cause';}
+const fmtDate=d=>d?new Date(d+'T12:00').toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'}):'';
+const KIND={event:'Fundraiser',season:'Season sponsorship',need:'Need',offer:'Offer'};
+function renderDash(){
+  if(viewRole()!=='organizer'){$('dashList').innerHTML='';return}
+  const mine=LIST.filter(l=>l.uid===me&&l.kind!=='offer').sort((a,b)=>(a.status==='done')-(b.status==='done')||String(a.eventDate||a.date||'9').localeCompare(String(b.eventDate||b.date||'9')));
+  if(!mine.length){$('dashList').innerHTML='<div class="dempty"><b>You haven’t posted anything yet.</b><span>Post your first fundraiser with a wish list and volunteer jobs.</span><button class="btn primary" data-open="event">Post a fundraiser</button></div>';return}
+  const fams=(orgs[me]?.members||[]).length;
+  $('dashList').innerHTML=mine.map(l=>{const ps=PL.filter(p=>p.listingId===l.id),inv=INV.filter(i=>i.listing_id===l.id);
+    const total=ps.reduce((s,p)=>s+(+p.amount||0),0),jobs=(l.shifts||[]).reduce((s,j)=>s+(shiftN(l.id,j.id)),0),spots=(l.shifts||[]).reduce((s,j)=>s+(+j.spots||0),0);
+    return `<div class="drow"><div class="dtop"><div><h3>${esc(l.title)}</h3><div class="dmeta">${esc(KIND[l.kind]||'')}${l.eventDate?' · '+esc(fmtDate(l.eventDate)):''} · ${esc(l.town)}${l.status==='done'?' · finished':''}</div></div>
+      <div class="dstats"><span class="dstat">${ps.length} pledge${ps.length===1?'':'s'}${total?' · '+money(total):''}</span><span class="dstat">${l.confirmed.length} confirmed</span>${spots?`<span class="dstat">${jobs} of ${spots} volunteer spots</span>`:''}<span class="dstat">${inv.length} invited</span></div></div>
+      <div class="dacts"><button type="button" class="btn primary" data-invite="${esc(l.id)}">${openInvite===l.id?'Close':'Invite businesses'}</button><a class="btn outline" href="#l-${esc(l.id)}">View and manage</a></div>
+      ${openInvite===l.id?invitePanel(l,inv):''}</div>`}).join('')+`<p class="note2">${fams} approved ${fams===1?'family':'families'} can sign up for your volunteer jobs.</p>`;
+}
+function invitePanel(l,inv){
+  if(DIR===null)return '<div class="invpanel"><span class="note2">Loading local businesses…</span></div>';
+  if(!DIR.length)return '<div class="invpanel"><span class="note2">No businesses have joined yet. Share the site with local businesses and ask them to tap “Get alerts”. Then you can invite them here.</span></div>';
+  const invited=new Set(inv.map(i=>i.business)),pledged=new Set(PL.filter(p=>p.listingId===l.id).map(p=>p.uid));
+  const norm=x=>String(x||'').trim().toLowerCase(),cats=l.cats||[];
+  const score=b=>(norm(b.town)===norm(l.town)||!b.town?2:0)+((b.cats||[]).some(c=>cats.includes(c))?1:0);
+  const list=[...DIR].sort((a,b)=>score(b)-score(a)||a.org.localeCompare(b.org));
+  return `<div class="invpanel" data-invpanel="${esc(l.id)}"><b>Choose businesses that would be a good fit</b><div class="bizlist">${list.map(b=>{const done=invited.has(b.id);
+    return `<label class="biz"><input type="checkbox" value="${esc(b.id)}"${done?' checked disabled':''}><span><b>${esc(b.org)}</b><small>${esc(b.town||'Any town')}${(b.cats||[]).length?' · gives '+esc(b.cats.map(c=>CN[c]||c).join(', ')):''}</small>${done?`<small>${pledged.has(b.id)?' ✓ Pledged':' Invited'}</small>`:score(b)>=3?'<small> ⭐ Good fit</small>':''}</span></label>`}).join('')}</div>
+    <label>Personal note (optional)<input maxlength="300" data-invnote placeholder="e.g. Your baskets were a hit last year!"></label>
+    <div class="row" style="margin:0"><button type="button" class="btn primary" data-sendinv="${esc(l.id)}">Send invites</button><span class="err" data-inverr></span></div></div>`;
+}
+function renderInvites(){
+  if(viewRole()!=='business'){$('inviteList').innerHTML='';return}
+  const mine=INV.filter(i=>i.business===me).map(i=>({i,l:LIST.find(x=>x.id===i.listing_id)})).filter(x=>x.l);
+  if(!mine.length){$('inviteList').innerHTML=`<div class="dempty"><b>No invitations yet.</b><span>${myPrefs?'Organizers can find you because you set up alerts. Invitations will appear here.':'Set up alerts so organizers can find your business and invite you.'}</span>${myPrefs?'':'<button class="btn primary" data-prefs="1">Get alerts</button>'}</div>`;return}
+  $('inviteList').innerHTML=mine.map(({i,l})=>{const done=PL.some(p=>p.listingId===l.id&&p.uid===me);
+    return `<div class="drow"><div class="dtop"><div><h3>${esc(l.title)}</h3><div class="dmeta">${esc(l.org)} invited you${l.eventDate?' · '+esc(fmtDate(l.eventDate)):''} · ${esc(l.town)}</div></div>${done?'<span class="tag g">You pledged ✓</span>':''}</div>
+      ${i.note?`<div class="note2">“${esc(i.note)}”</div>`:''}
+      <div class="dacts">${done?'':`<button type="button" class="btn primary" data-pledge="${esc(l.id)}">Help with one tap</button>`}<a class="btn outline" href="#l-${esc(l.id)}">See details</a></div></div>`}).join('');
+}
+function renderVol(){
+  if(viewRole()!=='family'){$('volList').innerHTML='';return}
+  const mem=rows.memberships.filter(m=>m.member===me),appr=mem.filter(m=>m.status==='approved').map(m=>m.org_owner),pend=mem.filter(m=>m.status==='pending');
+  const evs=LIST.filter(l=>appr.includes(l.uid)&&l.kind==='event'&&l.status!=='done'&&(l.eventDate||'')>=today).sort((a,b)=>a.eventDate.localeCompare(b.eventDate));
+  const mySign=signups[me]||[];
+  let h=evs.map(l=>{const jobs=(l.shifts||[]),mine=mySign.filter(s=>s.eventId===l.id).map(s=>jobs.find(j=>j.id===s.shiftId)).filter(Boolean);
+    return `<div class="drow"><div class="dtop"><div><h3>${esc(l.title)}</h3><div class="dmeta">${esc(l.org)} · ${esc(fmtDate(l.eventDate))}${l.time?' · '+esc(l.time):''}</div></div>${mine.length?'<span class="tag g">Signed up ✓</span>':''}</div>
+      <div class="note2">${mine.length?'Your job'+(mine.length>1?'s':'')+': '+mine.map(j=>esc(j.job)+(j.time?' ('+esc(j.time)+')':'')).join(', '):jobs.length?'You haven’t picked a job yet.':'No volunteer jobs posted yet.'}</div>
+      <div class="dacts"><a class="btn ${mine.length?'outline':'primary'}" href="#l-${esc(l.id)}">${mine.length?'See event':'Choose a job'}</a></div></div>`}).join('');
+  h+=pend.map(m=>{const l=LIST.find(x=>x.uid===m.org_owner);return `<div class="drow"><div class="dmeta">Waiting for ${esc(l?l.org:'the organizer')} to approve ${esc(m.family)}.</div></div>`}).join('');
+  if(!h)h=appr.length?'<div class="dempty"><b>No upcoming events yet.</b><span>When your organization posts an event, it will appear here.</span></div>':'<div class="dempty"><b>You haven’t joined an organization yet.</b><span>Find your school or team’s fundraiser below and tap “I’m a family member: ask to join”.</span><a class="btn primary" href="#fundraisers">Find your organization</a></div>';
+  $('volList').innerHTML=h;
+}
+function renderRole(){applyRole();renderDash();renderInvites();renderVol()}
+{const _r=render;render=function(){_r();renderRole()}}
+document.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.invite){openInvite=openInvite===t.dataset.invite?null:t.dataset.invite;renderDash();
+    if(openInvite&&DIR===null){try{DIR=await q(sb.rpc('business_directory'))}catch{DIR=[]}renderDash()}return}
+  if(t.dataset.sendinv){const p=t.closest('[data-invpanel]'),ids=[...p.querySelectorAll('input[type=checkbox]:checked:not(:disabled)')].map(i=>i.value);
+    if(!ids.length){p.querySelector('[data-inverr]').textContent='Tick at least one business.';return}
+    const note=p.querySelector('[data-invnote]').value.trim()||null;t.disabled=true;
+    try{await q(sb.from('invitations').insert(ids.map(b=>({listing_id:t.dataset.sendinv,business:b,note}))));await loadAll();status(`Invitation${ids.length>1?'s':''} sent to ${ids.length} business${ids.length>1?'es':''}.`)}
+    catch(err){p.querySelector('[data-inverr]').textContent='Could not send: '+(err.message||'');t.disabled=false}}
+});
 // ── Sign in ─────────────────────────────────────────────────────────────────
 let myRole=null,myEmail='',tipShown=false;
 const ROLE_NAMES={organizer:'Organizer',business:'Business',family:'Family / volunteer'};
-function renderAuth(email){if(email!==undefined)myEmail=email;email=myEmail;
+function renderAuth(email){if(email!==undefined)myEmail=email;email=myEmail;try{renderRole()}catch{}
   $('authbar').innerHTML=me?`${myRole?`<span class="rolechip">${esc(ROLE_NAMES[myRole]||'')}</span>`:''}<span class="note" title="${esc(email||'')}">${esc(email||'')}</span><button type="button" class="btn outline" id="signOut">Sign out</button>`
-    :`<button type="button" class="btn outline" id="signIn">Sign in</button><button type="button" class="btn primary" data-open="event">Post a fundraiser</button>`;
+    :`<button type="button" class="btn outline" id="signIn">Sign in</button><button type="button" class="btn primary" id="signUp">Join free</button>`;
 }
 function openAuth(){$('authForm').hidden=false;$('aErr').textContent='';$('aEmail').focus();$('authForm').scrollIntoView({block:'center'})}
 $('aCancel').onclick=()=>{$('authForm').hidden=true};

@@ -252,6 +252,21 @@ button.bn,button.bo,button.bs,button.be,button.ghost{border-radius:10px}
 .role b{display:block;font-size:15px}.role small{display:block;color:var(--mute);font-size:13px;line-height:1.4;margin-top:2px}
 .rolechip{background:#e8efff;color:#0a5cff;font-weight:700;font-size:12px;border-radius:999px;padding:3px 9px;white-space:nowrap}
 @media(max-width:700px){.roles{grid-template-columns:1fr}}
+.cols:has(.co[hidden]){grid-template-columns:minmax(0,1fr)}
+.dashband{padding-block:clamp(28px,4vw,48px)}
+.dash{display:grid;gap:12px}
+.drow{background:var(--bg);border:1px solid var(--rule);border-radius:14px;padding:16px 18px;box-shadow:var(--shadow);display:grid;gap:10px}
+.dtop{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}
+.dtop h3{margin:0;font-size:18px}.dmeta{color:var(--mute);font-size:14px}
+.dstats{display:flex;flex-wrap:wrap;gap:8px}.dstat{background:var(--alt);border-radius:999px;padding:3px 10px;font-size:13px;font-weight:600}
+.dacts{display:flex;flex-wrap:wrap;gap:8px}
+.dempty{border:2px dashed var(--rule);border-radius:14px;padding:22px;color:var(--mute);text-align:center;display:grid;gap:12px;justify-items:center}
+.invpanel{border-top:1px solid var(--rule);padding-top:12px;display:grid;gap:10px}
+.biz{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--rule);border-radius:10px;padding:10px 12px;font-weight:400}
+.biz input{margin-top:3px;width:18px;height:18px;flex:none;accent-color:#0a5cff}
+.biz b{display:block}.biz small{color:var(--mute)}
+.bizlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:8px;max-height:360px;overflow:auto}
+.note2{font-size:14px;color:var(--mute)}
 .prefs{margin-top:16px;border-top:1px solid var(--rule);padding-top:16px}
 .prefs .asks{margin-top:6px}
 .filled{background:#e8efff;color:#0a5cff;border-radius:8px;padding:8px 12px;font-size:14px;margin-bottom:12px}
@@ -280,7 +295,7 @@ button.bn,button.bo,button.bs,button.be,button.ghost{border-radius:10px}
 <body>
 <header class="nav"><div class="navin">
   <a class="logo" href="#top"><img src="icon.svg" alt="" width="36" height="36"><span>Hometown Match</span></a>
-  <nav class="links" aria-label="Sections"><a href="#fundraisers">Fundraisers</a><a href="#sponsorships">Sponsorships</a><a href="#supporters">Supporters</a><a href="#board">Needs &amp; offers</a><a href="#about">About</a></nav>
+  <nav class="links" aria-label="Sections"><a href="#fundraisers">Fundraisers</a><a href="#sponsorships">Sponsorships</a><a href="#supporters">Supporters</a><a href="#board">Other needs</a><a href="#about">About</a></nav>
   <div class="authbar" id="authbar"></div>
 </div></header>
 
@@ -288,7 +303,7 @@ button.bn,button.bo,button.bs,button.be,button.ghost{border-radius:10px}
   <div class="herotext">
     <h1>People helping people through fundraising</h1>
     <p class="lede">Hometown Match connects local charities, schools and teams with the businesses and families who want to help. Post a fundraiser, offer a gift basket, sponsor a season, or sign up to volunteer.</p>
-    <div class="cta"><button class="btn primary" data-open="event">Post a fundraiser</button><a class="btn light" href="#fundraisers">See fundraisers</a><a class="btn light" href="#alerts">Business? Get alerts</a></div>
+    <div class="cta"><button class="btn primary" data-open="event" data-for="guest organizer">Post a fundraiser</button><a class="btn primary" href="#invites" data-for="business">Your invitations</a><a class="btn primary" href="#volunteering" data-for="family">Your volunteering</a><a class="btn light" href="#fundraisers">See fundraisers</a><a class="btn light" href="#alerts" data-for="guest business">Business? Get alerts</a></div>
   </div>
 </div></section>
 
@@ -329,6 +344,21 @@ button.bn,button.bo,button.bs,button.be,button.ghost{border-radius:10px}
   </form>
 </div></div>
 
+<section class="band dashband" id="dash" data-for="organizer" hidden><div class="wrap">
+  <div class="sechead"><div><h2>Your fundraisers</h2><p class="sub">Track pledges and volunteers, and invite businesses you think are a good fit.</p></div><button class="btn primary" data-open="event">Post a fundraiser</button></div>
+  <div class="dash" id="dashList"></div>
+</div></section>
+
+<section class="band dashband" id="invites" data-for="business" hidden><div class="wrap">
+  <div class="sechead"><div><h2>Invitations for you</h2><p class="sub">Organizers who think your business would be a great fit.</p></div></div>
+  <div class="dash" id="inviteList"></div>
+</div></section>
+
+<section class="band dashband" id="volunteering" data-for="family" hidden><div class="wrap">
+  <div class="sechead"><div><h2>Your volunteering</h2><p class="sub">Events from the organizations you help, and the jobs you have signed up for.</p></div></div>
+  <div class="dash" id="volList"></div>
+</div></section>
+
 <section class="band steps"><div class="wrap">
   <ol class="how">
     <li><span class="num">1</span><div><h3>Organizers post</h3><p>Fundraisers with a wish list, season sponsor levels, and volunteer jobs for your families.</p></div></li>
@@ -338,15 +368,14 @@ button.bn,button.bo,button.bs,button.be,button.ghost{border-radius:10px}
 </div></section>
 
 <section class="band alt" id="post"><div class="wrap">
-  <div class="sechead"><div><h2>Find a cause or post your own</h2><p class="sub">Search by name or town, or filter by the kind of help.</p></div></div>
+  <div class="sechead"><div><h2 id="findTitle">Find a cause or post your own</h2><p class="sub">Search by name or town, or filter by the kind of help.</p></div></div>
   <div class="tools">
     <input id="q" type="search" placeholder="Search by name, keyword or town" aria-label="Search">
     <select id="cat" aria-label="Kind of help"></select>
-    <div class="postgroup" role="group" aria-label="Post">
+    <div class="postgroup" role="group" aria-label="Post" data-for="guest organizer">
       <button class="btn primary" data-open="event">Post a fundraiser</button>
       <button class="btn outline" data-open="season">Sponsor levels</button>
-      <button class="btn outline" data-open="need">Need</button>
-      <button class="btn outline" data-open="offer">Offer</button>
+      <button class="btn outline" data-open="need">Other need</button>
     </div>
   </div>
   <form id="form" class="panel" hidden novalidate>
@@ -373,7 +402,7 @@ button.bn,button.bo,button.bs,button.be,button.ghost{border-radius:10px}
     </div>
     <div class="row"><button type="submit" id="fSubmit" class="bn">Post</button><button type="button" class="ghost" id="fCancel">Cancel</button><span class="err" id="fErr"></span></div>
   </form>
-  <div class="bridgecard">
+  <div class="bridgecard" hidden>
     <h3 class="btitle">Where help is needed <span class="note">Tap a row to filter</span></h3>
     <div class="bhead"><span>Charities need</span><span>Kind of help</span><span>Businesses offer</span></div>
     <div class="bridge" id="bridge"></div>
@@ -385,7 +414,7 @@ button.bn,button.bo,button.bs,button.be,button.ghost{border-radius:10px}
   <div class="events" id="events"></div>
 </div></section>
 
-<section class="band alt" id="sponsorships"><div class="wrap">
+<section class="band alt" id="sponsorships" data-for="guest organizer business"><div class="wrap">
   <div class="sechead"><div><h2>Season sponsorships</h2><p class="sub">Gold, Silver and Bronze packages for a season or the whole year.</p></div></div>
   <div class="events" id="seasons"></div>
 </div></section>
@@ -401,10 +430,10 @@ button.bn,button.bo,button.bs,button.be,button.ghost{border-radius:10px}
 </div></section>
 
 <section class="band" id="board"><div class="wrap">
-  <div class="sechead"><div><h2>Needs and offers</h2><p class="sub">Everything else: one-off needs from causes and standing offers from businesses.</p></div></div>
+  <div class="sechead"><div><h2>Other needs</h2><p class="sub">One-off requests from local causes, outside a specific event.</p></div></div>
   <div class="cols">
     <section class="cn"><div class="colhead"><h3>Needs</h3><small id="nCount"></small></div><div class="list" id="needs"></div></section>
-    <section class="co"><div class="colhead"><h3>Offers</h3><small id="oCount"></small></div><div class="list" id="offers"></div></section>
+    <section class="co" hidden><div class="colhead"><h3>Offers</h3><small id="oCount"></small></div><div class="list" id="offers"></div></section>
   </div>
 </div></section>
 
@@ -415,7 +444,7 @@ button.bn,button.bo,button.bs,button.be,button.ghost{border-radius:10px}
     <p>Schools, teams, charities and fundraising groups post what they need, from gift baskets for a bingo night to food vendors for a game day or sponsors for a whole season. Local businesses see exactly what is needed and pledge in a few taps. Families of each organization sign up to volunteer.</p>
     <p>When a gift is confirmed, the business is thanked on the supporters wall, so the whole community can see who is giving back.</p>
   </div>
-  <div class="soon" id="alerts">
+  <div class="soon" id="alerts" data-for="guest business">
     <span class="pill">New</span>
     <h3>Instant alerts for local businesses</h3>
     <p class="sub">Helping out is as easy as saying yes.</p>
@@ -437,6 +466,7 @@ button.bn,button.bo,button.bs,button.be,button.ghost{border-radius:10px}
         <label>Website<input id="pWebsite" maxlength="120" placeholder="yourbusiness.com" inputmode="url"></label>
         <label class="full">Tagline for the supporters wall<input id="pTagline" maxlength="90"></label>
         <label class="chk full"><input type="checkbox" id="pOn" checked>Email me when a matching fundraiser is posted</label>
+        <label class="chk full"><input type="checkbox" id="pListed" checked>Let organizers find my business and invite me to fundraisers</label>
         <label hidden data-sms>Mobile number for text alerts<input id="pPhone" type="tel" maxlength="20" autocomplete="tel" placeholder="(555) 555-0123"></label>
         <label class="chk full" hidden data-sms><input type="checkbox" id="pSms">Text me too. Message and data rates may apply. Reply STOP to opt out.</label>
       </div>
