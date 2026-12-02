@@ -390,12 +390,16 @@ function prefill(){
   // Who you are: your alert settings, else your company profile, else your last pledge, else your sign-in email.
   const p=myPrefs||{},bp=BPF[me]||{},last=PL.filter(x=>x.uid===me).sort((a,b)=>b.createdAt-a.createdAt)[0]||{};
   const set=(n,val)=>{if(f.elements[n]&&val!=null&&val!==''&&!f.elements[n].value)f.elements[n].value=val};
-  const org=p.org||bp.name||last.org;
+  const org=p.org||bp.name||last.org||myName;
   set('org',org);set('contact',p.contact||bp.phone||last.contact||p.email||myEmail);set('tagline',p.tagline||last.tagline);set('website',(p.website||bp.website||'').replace(/^https:\/\//,''));
   set('amount',p.usual_value);set('message',p.usual_gift);
   if(f.elements.wish&&p.cats){const it=l.items.find(i=>p.cats.includes(i.cat));if(it)f.elements.wish.value=it.id}
   f.dataset.filled='1';if(!org)return;
-  f.insertAdjacentHTML('afterbegin',`<div class="filled">${myPrefs&&myPrefs.usual_gift?'Filled in with your usual gift. Check it, then tap Send pledge.':'Filled in as '+esc(org)+'. Check it, then tap Send pledge.'}</div>`);
+  // We know who you are: hide the name and contact boxes behind a one-line summary.
+  const who=[f.elements.org,f.elements.contact].map(i=>i&&i.closest('label')).filter(Boolean);
+  if(f.elements.org.value&&f.elements.contact?.value){who.forEach(lb=>lb.hidden=true);
+    f.insertAdjacentHTML('afterbegin',`<div class="filled">Pledging as <b>${esc(f.elements.org.value)}</b> · ${esc(f.elements.contact.value)} <button type="button" class="linkbtn" data-showwho>Change</button>${myPrefs&&myPrefs.usual_gift?'<br>Filled in with your usual gift. Check it, then tap Send pledge.':''}</div>`)}
+  else f.insertAdjacentHTML('afterbegin',`<div class="filled">Filled in as ${esc(org)}. Check it, then tap Send pledge.</div>`);
 }
 function tryDeep(){if(!deep)return;const l=LIST.find(x=>x.id===deep);if(!l)return;
   if(!me){status('Sign in to pledge to '+l.title+'.');openAuth();return}
@@ -407,6 +411,8 @@ readHash();window.addEventListener('hashchange',()=>{readHash();tryDeep()});
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
   if(t.dataset.prefs){openPrefs();return}
   if(t.dataset.pledge&&me)setTimeout(prefill,0)});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-showwho]');if(!b)return;const f=b.closest('form');['org','contact'].forEach(n=>{const lb=f.elements[n]?.closest('label');if(lb)lb.hidden=false});b.remove();f.elements.org.focus()});
+{const _rp=render;render=function(){_rp();if(openPledge&&me)prefill()}}
 
 // ── Roles ───────────────────────────────────────────────────────────────────
 async function loadRole(){
