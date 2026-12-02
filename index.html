@@ -267,6 +267,25 @@ button.bn,button.bo,button.bs,button.be,button.ghost{border-radius:10px}
 .biz b{display:block}.biz small{color:var(--mute)}
 .bizlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:8px;max-height:360px;overflow:auto}
 .note2{font-size:14px;color:var(--mute)}
+.featured{padding-block:28px 8px}
+.fhead{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.fhead h2{font-size:22px;margin:0}.fhead a{color:#0a5cff;font-weight:600;text-decoration:none}
+.frow{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:12px}
+.fcard{display:flex;gap:12px;align-items:center;background:var(--bg);border:1px solid var(--rule);border-radius:14px;padding:14px 16px;box-shadow:var(--shadow);text-decoration:none;color:var(--ink)}
+.fcard b{display:block;font-size:17px}.fcard small{display:block;color:var(--mute);font-size:13px}
+.legend{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:-6px 0 22px}
+.lg{display:flex;gap:10px;align-items:flex-start;background:var(--alt);border-radius:12px;padding:12px}
+.lg b{display:block;font-size:15px}.lg small{display:block;color:var(--mute);font-size:13px;line-height:1.4}
+.trophy{flex:none}
+.wall{grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr))}
+.ad .tier{display:flex;align-items:center;gap:6px}
+.ad.t-hero{grid-column:span 2;border:2px solid #0a5cff;background:color-mix(in srgb,#0a5cff 6%,var(--bg))}.ad.t-hero h3{font-size:30px}.ad.t-hero .tier{color:#0a5cff}
+.ad.t-champion{border:2px solid var(--gold);background:color-mix(in srgb,var(--gold) 8%,var(--bg))}.ad.t-champion h3{font-size:24px}.ad.t-champion .tier{color:var(--gold)}
+.ad.t-neighbor .tier{color:var(--silver)}
+.ad.t-helper{padding:12px 14px}.ad.t-helper h3{font-size:17px}.ad.t-helper .tier{color:var(--bronze)}
+.give{display:flex;gap:16px;align-items:center;background:var(--bg);border:1px solid var(--rule);border-radius:14px;padding:18px;box-shadow:var(--shadow)}
+.give h3{margin:0;font-size:18px}.give .bar2{height:10px;background:var(--alt);border-radius:5px;overflow:hidden;margin:8px 0 4px}.give .bar2 div{height:100%;background:#0a5cff}
+@media(max-width:860px){.legend{grid-template-columns:repeat(2,minmax(0,1fr))}.ad.t-hero{grid-column:auto}}
 .prefs{margin-top:16px;border-top:1px solid var(--rule);padding-top:16px}
 .prefs .asks{margin-top:6px}
 .filled{background:#e8efff;color:#0a5cff;border-radius:8px;padding:8px 12px;font-size:14px;margin-bottom:12px}
@@ -316,6 +335,11 @@ button.bn,button.bo,button.bs,button.be,button.ghost{border-radius:10px}
   </div>
 </div></div>
 
+<section class="band featured" id="featured" hidden><div class="wrap">
+  <div class="fhead"><h2>Thank you to our top supporters</h2><a href="#supporters">See all supporters</a></div>
+  <div class="frow" id="featuredList"></div>
+</div></section>
+
 <div class="band slim"><div class="wrap">
   <div id="status" class="banner" hidden></div>
   <form id="roleForm" class="panel" hidden novalidate>
@@ -351,7 +375,7 @@ button.bn,button.bo,button.bs,button.be,button.ghost{border-radius:10px}
 
 <section class="band dashband" id="invites" data-for="business" hidden><div class="wrap">
   <div class="sechead"><div><h2>Invitations for you</h2><p class="sub">Organizers who think your business would be a great fit.</p></div></div>
-  <div class="dash" id="inviteList"></div>
+  <div class="dash"><div id="givingCard"></div><div class="dash" id="inviteList"></div></div>
 </div></section>
 
 <section class="band dashband" id="volunteering" data-for="family" hidden><div class="wrap">
@@ -363,7 +387,7 @@ button.bn,button.bo,button.bs,button.be,button.ghost{border-radius:10px}
   <ol class="how">
     <li><span class="num">1</span><div><h3>Organizers post</h3><p>Fundraisers with a wish list, season sponsor levels, and volunteer jobs for your families.</p></div></li>
     <li><span class="num">2</span><div><h3>Businesses pledge</h3><p>Gift baskets, food, a venue, services or a Gold, Silver or Bronze sponsorship.</p></div></li>
-    <li><span class="num">3</span><div><h3>Everyone is thanked</h3><p>Confirmed supporters are featured on the supporters wall for the whole town to see.</p></div></li>
+    <li><span class="num">3</span><div><h3>Everyone is thanked</h3><p>Businesses earn trophies as their giving adds up, with free advertising on the supporters wall and home page.</p></div></li>
   </ol>
 </div></section>
 
@@ -420,7 +444,8 @@ button.bn,button.bo,button.bs,button.be,button.ghost{border-radius:10px}
 </div></section>
 
 <section class="band" id="supporters"><div class="wrap">
-  <div class="sechead"><div><h2>Our supporters</h2><p class="sub">Local businesses whose gifts have been confirmed by an organizer.</p></div></div>
+  <div class="sechead"><div><h2>Our supporters</h2><p class="sub">Local businesses earn trophies as their confirmed giving adds up, and get more free advertising at each level.</p></div></div>
+  <div class="legend" id="trophyLegend"></div>
   <div class="wall" id="wall"></div>
 </div></section>
 

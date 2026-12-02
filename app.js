@@ -414,6 +414,41 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
     try{await q(sb.from('invitations').insert(ids.map(b=>({listing_id:t.dataset.sendinv,business:b,note}))));await loadAll();status(`Invitation${ids.length>1?'s':''} sent to ${ids.length} business${ids.length>1?'es':''}.`)}
     catch(err){p.querySelector('[data-inverr]').textContent='Could not send: '+(err.message||'');t.disabled=false}}
 });
+
+// ── Trophies and free advertising ───────────────────────────────────────────
+const TROPHIES=[
+  {key:'hero',name:'Hometown Hero',min:2500,color:'#0a5cff',perk:'First spot on the home page and the biggest ad on the wall'},
+  {key:'champion',name:'Champion',min:1000,color:'#d99a00',perk:'Featured on the home page and a large ad on the wall'},
+  {key:'neighbor',name:'Good Neighbor',min:250,color:'#8a96a8',perk:'An ad with your tagline and website on the wall'},
+  {key:'helper',name:'Helping Hand',min:0,color:'#b8733a',perk:'Your name on the supporters wall'}];
+const trophyFor=t=>TROPHIES.find(x=>t>=x.min);
+const cup=(c,s=22)=>`<svg class="trophy" width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v3h3a3 3 0 0 1-3 4.5A5 5 0 0 1 13 14v3h3v3H8v-3h3v-3a5 5 0 0 1-4-3.5A3 3 0 0 1 4 6h3z" fill="${c}"/><path d="M7 7.5H5.5A1.5 1.5 0 0 0 7 9.2zM17 7.5h1.5A1.5 1.5 0 0 1 17 9.2z" fill="#fff" opacity=".5"/></svg>`;
+function givers(){
+  const conf=PL.filter(p=>LIST.find(l=>l.id===p.listingId)?.confirmed.includes(p.id));
+  const by={};for(const p of conf){const g=by[p.uid]??={uid:p.uid,total:0,causes:new Set(),last:null,ad:null};
+    g.total+=(+p.amount||0);g.causes.add(p.listingId);if(!g.last||p.createdAt>g.last.createdAt)g.last=p;if(p.ad&&(!g.ad||p.createdAt>g.ad.createdAt))g.ad=p}
+  return Object.values(by).map(g=>({...g,org:(g.ad||g.last).org,tagline:g.ad?.tagline||'',website:g.ad?safeUrl(g.ad.website):'',featured:!!g.ad,trophy:trophyFor(g.total),n:g.causes.size}))
+    .sort((a,b)=>b.total-a.total);
+}
+function renderTrophies(){
+  $('trophyLegend').innerHTML=TROPHIES.map(t=>`<div class="lg">${cup(t.color,28)}<div><b>${t.name}</b><small>${t.min?money(t.min)+'+ given':'Any confirmed gift'} · ${t.perk}</small></div></div>`).join('');
+  const G=givers(),shown=G.filter(g=>g.featured);
+  $('wall').innerHTML=shown.length?shown.map(g=>{const t=g.trophy,big=t.key!=='helper';
+    return `<div class="ad t-${t.key}"><span class="tier">${cup(t.color,18)}${t.name}</span><h3>${esc(g.org)}</h3>${big&&g.tagline?`<p>${esc(g.tagline)}</p>`:''}${big&&g.website?`<a href="${esc(g.website)}" target="_blank" rel="noopener noreferrer">${esc(g.website.replace(/^https:\/\/(www\.)?/,'').replace(/\/$/,''))}</a>`:''}<span class="note">Has given ${money(g.total)} to ${g.n} local cause${g.n===1?'':'s'}</span></div>`}).join('')
+    :'<div class="empty full">No supporters yet. When an organizer confirms a gift, the business appears here and starts earning trophies.</div>';
+  const top=shown.filter(g=>g.trophy.key==='hero'||g.trophy.key==='champion').slice(0,6);
+  $('featured').hidden=!top.length;
+  $('featuredList').innerHTML=top.map(g=>{const inner=`${cup(g.trophy.color,34)}<span><b>${esc(g.org)}</b><small>${g.trophy.name} · ${money(g.total)} given</small>${g.tagline?`<small>${esc(g.tagline)}</small>`:''}</span>`;
+    return g.website?`<a class="fcard" href="${esc(g.website)}" target="_blank" rel="noopener noreferrer">${inner}</a>`:`<div class="fcard">${inner}</div>`}).join('');
+  // business: your giving
+  if(viewRole()==='business'){const me_g=G.find(g=>g.uid===me)||{total:0,n:0};const t=trophyFor(me_g.total),i=TROPHIES.indexOf(t),next=i>0?TROPHIES[i-1]:null;
+    const pending=PL.filter(p=>p.uid===me&&!LIST.find(l=>l.id===p.listingId)?.confirmed.includes(p.id)).reduce((s,p)=>s+(+p.amount||0),0);
+    $('givingCard').innerHTML=`<div class="give">${cup(me_g.total?t.color:'#c9d0db',48)}<div style="flex:1;min-width:0"><h3>${me_g.total?'You are a '+t.name:'Earn your first trophy'}</h3>
+      <div class="note2">${money(me_g.total)} confirmed to ${me_g.n} cause${me_g.n===1?'':'s'}${pending?` · ${money(pending)} waiting for organizers to confirm`:''}</div>
+      ${next?`<div class="bar2"><div style="width:${Math.min(100,(me_g.total-t.min)/(next.min-t.min)*100)}%"></div></div><div class="note2">${money(next.min-me_g.total)} more to reach <b>${next.name}</b>: ${next.perk.toLowerCase()}.</div>`:'<div class="note2">Top trophy reached. Thank you for everything you give!</div>'}</div></div>`}
+  else $('givingCard').innerHTML='';
+}
+{const _rr=renderRole;renderRole=function(){_rr();renderTrophies()}}
 // ── Sign in ─────────────────────────────────────────────────────────────────
 let myRole=null,myEmail='',tipShown=false;
 const ROLE_NAMES={organizer:'Organizer',business:'Business',family:'Family / volunteer'};
