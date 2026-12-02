@@ -127,3 +127,9 @@ Account logins (Brevo, Supabase, GitHub) are changed in each service's own accou
 Organizers approve or decline families in the **Families** card on their dashboard (and can remove an approved family later). The organizer is emailed when a family asks to join, and the family is emailed when approved or declined.
 
 Setup: run `supabase/families.sql` after `decisions.sql`.
+
+## Inviting businesses that aren't on Hometown Match yet
+
+In **Invite businesses**, organizers can email a business that hasn't joined (name, email, optional note; up to 20 a day, once per address per fundraiser). The email's **Join and help** link opens sign-up with Business selected. When the business signs up with that email, the invitation appears in **Invitations for you**.
+
+Setup: run `supabase/email_invites.sql` after `families.sql`.

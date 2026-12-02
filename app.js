@@ -220,8 +220,10 @@ async function loadAll(){
     rebuild();status(signed?'':'Browsing as a guest. Sign in to post, pledge or volunteer.');
     if(!document.activeElement?.closest?.('[data-pform],[data-jform]'))render();
     try{INV=signed?await q(sb.from('invitations').select('*').limit(2000)):[]}catch{INV=[]}
+    try{EI=signed?await q(sb.from('email_invites').select('*').limit(2000)):[]}catch{EI=[]}
     try{BPF=Object.fromEntries((await q(sb.from('business_profiles').select('*').limit(2000))).map(b=>[b.owner,b]))}catch{BPF={}}
-    const firstRole=myRole===null;await loadPrefs();await loadRole();if(!loadedOnce){loadedOnce=true;routeBiz()}if(!document.activeElement?.closest?.('[data-pform],[data-jform],[data-invpanel]'))render();if(firstRole&&myRole&&signed&&!tipShown){tipShown=true;roleTip()}tryDeep();
+    const firstRole=myRole===null;await loadPrefs();await loadRole();if(!loadedOnce){loadedOnce=true;routeBiz()}
+    if(myRole==='business'&&!claimedOnce){claimedOnce=true;try{const n=await q(sb.rpc('claim_email_invites'));if(+n>0){loadAll();status('You have '+n+' new invitation'+(+n>1?'s':'')+' waiting below.')}}catch{}}if(!document.activeElement?.closest?.('[data-pform],[data-jform],[data-invpanel]'))render();if(firstRole&&myRole&&signed&&!tipShown){tipShown=true;roleTip()}tryDeep();
   }catch(err){status('The board could not be loaded: '+(err.message||'unknown error'))}
   finally{loading=null;if(again){again=false;loadAll()}}})();
   return loading;
@@ -370,7 +372,7 @@ function roleTip(){
 }
 
 // ── Role views ──────────────────────────────────────────────────────────────
-let INV=[],DIR=null,openInvite=null;
+let INV=[],EI=[],DIR=null,openInvite=null,claimedOnce=false;
 const canPledge=()=>!me||myRole==='business';
 const viewRole=()=>me&&myRole?myRole:'guest';
 function applyRole(){const r=viewRole();document.body.dataset.role=r;
@@ -392,21 +394,27 @@ function renderDash(){
   $('dashList').innerHTML=mine.map(l=>{const all=PL.filter(p=>p.listingId===l.id),ps=all.filter(p=>p.state!=='declined'),todo=all.filter(p=>p.state==='pending').length,inv=INV.filter(i=>i.listing_id===l.id);
     const total=ps.reduce((s,p)=>s+(+p.amount||0),0),jobs=(l.shifts||[]).reduce((s,j)=>s+(shiftN(l.id,j.id)),0),spots=(l.shifts||[]).reduce((s,j)=>s+(+j.spots||0),0);
     return `<div class="drow"><div class="dtop"><div><h3>${esc(l.title)}</h3><div class="dmeta">${esc(KIND[l.kind]||'')}${l.eventDate?' · '+esc(fmtDate(l.eventDate)):''} · ${esc(l.town)}${l.status==='done'?' · finished':''}</div></div>
-      <div class="dstats">${todo?`<span class="dstat" style="background:#fff1d6;color:#8a4b00">${todo} to review</span>`:''}<span class="dstat">${ps.length} pledge${ps.length===1?'':'s'}${total?' · '+money(total):''}</span><span class="dstat">${l.confirmed.length} received</span>${spots?`<span class="dstat">${jobs} of ${spots} volunteer spots</span>`:''}<span class="dstat">${inv.length} invited</span></div></div>
+      <div class="dstats">${todo?`<span class="dstat" style="background:#fff1d6;color:#8a4b00">${todo} to review</span>`:''}<span class="dstat">${ps.length} pledge${ps.length===1?'':'s'}${total?' · '+money(total):''}</span><span class="dstat">${l.confirmed.length} received</span>${spots?`<span class="dstat">${jobs} of ${spots} volunteer spots</span>`:''}<span class="dstat">${inv.length+EI.filter(e=>e.listing_id===l.id&&!e.claimed_by).length} invited</span></div></div>
       <div class="dacts"><button type="button" class="btn primary" data-invite="${esc(l.id)}">${openInvite===l.id?'Close':'Invite businesses'}</button><a class="btn outline" href="#l-${esc(l.id)}">View and manage</a></div>
       ${openInvite===l.id?invitePanel(l,inv):''}</div>`}).join('')+famHtml;
 }
 function invitePanel(l,inv){
+  const eis=EI.filter(e=>e.listing_id===l.id);
+  const emailForm=`<div class="invmail"><b>Not on Hometown Match yet? Invite by email</b>
+    ${eis.length?`<div class="note2">${eis.map(e=>`${esc(e.business_name)} (${esc(e.email)}) · ${e.claimed_by?'joined ✓':'invited, not joined yet'}`).join('<br>')}</div>`:''}
+    <div class="grid2"><label>Business name<input data-einame maxlength="80" placeholder="e.g. Main Street Bakery"></label><label>Their email<input data-eiemail type="email" maxlength="120" placeholder="owner@business.com"></label>
+    <label class="full">Personal note (optional)<input data-einote maxlength="300" placeholder="e.g. We would love to have you as a sponsor this year!"></label></div>
+    <div class="row" style="margin:0"><button type="button" class="btn outline" data-sendemail="${esc(l.id)}">Email invitation</button><span class="err" data-eierr></span></div></div>`;
   if(DIR===null)return '<div class="invpanel"><span class="note2">Loading local businesses…</span></div>';
-  if(!DIR.length)return '<div class="invpanel"><span class="note2">No businesses have joined yet. Share the site with local businesses and ask them to tap “Get alerts”. Then you can invite them here.</span></div>';
+  if(!DIR.length)return '<div class="invpanel"><span class="note2">No businesses have joined yet. Invite one by email below.</span>'+emailForm+'</div>';
   const invited=new Set(inv.map(i=>i.business)),pledged=new Set(PL.filter(p=>p.listingId===l.id).map(p=>p.uid));
   const norm=x=>String(x||'').trim().toLowerCase(),cats=l.cats||[];
   const score=b=>(norm(b.town)===norm(l.town)||!b.town?2:0)+((b.cats||[]).some(c=>cats.includes(c))?1:0);
   const list=[...DIR].sort((a,b)=>score(b)-score(a)||a.org.localeCompare(b.org));
   return `<div class="invpanel" data-invpanel="${esc(l.id)}"><b>Choose businesses that would be a good fit</b><div class="bizlist">${list.map(b=>{const done=invited.has(b.id);
-    return `<label class="biz"><input type="checkbox" value="${esc(b.id)}"${done?' checked disabled':''}><span><b>${esc(b.org)}</b><a class="note2" href="#biz-${esc(b.id)}" style="color:#0a5cff">View profile</a><small>${esc(b.town||'Any town')}${(b.cats||[]).length?' · gives '+esc(b.cats.map(c=>CN[c]||c).join(', ')):''}</small>${done?`<small>${pledged.has(b.id)?' ✓ Pledged':' Invited'}</small>`:score(b)>=3?'<small> ⭐ Good fit</small>':''}</span></label>`}).join('')}</div>
+    return `<label class="biz"><input type="checkbox" value="${esc(b.id)}"${done?' checked disabled':''}><span><b>${esc(b.org)}</b><a class="note2" href="#biz-${esc(b.id)}" style="color:#0a5cff;display:block">View profile</a><small>${esc(b.town||'Any town')}${(b.cats||[]).length?' · gives '+esc(b.cats.map(c=>CN[c]||c).join(', ')):''}</small>${done?`<small>${pledged.has(b.id)?' ✓ Pledged':' Invited'}</small>`:score(b)>=3?'<small> ⭐ Good fit</small>':''}</span></label>`}).join('')}</div>
     <label>Personal note (optional)<input maxlength="300" data-invnote placeholder="e.g. Your baskets were a hit last year!"></label>
-    <div class="row" style="margin:0"><button type="button" class="btn primary" data-sendinv="${esc(l.id)}">Send invites</button><span class="err" data-inverr></span></div></div>`;
+    <div class="row" style="margin:0"><button type="button" class="btn primary" data-sendinv="${esc(l.id)}">Send invites</button><span class="err" data-inverr></span></div>${emailForm}</div>`;
 }
 function renderInvites(){
   if(viewRole()!=='business'){$('inviteList').innerHTML='';return}
@@ -435,6 +443,13 @@ function renderRole(){applyRole();renderDash();renderInvites();renderVol()}
 document.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;
   if(t.dataset.invite){openInvite=openInvite===t.dataset.invite?null:t.dataset.invite;renderDash();
     if(openInvite){DIR=null;renderDash();try{DIR=await q(sb.rpc('business_directory'))}catch{DIR=[]}renderDash()}return}
+  if(t.dataset.sendemail){const p=t.closest('.invpanel'),er=p.querySelector('[data-eierr]');
+    const name=p.querySelector('[data-einame]').value.trim(),email=p.querySelector('[data-eiemail]').value.trim(),note=p.querySelector('[data-einote]').value.trim()||null;
+    if(!name||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){er.textContent='Add the business name and a valid email.';return}
+    t.disabled=true;er.textContent='Sending\u2026';
+    try{await q(sb.from('email_invites').insert({listing_id:t.dataset.sendemail,business_name:name,email,note}));await loadAll();status('Invitation emailed to '+name+'.')}
+    catch(err){er.textContent=/duplicate|unique/i.test(err.message||'')?'You already invited that email to this fundraiser.':/row-level/i.test(err.message||'')?'You can send up to 20 email invitations a day.':'Could not send: '+(err.message||'');t.disabled=false}
+    return}
   if(t.dataset.sendinv){const p=t.closest('[data-invpanel]'),ids=[...p.querySelectorAll('input[type=checkbox]:checked:not(:disabled)')].map(i=>i.value);
     if(!ids.length){p.querySelector('[data-inverr]').textContent='Tick at least one business.';return}
     const note=p.querySelector('[data-invnote]').value.trim()||null;t.disabled=true;
@@ -533,7 +548,7 @@ function showBiz(uid){
   $('bizView').hidden=false;document.body.style.overflow='hidden';setTimeout(()=>$('bizSheet').querySelector('.bclose')?.focus(),30);
 }
 function closeBiz(){$('bizView').hidden=true;document.body.style.overflow='';if(/^#biz-/.test(location.hash))history.replaceState(null,'',location.pathname+location.search)}
-function routeBiz(){const m=location.hash.match(/^#biz-([\w-]{1,64})$/);if(m)showBiz(m[1])}
+function routeBiz(){if(location.hash==='#signup-business'){history.replaceState(null,'',location.pathname+location.search);if(!me){openAuth('up');const r=document.querySelector('input[name=aRole][value=business]');if(r)r.checked=true}return}const m=location.hash.match(/^#biz-([\w-]{1,64})$/);if(m)showBiz(m[1])}
 window.addEventListener('hashchange',routeBiz);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('bizView').hidden)closeBiz()});
 $('bizView').addEventListener('click',e=>{if(e.target===$('bizView'))closeBiz()});
