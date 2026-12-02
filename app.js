@@ -269,6 +269,7 @@ document.addEventListener('click',async e=>{
   if(t.dataset.del){if(t.dataset.sure!=='1'){t.dataset.sure='1';t.textContent='Tap again to remove';return}act(()=>q(sb.from('listings').delete().eq('id',t.dataset.del)));return}
   if(t.dataset.report){if(t.dataset.sure!=='1'){t.dataset.sure='1';t.textContent='Tap again to report this post';return}
     act(async()=>{await q(sb.from('reports').insert({listing_id:t.dataset.report,reason:'Reported from the board'}));status('Thanks. The board owner will review this post.')});return}
+  if(t.dataset.decline&&t.dataset.sure!=='1'){t.dataset.sure='1';t.textContent=t.textContent==='Remove'?'Tap again to remove':'Tap again to decline';return}
   if(t.dataset.approve||t.dataset.decline){const u=t.dataset.approve||t.dataset.decline;
     act(()=>q(sb.from('memberships').update({status:t.dataset.approve?'approved':'declined'}).eq('org_owner',me).eq('member',u)));return}
   if(t.dataset.sign){const l=LIST.find(x=>x.id===t.dataset.eid);if(!l)return;
@@ -379,15 +380,21 @@ const fmtDate=d=>d?new Date(d+'T12:00').toLocaleDateString(undefined,{weekday:'s
 const KIND={event:'Fundraiser',season:'Season sponsorship',need:'Need',offer:'Offer'};
 function renderDash(){
   if(viewRole()!=='organizer'){$('dashList').innerHTML='';return}
+  const fm=rows.memberships.filter(m=>m.org_owner===me),fp=fm.filter(m=>m.status==='pending'),fa=fm.filter(m=>m.status==='approved'),fd=fm.filter(m=>m.status==='declined');
+  const famHtml=`<div class="drow" id="families"><div class="dtop"><div><h3>Families</h3><div class="dmeta">Approve the families who belong to your organization so they can sign up for volunteer jobs.</div></div>${fp.length?`<span class="dstat" style="background:#fff1d6;color:#8a4b00">${fp.length} waiting</span>`:''}</div>
+    ${fp.map(m=>`<div class="req"><b>${esc(m.family)}</b>${m.phone?`<span class="note">${esc(m.phone)}</span>`:''}<span class="tag amb">Asking to join</span><button type="button" class="bn small" data-approve="${esc(m.member)}">Approve</button><button type="button" class="ghost small" data-decline="${esc(m.member)}">Decline</button></div>`).join('')}
+    ${fa.length?`<div class="note2"><b>Approved (${fa.length}):</b></div>${fa.map(m=>`<div class="req"><b>${esc(m.family)}</b>${m.phone?`<span class="note">${esc(m.phone)}</span>`:''}<button type="button" class="ghost small" data-decline="${esc(m.member)}">Remove</button></div>`).join('')}`:''}
+    ${fd.length?`<details><summary class="note2">Declined (${fd.length})</summary>${fd.map(m=>`<div class="req"><b>${esc(m.family)}</b><button type="button" class="ghost small" data-approve="${esc(m.member)}">Approve instead</button></div>`).join('')}</details>`:''}
+    ${!fm.length?'<div class="note2">No families yet. Share your fundraiser link with your families and ask them to tap “I’m a family member: ask to join”.</div>':''}</div>`;
   const mine=LIST.filter(l=>l.uid===me&&l.kind!=='offer').sort((a,b)=>(a.status==='done')-(b.status==='done')||String(a.eventDate||a.date||'9').localeCompare(String(b.eventDate||b.date||'9')));
-  if(!mine.length){$('dashList').innerHTML='<div class="dempty"><b>You haven’t posted anything yet.</b><span>Post your first fundraiser with a wish list and volunteer jobs.</span><button class="btn primary" data-open="event">Post a fundraiser</button></div>';return}
+  if(!mine.length){$('dashList').innerHTML='<div class="dempty"><b>You haven’t posted anything yet.</b><span>Post your first fundraiser with a wish list and volunteer jobs.</span><button class="btn primary" data-open="event">Post a fundraiser</button></div>'+famHtml;return}
   const fams=(orgs[me]?.members||[]).length;
   $('dashList').innerHTML=mine.map(l=>{const all=PL.filter(p=>p.listingId===l.id),ps=all.filter(p=>p.state!=='declined'),todo=all.filter(p=>p.state==='pending').length,inv=INV.filter(i=>i.listing_id===l.id);
     const total=ps.reduce((s,p)=>s+(+p.amount||0),0),jobs=(l.shifts||[]).reduce((s,j)=>s+(shiftN(l.id,j.id)),0),spots=(l.shifts||[]).reduce((s,j)=>s+(+j.spots||0),0);
     return `<div class="drow"><div class="dtop"><div><h3>${esc(l.title)}</h3><div class="dmeta">${esc(KIND[l.kind]||'')}${l.eventDate?' · '+esc(fmtDate(l.eventDate)):''} · ${esc(l.town)}${l.status==='done'?' · finished':''}</div></div>
       <div class="dstats">${todo?`<span class="dstat" style="background:#fff1d6;color:#8a4b00">${todo} to review</span>`:''}<span class="dstat">${ps.length} pledge${ps.length===1?'':'s'}${total?' · '+money(total):''}</span><span class="dstat">${l.confirmed.length} received</span>${spots?`<span class="dstat">${jobs} of ${spots} volunteer spots</span>`:''}<span class="dstat">${inv.length} invited</span></div></div>
       <div class="dacts"><button type="button" class="btn primary" data-invite="${esc(l.id)}">${openInvite===l.id?'Close':'Invite businesses'}</button><a class="btn outline" href="#l-${esc(l.id)}">View and manage</a></div>
-      ${openInvite===l.id?invitePanel(l,inv):''}</div>`}).join('')+`<p class="note2">${fams} approved ${fams===1?'family':'families'} can sign up for your volunteer jobs.</p>`;
+      ${openInvite===l.id?invitePanel(l,inv):''}</div>`}).join('')+famHtml;
 }
 function invitePanel(l,inv){
   if(DIR===null)return '<div class="invpanel"><span class="note2">Loading local businesses…</span></div>';

@@ -121,3 +121,9 @@ Setup: run `supabase/decisions.sql` after `business_profile.sql`.
 4. Remove the old sender in Brevo.
 
 Account logins (Brevo, Supabase, GitHub) are changed in each service's own account settings.
+
+## Family requests
+
+Organizers approve or decline families in the **Families** card on their dashboard (and can remove an approved family later). The organizer is emailed when a family asks to join, and the family is emailed when approved or declined.
+
+Setup: run `supabase/families.sql` after `decisions.sql`.
