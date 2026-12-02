@@ -557,7 +557,7 @@ function renderProfileCard(){
     :`<div class="dempty"><b>Create your company profile</b><span>Add your logo, story, hours and links. It’s free advertising that organizers and the whole town can see.</span><button class="btn primary" data-editbp="1">Create profile</button></div>`;
 }
 function openBpForm(){const bp=BPF[me]||{};
-  $('bpName').value=bp.name||myPrefs?.org||'';$('bpTown').value=bp.town||myPrefs?.town||'';$('bpAbout').value=bp.about||'';$('bpAddress').value=bp.address||'';$('bpPhone').value=bp.phone||'';
+  $('bpName').value=bp.name||myPrefs?.org||'';$('bpTown').value=bp.town||myPrefs?.town||'';$('bpZip').value=bp.zip||'';$('bpAbout').value=bp.about||'';$('bpAddress').value=bp.address||'';$('bpPhone').value=bp.phone||'';
   $('bpWebsite').value=(bp.website||myPrefs?.website||'').replace(/^https:\/\//,'');$('bpHours').value=bp.hours||'';$('bpFacebook').value=(bp.facebook||'').replace(/^https:\/\//,'');$('bpInstagram').value=(bp.instagram||'').replace(/^https:\/\//,'');
   bpLogo=undefined;$('bpLogoPrev').innerHTML=logoBox(bp,bp.name||$('bpName').value);$('bpMsg').textContent='';$('bpForm').hidden=false;$('bpName').focus()}
 $('bpCancel').onclick=()=>{$('bpForm').hidden=true};
@@ -572,15 +572,16 @@ $('bpForm').addEventListener('submit',async e=>{e.preventDefault();const v=id=>$
   if(!v('bpName')){$('bpMsg').textContent='Add your business name.';return}
   const web=v('bpWebsite')?safeUrl(v('bpWebsite')):'',fb=social(v('bpFacebook'),'facebook.com'),ig=social(v('bpInstagram'),'instagram.com');
   if(v('bpWebsite')&&!web||v('bpFacebook')&&!fb||v('bpInstagram')&&!ig){$('bpMsg').textContent='Check the website and social links.';return}
+  if(v('bpZip')&&!/^\d{5}$/.test(v('bpZip'))){$('bpMsg').textContent='Enter a 5-digit ZIP code.';return}
   $('bpMsg').textContent='Saving…';
   try{let logo=BPF[me]?.logo_url||null;
     if(bpLogo===null)logo=null;
     else if(bpLogo){const ext=bpLogo.type==='image/png'?'png':'webp',path=`${me}/logo-${Date.now()}.${ext}`;
       const up=await sb.storage.from('logos').upload(path,bpLogo,{contentType:bpLogo.type,upsert:true});if(up.error)throw up.error;
       logo=sb.storage.from('logos').getPublicUrl(path).data.publicUrl}
-    await q(sb.from('business_profiles').upsert({owner:me,name:v('bpName'),town:v('bpTown')||null,about:v('bpAbout')||null,address:v('bpAddress')||null,phone:v('bpPhone')||null,website:web||null,facebook:fb||null,instagram:ig||null,hours:v('bpHours')||null,logo_url:logo,updated_at:new Date().toISOString()},{onConflict:'owner'}));
+    await q(sb.from('business_profiles').upsert({owner:me,...(v('bpZip')||BPF[me]?.zip?{zip:v('bpZip')||null}:{}),name:v('bpName'),town:v('bpTown')||null,about:v('bpAbout')||null,address:v('bpAddress')||null,phone:v('bpPhone')||null,website:web||null,facebook:fb||null,instagram:ig||null,hours:v('bpHours')||null,logo_url:logo,updated_at:new Date().toISOString()},{onConflict:'owner'}));
     $('bpForm').hidden=true;await loadAll();status('Your company profile is saved.')}
-  catch(err){$('bpMsg').textContent=/business_profiles|logos|bucket/i.test(err.message||'')?'Company profiles are not switched on for this site yet.':'Could not save: '+(err.message||'')}
+  catch(err){$('bpMsg').textContent=/'zip' column/.test(err.message||'')?'ZIP codes aren’t switched on yet (run zip_codes.sql). Clear the ZIP and save again.':/business_profiles|logos|bucket/i.test(err.message||'')?'Company profiles are not switched on for this site yet.':'Could not save: '+(err.message||'')}
 });
 function showBiz(uid){
   const bp=BPF[uid],g=givers().find(x=>x.uid===uid),name=bp?.name||g?.org||PL.find(p=>p.uid===uid)?.org||'Local business';
@@ -750,7 +751,7 @@ function addLevelRow(name='',price='',spots=0,benefits=''){const d=document.crea
 $('opAddLevel').onclick=()=>addLevelRow();
 const prevImg=(id,u)=>{$(id).innerHTML=u?`<img src="${esc(u)}" alt="">`:''};
 function openOrgForm(){const owner=ACT||me,p=ORGP[owner]||{},last=LIST.filter(l=>l.uid===owner).sort((a,b)=>b.createdAt-a.createdAt)[0];
-  $('opName').value=p.name||last?.org||'';$('opSlug').value=p.slug||slugify(p.name||last?.org||'');$('opTown').value=p.town||last?.town||'';$('opEmail').value=p.contact_email||myEmail||'';
+  $('opName').value=p.name||last?.org||'';$('opSlug').value=p.slug||slugify(p.name||last?.org||'');$('opTown').value=p.town||last?.town||'';$('opZip').value=p.zip||'';$('opEmail').value=p.contact_email||myEmail||'';
   $('opAbout').value=p.about||'';$('opPhone').value=p.phone||'';$('opWebsite').value=(p.website||'').replace(/^https:\/\//,'');$('opFacebook').value=(p.facebook||'').replace(/^https:\/\//,'');$('opInstagram').value=(p.instagram||'').replace(/^https:\/\//,'');
   opLogo=undefined;opCover=undefined;prevImg('opLogoPrev',p.logo_url||orgLogo(orgKey({org:$('opName').value})));prevImg('opCoverPrev',p.cover_url);
   $('opLevels').innerHTML='';const lv=p.levels?.length?p.levels:DEF_TIERS.map(([name,price,spots,benefits])=>({name,price,spots,benefits}));lv.forEach(t=>addLevelRow(t.name,t.price,t.spots,t.benefits));
@@ -769,13 +770,14 @@ $('opForm').addEventListener('submit',async e=>{e.preventDefault();const v=id=>$
   if(v('opWebsite')&&!web||v('opFacebook')&&!fb||v('opInstagram')&&!ig){$('opMsg').textContent='Check the website and social links.';return}
   if(v('opEmail')&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v('opEmail'))){$('opMsg').textContent='Check the contact email.';return}
   const levels=[...$('opLevels').querySelectorAll('.tirow')].map(r=>{const i=r.querySelectorAll('input');return {id:uid4(),name:i[0].value.trim(),price:Math.max(0,+i[1].value||0),spots:Math.max(0,+i[2].value||0),benefits:r.querySelector('textarea').value.trim()}}).filter(t=>t.name).slice(0,12);
+  if(v('opZip')&&!/^\d{5}$/.test(v('opZip'))){$('opMsg').textContent='Enter a 5-digit ZIP code.';return}
   $('opMsg').textContent='Saving…';
   try{let logo=p.logo_url||(opLogo===undefined?orgLogo(orgKey({org:v('opName')})):null),cover=p.cover_url||null;
     if(opLogo===null)logo=null;else if(opLogo)logo=await upImg(opLogo);
     if(opCover===null)cover=null;else if(opCover)cover=await upImg(opCover);
-    await q(sb.from('org_profiles').upsert({owner,slug,name:v('opName'),town:v('opTown')||null,about:v('opAbout')||null,logo_url:logo,cover_url:cover,contact_email:v('opEmail')||null,phone:v('opPhone')||null,website:web||null,facebook:fb||null,instagram:ig||null,levels,updated_at:new Date().toISOString()},{onConflict:'owner'}));
+    await q(sb.from('org_profiles').upsert({owner,slug,...(v('opZip')||p.zip?{zip:v('opZip')||null}:{}),name:v('opName'),town:v('opTown')||null,about:v('opAbout')||null,logo_url:logo,cover_url:cover,contact_email:v('opEmail')||null,phone:v('opPhone')||null,website:web||null,facebook:fb||null,instagram:ig||null,levels,updated_at:new Date().toISOString()},{onConflict:'owner'}));
     $('opForm').hidden=true;await loadAll();status('Your organization page is saved. Share the link: hometownmatch.org/#org-'+slug)}
-  catch(err){const m=err.message||'';$('opMsg').textContent=/org_profiles_slug_key|duplicate/i.test(m)?'That page link is taken. Try another.':/org_profiles|relation/i.test(m)?'Organization pages aren’t switched on yet.':'Could not save: '+m}
+  catch(err){const m=err.message||'';$('opMsg').textContent=/'zip' column/.test(m)?'ZIP codes aren’t switched on yet (run zip_codes.sql). Clear the ZIP and save again.':/org_profiles_slug_key|duplicate/i.test(m)?'That page link is taken. Try another.':/org_profiles|relation/i.test(m)?'Organization pages aren’t switched on yet.':'Could not save: '+m}
 });
 function showOrg(owner){const p=ORGP[owner];if(!p)return;
   const ls=LIST.filter(l=>l.uid===owner),up=ls.filter(l=>l.status!=='done'&&l.kind!=='event'||(l.kind==='event'&&l.status!=='done'&&(l.eventDate||'')>=today)),past=ls.filter(l=>l.kind==='event'&&(l.status==='done'||(l.eventDate||'')<today));
@@ -949,30 +951,46 @@ let dirType='all',dirShow=60,dirLoading=false;
 function dirEntries(){const out=[],today=new Date().toISOString().slice(0,10),seen=new Set();
   for(const p of Object.values(ORGP)){const ls=LIST.filter(l=>l.uid===p.owner),up=ls.filter(l=>l.status!=='done'&&(!l.eventDate||l.eventDate>=today)).length;
     seen.add(p.owner+'|'+String(p.name).trim().toLowerCase());
-    out.push({type:'org',name:p.name,town:p.town||ls[0]?.town||'',logo:p.logo_url,href:'#org-'+p.slug,meta:up?`${up} open fundraiser${up===1?'':'s'}`:'Organization page',about:p.about||''})}
+    out.push({type:'org',zip:p.zip||'',name:p.name,town:p.town||ls[0]?.town||'',logo:p.logo_url,href:'#org-'+p.slug,meta:up?`${up} open fundraiser${up===1?'':'s'}`:'Organization page',about:p.about||''})}
   const byOrg={};for(const l of LIST){const k=l.uid+'|'+String(l.org).trim().toLowerCase();if(seen.has(k)||ORGP[l.uid]&&orgKey(l)===String(ORGP[l.uid].name).trim().toLowerCase())continue;(byOrg[k]??=[]).push(l)}
   for(const ls of Object.values(byOrg)){ls.sort((a,b)=>b.createdAt-a.createdAt);const l=ls[0],up=ls.filter(x=>x.status!=='done'&&(!x.eventDate||x.eventDate>=today)).length;
     out.push({type:'org',name:l.org,town:l.town,logo:ls.find(x=>x.image_url)?.image_url,href:'#l-'+l.id,meta:up?`${up} open fundraiser${up===1?'':'s'}`:`${ls.length} past fundraiser${ls.length===1?'':'s'}`,about:''})}
   const G=Object.fromEntries(givers().map(g=>[g.uid,g])),D=Object.fromEntries((DIR||[]).map(d=>[d.id,d]));
   for(const uid of new Set([...Object.keys(BPF),...Object.keys(G),...(myRole==='organizer'?Object.keys(D):[])])){const bp=BPF[uid]||{},g=G[uid],d=D[uid]||{};
-    out.push({type:'biz',name:bp.name||d.org||g?.org||'Local business',town:bp.town||d.town||'',logo:bp.logo_url||d.logo_url,href:'#biz-'+uid,cats:d.cats||[],
+    out.push({type:'biz',zip:bp.zip||'',name:bp.name||d.org||g?.org||'Local business',town:bp.town||d.town||'',logo:bp.logo_url||d.logo_url,href:'#biz-'+uid,cats:d.cats||[],
       trophy:g?.trophy,meta:g?`${g.trophy.name} · ${money(g.total)} given to ${g.n} cause${g.n===1?'':'s'}`:(d.usual_gift?'Usually gives: '+d.usual_gift:'Local business'),about:bp.about||d.tagline||''})}
   return out}
 function renderDir(){const box=$('dirList');if(!box)return;const E=dirEntries();
   const towns=[...new Set(E.map(e=>e.town.trim()).filter(Boolean).map(t=>t.replace(/\b\w/g,c=>c.toUpperCase())))].sort();
   const cur=$('dirTown').value;$('dirTown').innerHTML='<option value="">All towns</option>'+towns.map(t=>`<option${t===cur?' selected':''}>${esc(t)}</option>`).join('');
   $('dirCat').hidden=myRole!=='organizer'||dirType==='org';
-  const words=$('dirQ').value.trim().toLowerCase().split(/\s+/).filter(Boolean),town=$('dirTown').value.toLowerCase(),cat=$('dirCat').hidden?'':$('dirCat').value;
+  const raw=$('dirQ').value.trim(),zipQ=/^\d{5}$/.test(raw)?raw:'',cat=$('dirCat').hidden?'':$('dirCat').value;
+  $('dirMiles').hidden=!zipQ;$('dirTown').hidden=!!zipQ;
+  const words=zipQ?[]:raw.toLowerCase().split(/\s+/).filter(Boolean),town=zipQ?'':$('dirTown').value.toLowerCase();
+  let center=null,miles=+$('dirMiles').value||10;
+  if(zipQ){if(!ZIPS){loadZips();$('dirCount').textContent='Looking up ZIP '+zipQ+'…';box.innerHTML='';$('dirMore').hidden=true;return}
+    center=ZIPS.get(zipQ);if(!center){$('dirCount').textContent='';box.innerHTML=`<div class="dempty"><b>We don’t know ZIP ${esc(zipQ)}</b><span>Check the number, or search by town name instead.</span></div>`;$('dirMore').hidden=true;return}
+    for(const e of E)e.mi=entryMiles(e,center)}
   const hits=E.filter(e=>(dirType==='all'||e.type===dirType)&&(!town||e.town.trim().toLowerCase()===town)&&(!cat||e.type==='biz'&&e.cats.includes(cat))
-      &&words.every(w=>(e.name+' '+e.town+' '+e.about).toLowerCase().includes(w)))
-    .sort((a,b)=>(b.type==='org')-(a.type==='org')||a.name.localeCompare(b.name));
-  $('dirCount').textContent=`${hits.length} result${hits.length===1?'':'s'}`;
-  box.innerHTML=hits.slice(0,dirShow).map(e=>`<a class="dircard" href="${esc(e.href)}"><span class="dlogo">${e.logo?`<img src="${esc(e.logo)}" alt="" loading="lazy">`:esc(initials(e.name))}</span><span class="dbody"><span class="dkind k-${e.type}">${e.type==='org'?'Organization':'Business'}</span><b>${esc(e.name)}</b><span class="note">${e.town?esc(e.town)+' · ':''}${e.trophy?cup(e.trophy.color,14)+' ':''}${esc(e.meta)}</span></span></a>`).join('')
-    ||`<div class="dempty"><b>Nothing found${town?' in '+esc($('dirTown').value):''}</b><span>Try another town or name, or choose All.</span></div>`;
+      &&(!center||e.mi!=null&&e.mi<=miles)&&words.every(w=>(e.name+' '+e.town+' '+e.zip+' '+e.about).toLowerCase().includes(w)))
+    .sort((a,b)=>center?a.mi-b.mi||a.name.localeCompare(b.name):(b.type==='org')-(a.type==='org')||a.name.localeCompare(b.name));
+  $('dirCount').textContent=`${hits.length} result${hits.length===1?'':'s'}${center?` within ${miles} miles of ${center.city}, ${center.st} ${zipQ}`:''}`;
+  box.innerHTML=hits.slice(0,dirShow).map(e=>`<a class="dircard" href="${esc(e.href)}"><span class="dlogo">${e.logo?`<img src="${esc(e.logo)}" alt="" loading="lazy">`:esc(initials(e.name))}</span><span class="dbody"><span class="dkind k-${e.type}">${e.type==='org'?'Organization':'Business'}</span><b>${esc(e.name)}</b><span class="note">${center&&e.mi!=null?`<b class="mi">${e.mi<1?'<1':Math.round(e.mi)} mi</b> · `:''}${e.town?esc(e.town)+' · ':''}${e.trophy?cup(e.trophy.color,14)+' ':''}${esc(e.meta)}</span></span></a>`).join('')
+    ||`<div class="dempty"><b>Nothing found${center?` within ${miles} miles`:town?' in '+esc($('dirTown').value):''}</b><span>${center?'Try a bigger distance.':'Try another town or name, or choose All.'}</span></div>`;
   $('dirMore').hidden=hits.length<=dirShow}
+// ZIP codes: zips.txt holds zip|lat*100|lng*100|city|state for every US ZIP (loaded only when someone searches by ZIP).
+let ZIPS=null,ZCITY=null,zipLoading=null;
+function loadZips(){return zipLoading||(zipLoading=fetch('zips.txt?v=1').then(r=>{if(!r.ok)throw 0;return r.text()}).then(t=>{const m=new Map(),c=new Map();
+  for(const line of t.split('\n')){if(!line||line[0]==='#')continue;const [z,la,lo,city,st]=line.split('|'),o={lat:+la/100,lng:+lo/100,city,st};m.set(z,o);const k=city.toLowerCase();(c.get(k)||c.set(k,[]).get(k)).push(o)}
+  ZIPS=m;ZCITY=c;renderDir()}).catch(()=>{zipLoading=null;$('dirCount').textContent='Couldn’t load ZIP codes. Check your connection and try again.'}))}
+function milesBetween(a,b){const r=Math.PI/180,dl=(b.lat-a.lat)*r,dg=(b.lng-a.lng)*r,h=Math.sin(dl/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dg/2)**2;return 7917.5*Math.asin(Math.min(1,Math.sqrt(h)))}
+// Where an entry is: its own ZIP, else its town name (closest place with that name to the search, e.g. Warrington, PA).
+function entryMiles(e,center){const z=e.zip&&ZIPS.get(e.zip);if(z)return milesBetween(center,z);
+  const t=String(e.town||'').trim().toLowerCase().replace(/\s+(township|twp\.?|borough|boro)$/,'');if(!t)return null;
+  const ps=ZCITY.get(t);if(!ps)return null;let best=null;for(const p of ps){const d=milesBetween(center,p);if(best===null||d<best)best=d}return best}
 async function dirLoadBiz(){if(myRole!=='organizer'||DIR||dirLoading)return;dirLoading=true;try{DIR=await q(sb.rpc('business_directory'))}catch{DIR=[]}dirLoading=false;renderDir()}
 $('dirQ').addEventListener('input',()=>{dirShow=60;renderDir()});$('dirQ').addEventListener('focus',dirLoadBiz);
-$('dirTown').onchange=()=>{dirShow=60;dirLoadBiz();renderDir()};$('dirCat').onchange=()=>{dirLoadBiz();renderDir()};
+$('dirTown').onchange=()=>{dirShow=60;dirLoadBiz();renderDir()};$('dirMiles').onchange=()=>{dirShow=60;renderDir()};$('dirCat').onchange=()=>{dirLoadBiz();renderDir()};
 $('dirMore').onclick=()=>{dirShow+=60;renderDir()};
 document.addEventListener('click',e=>{const t=e.target.closest('[data-dirtype]');if(!t)return;dirType=t.dataset.dirtype;dirShow=60;
   document.querySelectorAll('[data-dirtype]').forEach(b=>b.setAttribute('aria-pressed',String(b===t)));if(dirType!=='org')dirLoadBiz();renderDir()});

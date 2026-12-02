@@ -354,7 +354,7 @@ button.bn,button.bo,button.bs,button.be,button.ghost{border-radius:10px}
 .dircard{display:flex;gap:12px;align-items:center;padding:12px;border:1px solid var(--rule,#e3e8f2);border-radius:14px;background:var(--bg,#fff);color:inherit;text-decoration:none;transition:box-shadow .15s,transform .15s}.dircard:hover{box-shadow:0 8px 24px rgba(11,30,74,.1);transform:translateY(-1px)}
 .dlogo{width:52px;height:52px;flex:none;border-radius:12px;background:#eef2f8;display:grid;place-items:center;font-weight:800;color:#0b1e4a;overflow:hidden}.dlogo img{width:100%;height:100%;object-fit:contain;background:#fff}
 .dbody{display:grid;gap:2px;min-width:0}.dbody b{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dbody .note{font-size:13px}.dbody .trophy{vertical-align:-2px}
-.dkind{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:#0a5cff}.dkind.k-biz{color:#0a7a3d}
+.dkind{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:#0a5cff}.dkind.k-biz{color:#0a7a3d}.dbody .mi{color:var(--ink,#0b1e4a)}.findbar select[hidden]{display:none}
 .sheet.narrow{max-width:440px}.qrbox{position:relative;padding:28px 24px 24px;text-align:center}.qrbox h2{margin:0 30px 4px;font-size:1.3rem}.qrbox .bclose{top:10px;right:10px;background:var(--soft,#eef2f8);color:var(--ink,#0b1e4a)}
 .qrimg{display:inline-block;margin:14px 0 6px;padding:8px;background:#fff;border-radius:14px;border:1px solid var(--line,#e3e8f2)}.qrimg svg{display:block;width:min(260px,70vw);height:auto}
 .qrurl{font-size:.85rem;color:var(--muted,#5d6b82);word-break:break-all;margin:4px 0 16px}.qracts{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
@@ -481,6 +481,7 @@ button.bn,button.bo,button.bs,button.be,button.ghost{border-radius:10px}
       <label>Organization name *<input id="opName" maxlength="80"></label>
       <label>Page link *<span class="slugrow"><span class="note">hometownmatch.org/#org-</span><input id="opSlug" maxlength="50" placeholder="warriors-boosters"></span></label>
       <label>Town<input id="opTown" maxlength="60"></label>
+      <label>ZIP code<input id="opZip" maxlength="5" inputmode="numeric" autocomplete="postal-code" placeholder="e.g. 18976"></label>
       <label>Contact email<input id="opEmail" type="email" maxlength="120"></label>
       <label class="full">About us<textarea id="opAbout" rows="4" maxlength="1500" placeholder="Who you are, who you support, and what the money goes toward"></textarea></label>
       <div><b style="font-size:14px">Logo</b><div class="logoedit" style="margin:6px 0 0"><div class="logoprev" id="opLogoPrev"></div><div><label class="btn outline" style="display:inline-flex">Upload<input id="opLogo" type="file" accept="image/png,image/jpeg,image/webp" hidden></label><button type="button" class="linkbtn" id="opLogoRm" style="margin-left:10px">Remove</button></div></div></div>
@@ -507,6 +508,7 @@ button.bn,button.bo,button.bs,button.be,button.ghost{border-radius:10px}
       <div class="grid2">
         <label>Business name *<input id="bpName" maxlength="80" autocomplete="organization"></label>
         <label>Town<input id="bpTown" maxlength="60" placeholder="e.g. Warrington"></label>
+        <label>ZIP code<input id="bpZip" maxlength="5" inputmode="numeric" autocomplete="postal-code" placeholder="e.g. 18976"></label>
         <label class="full">About us<textarea id="bpAbout" rows="3" maxlength="600" placeholder="What you do, how long you have been in town, what you love about the community"></textarea></label>
         <label>Street address<input id="bpAddress" maxlength="160" autocomplete="street-address"></label>
         <label>Public phone<input id="bpPhone" type="tel" maxlength="40"></label>
@@ -593,10 +595,11 @@ button.bn,button.bo,button.bs,button.be,button.ghost{border-radius:10px}
 </div></section>
 
 <section class="band alt" id="find"><div class="wrap">
-  <div class="sechead"><div><h2>Find local causes and businesses</h2><p class="sub">Search by town or name for schools, teams, fire companies and charities, and the local businesses that support them.</p></div></div>
+  <div class="sechead"><div><h2>Find local causes and businesses</h2><p class="sub">Search by ZIP code (with nearby towns), town or name for schools, teams, fire companies and charities, and the local businesses that support them.</p></div></div>
   <div class="findbar">
-    <input id="dirQ" type="search" placeholder="Search a town or name" aria-label="Search a town or name" autocomplete="off">
+    <input id="dirQ" type="search" placeholder="Search a ZIP code, town or name" aria-label="Search a ZIP code, town or name" autocomplete="off">
     <select id="dirTown" aria-label="Town"><option value="">All towns</option></select>
+    <select id="dirMiles" aria-label="Distance" hidden><option value="5">Within 5 miles</option><option value="10" selected>Within 10 miles</option><option value="25">Within 25 miles</option><option value="50">Within 50 miles</option></select>
     <select id="dirCat" aria-label="What businesses give" hidden><option value="">Any kind of help</option><option value="goods">Goods &amp; prizes</option><option value="food">Food &amp; drink</option><option value="sponsor">Sponsorship</option><option value="venue">Venue or space</option><option value="services">Services &amp; skills</option><option value="cash">Cash donation</option></select>
     <div class="seg" role="group" aria-label="Show"><button type="button" data-dirtype="all" aria-pressed="true">All</button><button type="button" data-dirtype="org" aria-pressed="false">Organizations</button><button type="button" data-dirtype="biz" aria-pressed="false">Businesses</button></div>
   </div>
@@ -667,7 +670,7 @@ button.bn,button.bo,button.bs,button.be,button.ghost{border-radius:10px}
   <p class="small"><a href="/privacy/" style="color:#c9d4ec">Privacy Policy</a> · <a href="/terms/" style="color:#c9d4ec">Terms of Use</a> · <a href="mailto:hello@hometownmatch.org" style="color:#c9d4ec">hello@hometownmatch.org</a></p>
 </div></footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="config.js?v=202612022324"></script>
-<script src="app.js?v=202612022324"></script>
+<script src="config.js?v=202612022327"></script>
+<script src="app.js?v=202612022327"></script>
 </body>
 </html>

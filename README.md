@@ -183,3 +183,9 @@ On the dashboard, **Day-of sheet** opens a one-page printout for the event: deta
 ## Find
 
 The **Find** section lets anyone search organizations and businesses by town or name. Organizations come from organization pages and posted fundraisers; businesses from company profiles and the supporters wall. Organizers also see businesses that allow organizers to find them, and can filter by what they like to give.
+
+### Search by ZIP code
+
+Typing a 5-digit ZIP in **Find** shows organizations and businesses within 5, 10, 25 or 50 miles, nearest first. Each one is placed by the ZIP on its organization page or company profile, or else by its town name. ZIP locations come from `zips.txt` (built from the `zipcodes` npm package, BSD license; data from federalgovernmentzipcodes.us), loaded only when someone searches by ZIP.
+
+Setup: run `supabase/zip_codes.sql` (any time after `org_pages.sql`) to add the ZIP field.

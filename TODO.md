@@ -1,7 +1,7 @@
 # Hometown Match to-do list
 
 ## Next up
-- [ ] Search by ZIP code and nearby towns (needs a ZIP on organization pages and company profiles).
+- [ ] (Open: pick the next item from Ideas.)
 
 ## Ideas and later
 - [ ] True multi-organization accounts (one login chairing several organizations, each with its own families and co-organizers).
@@ -11,6 +11,7 @@
 - [ ] Have a lawyer review the Privacy Policy and Terms of Use; add the legal operator name and governing state.
 
 ## Done
+- [x] Search by ZIP code with distance (5, 10, 25 or 50 miles): uses the ZIP on organization pages and company profiles, or the town name.
 - [x] Find section: search organizations and businesses by town or name, filter by type (and, for organizers, by what businesses give).
 - [x] One-page day-of-event sheet: details, QR code, gifts and sponsors with status and contacts, volunteer jobs with families and phones, thank-you list, checklist and notes.
 - [x] Admins add organizers by email (approved automatically when they join), an Admin badge, and collapsible dashboard sections, organizations and page card.
