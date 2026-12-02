@@ -155,3 +155,9 @@ Setup: run `supabase/organizer_approval.sql` LAST (after `co_organizers.sql`), t
 ```sql
 insert into site_admins (user_id) select id from auth.users where email = 'you@example.com';
 ```
+
+## Event and organization logos
+
+Organizers can add a logo or photo when posting or editing. New fundraisers for the same organization reuse its latest logo. The dashboard groups fundraisers by organization.
+
+Setup: run `supabase/event_images.sql` (any time after `schema.sql`).

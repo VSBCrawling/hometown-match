@@ -322,6 +322,15 @@ button.bn,button.bo,button.bs,button.be,button.ghost{border-radius:10px}
 .tab{background:transparent;border:0;border-radius:9px;padding:9px 16px;min-height:40px;font-weight:700;color:var(--mute)}
 .tab[aria-selected=true]{background:var(--bg);color:var(--ink);box-shadow:var(--shadow)}
 .invmail{border-top:1px dashed var(--rule);padding-top:12px;display:grid;gap:10px}
+.evside{display:grid;gap:10px;align-content:start}
+.evimg{width:96px;height:96px;object-fit:cover;border-radius:12px;border:1px solid var(--rule);background:#fff}
+.cimg{float:right;width:72px;height:72px;object-fit:cover;border-radius:12px;border:1px solid var(--rule);margin:0 0 8px 12px;background:#fff}
+.dthumb{width:44px;height:44px;object-fit:cover;border-radius:10px;border:1px solid var(--rule);flex:none;background:#fff}
+.dtitle{display:flex;gap:12px;align-items:center}
+@media(max-width:480px){.evside{display:flex;gap:10px}.evside .date{flex:1}.evimg{width:64px;height:64px}}
+.orghead{display:flex;gap:12px;align-items:center;margin:14px 0 2px}
+.orghead b{display:block;font:800 18px Figtree,Inter,sans-serif}
+.orginit{width:44px;height:44px;border-radius:10px;background:var(--alt);display:grid;place-items:center;font:800 16px Figtree,sans-serif;color:var(--mute);flex:none}
 .prefs{margin-top:16px;border-top:1px solid var(--rule);padding-top:16px}
 .prefs .asks{margin-top:6px}
 .filled{background:#e8efff;color:#0a5cff;border-radius:8px;padding:8px 12px;font-size:14px;margin-bottom:12px}
@@ -480,6 +489,7 @@ button.bn,button.bo,button.bs,button.be,button.ghost{border-radius:10px}
       <label>Town or area *<input id="fTown" maxlength="60" placeholder="e.g. Warrington"></label>
       <label class="full" data-only="event">Start from<select id="fTpl"><option value="bingo">Basket bingo</option><option value="gameday">Game day (like Warriors Day)</option><option value="blank">Blank event</option></select></label>
       <label class="full"><span id="fTitleLabel">Headline *</span><input id="fTitle" maxlength="100"></label>
+      <div class="full"><b style="font-size:14px">Logo or photo (optional)</b><div class="logoedit" style="margin:6px 0 0"><div class="logoprev" id="fImgPrev"></div><div><label class="btn outline" style="display:inline-flex">Upload image<input id="fImg" type="file" accept="image/png,image/jpeg,image/webp" hidden></label><button type="button" class="linkbtn" id="fImgRemove" style="margin-left:12px">Remove</button><p class="note" style="margin:6px 0 0">Your team, school or fire company logo, or an event photo.</p></div></div></div>
       <label data-only="need offer">Kind of help *<select id="fCat"></select></label>
       <div class="full" data-only="event"><b style="font-size:14px">Wish list: what you need from businesses *</b><p class="note" style="margin:2px 0 8px">One line per item, with how many you need. Businesses pledge against each line.</p><div id="fItems" class="shifts"></div><button type="button" class="ghost small" id="addItem" style="margin-top:8px">Add an item</button></div>
       <label data-only="event">Event date *<input id="fEDate" type="date"></label>
@@ -579,7 +589,7 @@ button.bn,button.bo,button.bs,button.be,button.ghost{border-radius:10px}
   <p class="small"><a href="/privacy/" style="color:#c9d4ec">Privacy Policy</a> · <a href="/terms/" style="color:#c9d4ec">Terms of Use</a> · <a href="mailto:hello@hometownmatch.org" style="color:#c9d4ec">hello@hometownmatch.org</a></p>
 </div></footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="config.js?v=202612021944"></script>
-<script src="app.js?v=202612021944"></script>
+<script src="config.js?v=202612021951"></script>
+<script src="app.js?v=202612021951"></script>
 </body>
 </html>

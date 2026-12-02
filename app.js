@@ -98,7 +98,7 @@ function progress(l,ps){const total=ps.reduce((s,p)=>s+(+p.amount||0),0);
 
 function eventCard(l){
   const ps=pledgesFor(l.id),d=new Date((l.eventDate||today)+'T12:00'),past=(l.eventDate||'')<today,done=l.status==='done'||past;
-  const time=l.time?new Date('2000-01-01T'+l.time).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'}):'';
+  const time=l.time?(/^\d{1,2}:\d{2}$/.test(l.time)?new Date('2000-01-01T'+l.time.padStart(5,'0')).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'}):l.time):'';
   const covered=k=>ps.some(p=>p.cat===k);
   const wl=Array.isArray(l.items)&&l.items.length?l.items:null;
   const got=it=>ps.filter(p=>p.itemId===it.id).reduce((s,p)=>s+(Math.max(1,+p.qty||1)),0);
@@ -106,7 +106,7 @@ function eventCard(l){
   const conf=l.confirmed||[];
   const thanks=ps.filter(p=>conf.includes(p.id)).map(p=>esc(p.org)).join(', ');
   const act=done?'':(canPledge()&&!isMine(l)?`<button type="button" class="bn small" data-pledge="${esc(l.id)}">Support this event</button>`:'');
-  return `<article id="l-${esc(l.id)}" class="card ev${done?' done':''}"><div class="date"><span>${d.toLocaleDateString(undefined,{month:'short'})}</span><b>${d.getDate()}</b><span>${d.toLocaleDateString(undefined,{weekday:'short'})}</span></div>
+  return `<article id="l-${esc(l.id)}" class="card ev${done?' done':''}"><div class="evside"><div class="date"><span>${d.toLocaleDateString(undefined,{month:'short'})}</span><b>${d.getDate()}</b><span>${d.toLocaleDateString(undefined,{weekday:'short'})}</span></div>${l.image_url?`<img class="evimg" src="${esc(l.image_url)}" alt="" loading="lazy">`:''}</div>
   <div><div class="meta"><span class="tag x">Event</span>${l.example?'<span class="tag">Example</span>':''}${past?'<span class="tag g">Finished</span>':''}<span>${esc(l.town)}</span>${time?`<span>${esc(time)}</span>`:''}<span>${l.venue?esc(l.venue):'Venue needed'}</span></div>
   <h3>${esc(l.title)}</h3><div class="org">${esc(l.org)}${isMine(l)?' <span class="note">(you)</span>':''}</div>
   <div class="evgrid"><div>${l.details?`<p>${esc(l.details)}</p>`:''}${progress(l,ps)}<div class="contact"><span class="note">Contact:</span> ${esc(l.contact)}</div>${thanks?`<div class="thanks"><b>Thank you:</b> ${thanks}</div>`:''}</div>
@@ -122,7 +122,7 @@ function seasonCard(l){
     const names=tp.map(p=>esc(p.org)+(conf.includes(p.id)?' ✓':'')).join(', ');
     return `<div class="tc ${lv}"><h4>${esc(t.name)}</h4><div class="price">${money(+t.price||0)}</div>${t.benefits?`<p>${esc(t.benefits)}</p>`:''}<span class="slots${full?' full':''}">${cap?`${n} of ${cap} taken`:`${n} sponsor${n===1?'':'s'}`}</span>${names?`<div class="who">${names}</div>`:''}${!closed&&canPledge()&&!isMine(l)&&!full?`<button type="button" class="bs small" data-pledge="${esc(l.id)}" data-tier="${esc(t.id)}">Choose ${esc(t.name)}</button>`:''}</div>`}).join('');
   return `<article id="l-${esc(l.id)}" class="card ss${done?' done':''}"><div class="meta"><span class="tag x">Season sponsorship</span>${l.example?'<span class="tag">Example</span>':''}${done?'<span class="tag g">Finished</span>':''}<span>${esc(l.town)}</span>${l.season?`<span>${esc(l.season)}</span>`:''}${by?`<span>Sign up by ${esc(by)}</span>`:''}</div>
-  <h3>${esc(l.title)}</h3><div class="org">${esc(l.org)}${isMine(l)?' <span class="note">(you)</span>':''}</div>${l.details?`<p>${esc(l.details)}</p>`:''}${progress(l,ps)}<div class="contact"><span class="note">Contact:</span> ${esc(l.contact)}</div>
+  ${l.image_url?`<img class="cimg" src="${esc(l.image_url)}" alt="" loading="lazy">`:''}<h3>${esc(l.title)}</h3><div class="org">${esc(l.org)}${isMine(l)?' <span class="note">(you)</span>':''}</div>${l.details?`<p>${esc(l.details)}</p>`:''}${progress(l,ps)}<div class="contact"><span class="note">Contact:</span> ${esc(l.contact)}</div>
   <div class="tiers">${tiers}</div>${pledgeList(l,ps)}${openPledge===l.id?pledgeForm(l):''}${ownerBtns(l)}</article>`}
 
 const isMember=o=>!!me&&(orgs[o]?.members||[]).includes(me);
@@ -154,7 +154,7 @@ function card(l){
   const ps=pledgesFor(l.id),done=l.status==='done',need=l.kind==='need';
   const date=l.date?`<span>by ${esc(new Date(l.date+'T12:00').toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}))}</span>`:'';
   const act=done?'':(canPledge()&&!isMine(l)&&need?`<button type="button" class="${need?'bn':'bo'} small" data-pledge="${esc(l.id)}">${need?'Pledge help':'Request this'}</button>`:'');
-  return `<article id="l-${esc(l.id)}" class="card${done?' done':''}"><div class="meta"><span class="tag">${esc(CN[l.cat]||l.cat)}</span>${done?'<span class="tag g">Fulfilled</span>':''}<span>${esc(l.town)}</span>${date}</div><h3>${esc(l.title)}</h3><div class="org">${esc(l.org)}${isMine(l)?' <span class="note">(you)</span>':''}</div>${l.details?`<p>${esc(l.details)}</p>`:''}${need?progress(l,ps):(+l.amount>0?`<div class="note">Worth up to ${money(l.amount)}</div>`:'')}${need&&l.perks?`<div class="perks"><b>What supporters get</b>${esc(l.perks)}</div>`:''}<div class="contact"><span class="note">Contact:</span> ${esc(l.contact)}</div>${pledgeList(l,ps)}<div class="row">${act}</div>${openPledge===l.id?pledgeForm(l):''}${ownerBtns(l)}</article>`}
+  return `<article id="l-${esc(l.id)}" class="card${done?' done':''}"><div class="meta"><span class="tag">${esc(CN[l.cat]||l.cat)}</span>${done?'<span class="tag g">Fulfilled</span>':''}<span>${esc(l.town)}</span>${date}</div>${l.image_url?`<img class="cimg" src="${esc(l.image_url)}" alt="" loading="lazy">`:''}<h3>${esc(l.title)}</h3><div class="org">${esc(l.org)}${isMine(l)?' <span class="note">(you)</span>':''}</div>${l.details?`<p>${esc(l.details)}</p>`:''}${need?progress(l,ps):(+l.amount>0?`<div class="note">Worth up to ${money(l.amount)}</div>`:'')}${need&&l.perks?`<div class="perks"><b>What supporters get</b>${esc(l.perks)}</div>`:''}<div class="contact"><span class="note">Contact:</span> ${esc(l.contact)}</div>${pledgeList(l,ps)}<div class="row">${act}</div>${openPledge===l.id?pledgeForm(l):''}${ownerBtns(l)}</article>`}
 
 function pledgeForm(l){const need=l.kind!=='offer',cs=catsOf(l),season=l.kind==='season';
   const wl=Array.isArray(l.items)&&l.items.length?l.items:null;
@@ -163,8 +163,9 @@ function pledgeForm(l){const need=l.kind!=='offer',cs=catsOf(l),season=l.kind===
   return `<form class="panel ${l.kind}" data-pform="${esc(l.id)}" novalidate><div class="grid2"><label>Your ${need?'business':'organization'} *<input name="org" maxlength="80"></label><label>Contact (email or phone) *<input name="contact" maxlength="120"></label>${season?`<label class="full">Sponsor level *<select name="tier">${(l.tiers||[]).map(t=>`<option value="${esc(t.id)}"${t.id===openTier?' selected':''}>${esc(t.name)} (${money(+t.price||0)})</option>`).join('')}</select></label>`:`${pick}<label>${need?'Cash amount or value of what you give ($)':'Amount requested ($, optional)'}<input name="amount" type="number" min="0" step="1" inputmode="numeric"></label>`}<label class="full">Message<textarea name="message" rows="2" maxlength="600" placeholder="${need?'What you are giving. For a basket: what is in it and its value':'What you would use it for'}"></textarea></label>${ad}</div><div class="row"><button type="submit" class="${need?'bn':'bo'} small">${need?'Send pledge':'Send request'}</button><button type="button" class="ghost small" data-cancelp>Cancel</button><span class="err"></span></div></form>`}
 
 const HINTS={event:['Post an event','For a basket bingo, game day, raffle or dinner: list what you need from businesses, add volunteer jobs for your families, and say what supporters get in return.'],need:['Post a need','For charities, schools, clubs and fundraising teams: say what you are raising for.'],offer:['Post an offer','For local businesses: say what you can give.'],season:['Post sponsor levels','For a season or a whole year: set Gold, Silver and Bronze packages, what each one gets, and a sign-up deadline.']};
-let editingId=null;
-function openForm(kind){editingId=null;$('fSubmit').textContent='Post';formKind=kind;const f=$('form');f.hidden=false;f.className='panel '+kind;
+let editingId=null,fImgBlob,fImgCurrent=null;
+function showFImg(u){$('fImgPrev').innerHTML=u?`<img src="${esc(u)}" alt="">`:'';}
+function openForm(kind){editingId=null;fImgBlob=undefined;fImgCurrent=null;showFImg(null);setTimeout(()=>{if(editingId)return;const last=LIST.filter(isMine).sort((a,b)=>b.createdAt-a.createdAt)[0];if(last&&!$('fOrg').value){$('fOrg').value=last.org;$('fTown').value=$('fTown').value||last.town;$('fContact').value=$('fContact').value||last.contact}$('fOrg').dispatchEvent(new Event('change'))},0);$('fSubmit').textContent='Post';formKind=kind;const f=$('form');f.hidden=false;f.className='panel '+kind;
   [$('formTitle').textContent,$('formHint').textContent]=HINTS[kind];
   f.querySelectorAll('[data-only]').forEach(el=>el.hidden=!el.dataset.only.split(' ').includes(kind));
   $('fTitleLabel').textContent=kind==='event'?'Event name *':kind==='season'?'Program name *':'Headline *';
@@ -182,6 +183,11 @@ function addTierRow(name='',price='',spots=0,benefits=''){const d=document.creat
 $('addTier').onclick=()=>addTierRow();
 $('fTpl').onchange=e=>applyTpl(e.target.value);
 $('fCancel').onclick=()=>{$('form').hidden=true;editingId=null};
+$('fImgRemove').onclick=()=>{fImgBlob=null;showFImg(null)};
+$('fImg').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{const img=await createImageBitmap(f),s=Math.min(1,800/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);
+    c.getContext('2d').drawImage(img,0,0,c.width,c.height);fImgBlob=await new Promise(r=>c.toBlob(r,'image/webp',.85))||await new Promise(r=>c.toBlob(r,'image/png'));showFImg(URL.createObjectURL(fImgBlob))}
+  catch{$('fErr').textContent='That image could not be read. Try a PNG or JPG.'}};
 $('q').oninput=render;
 $('cat').onchange=e=>{filterCat=e.target.value;render()};
 
@@ -257,6 +263,10 @@ $('form').addEventListener('submit',async e=>{e.preventDefault();
   else if(formKind==='season')Object.assign(row,{tiers,season:v('fSeason')||null,date:v('fDate')||null,cats:['sponsor'],cat:'sponsor'});
   else Object.assign(row,{cat:$('fCat').value,cats:[$('fCat').value],date:v('fDate')||null,perks:formKind==='need'?(v('fPerks')||null):null});
   $('fSubmit').disabled=true;
+  try{if(fImgBlob){const path=`${me}/${uid4()}.${fImgBlob.type==='image/png'?'png':'webp'}`;const up=await sb.storage.from('event-images').upload(path,fImgBlob,{contentType:fImgBlob.type});if(up.error)throw up.error;row.image_url=sb.storage.from('event-images').getPublicUrl(path).data.publicUrl}
+    else if(fImgBlob===null&&editingId)row.image_url=null;
+    else if(!editingId&&fImgBlob===undefined&&fImgCurrent)row.image_url=fImgCurrent;}
+  catch(err){$('fErr').textContent=/bucket|not found|row-level/i.test(err.message||'')?'Image uploads aren\u2019t switched on yet. Post without an image, or try again later.':'Could not upload the image: '+(err.message||'');$('fSubmit').disabled=false;return}
   try{if(editingId){delete row.kind;delete row.owner;await q(sb.from('listings').update(row).eq('id',editingId))}else await q(sb.from('listings').insert(row));$('form').reset();$('form').hidden=true;const was=editingId;editingId=null;await loadAll();if(was){status('Your changes are saved.');document.getElementById('l-'+was)?.scrollIntoView({block:'start'})}}catch(err){fail(err,$('fErr'))}
   $('fSubmit').disabled=false;
 });
@@ -405,12 +415,12 @@ function renderDash(){
   const mine=LIST.filter(l=>isMine(l)&&l.kind!=='offer').sort((a,b)=>(a.status==='done')-(b.status==='done')||String(a.eventDate||a.date||'9').localeCompare(String(b.eventDate||b.date||'9')));
   if(!mine.length){$('dashList').innerHTML='<div class="dempty"><b>You haven’t posted anything yet.</b><span>Post your first fundraiser with a wish list and volunteer jobs.</span><button class="btn primary" data-open="event">Post a fundraiser</button></div>'.replace('<div class="dempty">',approvalNote()+'<div class="dempty">')+famHtml+teamHtml();return}
   const fams=(orgs[me]?.members||[]).length;
-  $('dashList').innerHTML=approvalNote()+mine.map(l=>{const all=PL.filter(p=>p.listingId===l.id),ps=all.filter(p=>p.state!=='declined'),todo=all.filter(p=>p.state==='pending').length,inv=INV.filter(i=>i.listing_id===l.id);
+  $('dashList').innerHTML=approvalNote()+groupByOrg(mine,l=>{const all=PL.filter(p=>p.listingId===l.id),ps=all.filter(p=>p.state!=='declined'),todo=all.filter(p=>p.state==='pending').length,inv=INV.filter(i=>i.listing_id===l.id);
     const total=ps.reduce((s,p)=>s+(+p.amount||0),0),jobs=(l.shifts||[]).reduce((s,j)=>s+(shiftN(l.id,j.id)),0),spots=(l.shifts||[]).reduce((s,j)=>s+(+j.spots||0),0);
-    return `<div class="drow"><div class="dtop"><div><h3>${esc(l.title)}</h3><div class="dmeta">${esc(KIND[l.kind]||'')}${l.eventDate?' · '+esc(fmtDate(l.eventDate)):''} · ${esc(l.town)}${l.status==='done'?' · finished':''}</div></div>
+    return `<div class="drow"><div class="dtop"><div><h3 class="dtitle">${l.image_url?`<img class="dthumb" src="${esc(l.image_url)}" alt="" loading="lazy">`:''}${esc(l.title)}</h3><div class="dmeta">${esc(KIND[l.kind]||'')}${l.eventDate?' · '+esc(fmtDate(l.eventDate)):''} · ${esc(l.town)}${l.status==='done'?' · finished':''}</div></div>
       <div class="dstats">${todo?`<span class="dstat" style="background:#fff1d6;color:#8a4b00">${todo} to review</span>`:''}<span class="dstat">${ps.length} pledge${ps.length===1?'':'s'}${total?' · '+money(total):''}</span><span class="dstat">${l.confirmed.length} received</span>${spots?`<span class="dstat">${jobs} of ${spots} volunteer spots</span>`:''}<span class="dstat">${inv.length+EI.filter(e=>e.listing_id===l.id&&!e.claimed_by).length} invited</span></div></div>
       <div class="dacts"><button type="button" class="btn primary" data-invite="${esc(l.id)}">${openInvite===l.id?'Close':'Invite businesses'}</button><button type="button" class="btn outline" data-edit="${esc(l.id)}">Edit</button><a class="btn outline" href="#l-${esc(l.id)}">View and manage</a></div>
-      ${openInvite===l.id?invitePanel(l,inv):''}</div>`}).join('')+famHtml+teamHtml();
+      ${openInvite===l.id?invitePanel(l,inv):''}</div>`})+famHtml+teamHtml();
 }
 function invitePanel(l,inv){
   const eis=EI.filter(e=>e.listing_id===l.id);
@@ -435,7 +445,7 @@ function renderInvites(){
   const mine=INV.filter(i=>i.business===me).map(i=>({i,l:LIST.find(x=>x.id===i.listing_id)})).filter(x=>x.l);
   if(!mine.length){$('inviteList').innerHTML=`<div class="dempty"><b>No invitations yet.</b><span>${myPrefs?'Organizers can find you because you set up alerts. Invitations will appear here.':'Set up alerts so organizers can find your business and invite you.'}</span>${myPrefs?'':'<button class="btn primary" data-prefs="1">Get alerts</button>'}</div>`;return}
   $('inviteList').innerHTML=mine.map(({i,l})=>{const mp=PL.find(p=>p.listingId===l.id&&p.uid===me),done=!!mp;
-    return `<div class="drow"><div class="dtop"><div><h3>${esc(l.title)}</h3><div class="dmeta">${esc(l.org)} invited you${l.eventDate?' · '+esc(fmtDate(l.eventDate)):''} · ${esc(l.town)}</div></div>${mp?`<span class="tag ${mp.state==='declined'?'x':'g'}">${{pending:'Pledged, waiting for answer',accepted:'Pledge accepted',received:'Gift received \u2713',declined:'Pledge declined'}[mp.state]}</span>`:''}</div>
+    return `<div class="drow"><div class="dtop"><div><h3 class="dtitle">${l.image_url?`<img class="dthumb" src="${esc(l.image_url)}" alt="" loading="lazy">`:''}${esc(l.title)}</h3><div class="dmeta">${esc(l.org)} invited you${l.eventDate?' · '+esc(fmtDate(l.eventDate)):''} · ${esc(l.town)}</div></div>${mp?`<span class="tag ${mp.state==='declined'?'x':'g'}">${{pending:'Pledged, waiting for answer',accepted:'Pledge accepted',received:'Gift received \u2713',declined:'Pledge declined'}[mp.state]}</span>`:''}</div>
       ${i.note?`<div class="note2">“${esc(i.note)}”</div>`:''}
       <div class="dacts">${done?'':`<button type="button" class="btn primary" data-pledge="${esc(l.id)}">Help with one tap</button>`}<a class="btn outline" href="#l-${esc(l.id)}">See details</a></div></div>`}).join('');
 }
@@ -445,7 +455,7 @@ function renderVol(){
   const evs=LIST.filter(l=>appr.includes(l.uid)&&l.kind==='event'&&l.status!=='done'&&(l.eventDate||'')>=today).sort((a,b)=>a.eventDate.localeCompare(b.eventDate));
   const mySign=signups[me]||[];
   let h=evs.map(l=>{const jobs=(l.shifts||[]),mine=mySign.filter(s=>s.eventId===l.id).map(s=>jobs.find(j=>j.id===s.shiftId)).filter(Boolean);
-    return `<div class="drow"><div class="dtop"><div><h3>${esc(l.title)}</h3><div class="dmeta">${esc(l.org)} · ${esc(fmtDate(l.eventDate))}${l.time?' · '+esc(l.time):''}</div></div>${mine.length?'<span class="tag g">Signed up ✓</span>':''}</div>
+    return `<div class="drow"><div class="dtop"><div><h3 class="dtitle">${l.image_url?`<img class="dthumb" src="${esc(l.image_url)}" alt="" loading="lazy">`:''}${esc(l.title)}</h3><div class="dmeta">${esc(l.org)} · ${esc(fmtDate(l.eventDate))}${l.time?' · '+esc(l.time):''}</div></div>${mine.length?'<span class="tag g">Signed up ✓</span>':''}</div>
       <div class="note2">${mine.length?'Your job'+(mine.length>1?'s':'')+': '+mine.map(j=>esc(j.job)+(j.time?' ('+esc(j.time)+')':'')).join(', '):jobs.length?'You haven’t picked a job yet.':'No volunteer jobs posted yet.'}</div>
       <div class="dacts"><a class="btn ${mine.length?'outline':'primary'}" href="#l-${esc(l.id)}">${mine.length?'See event':'Choose a job'}</a></div></div>`}).join('');
   h+=pend.map(m=>{const l=LIST.find(x=>x.uid===m.org_owner);return `<div class="drow"><div class="dmeta">Waiting for ${esc(l?l.org:'the organizer')} to approve ${esc(m.family)}.</div></div>`}).join('');
@@ -592,6 +602,7 @@ function editListing(l){
   else if(l.kind==='season'){set('fSeason',l.season);set('fDate',l.date);
     $('fTiers').innerHTML='';(l.tiers||[]).forEach(t=>{addTierRow(t.name,t.price,t.spots,t.benefits);$('fTiers').lastElementChild.dataset.id=t.id})}
   else{set('fCat',l.cat);set('fDate',l.date);set('fPerks',l.perks)}
+  fImgCurrent=l.image_url||null;showFImg(fImgCurrent);
   $('fSubmit').textContent='Save changes';
   setTimeout(()=>{$('form').scrollIntoView({block:'start'});$('fTitle').focus()},50);
 }
@@ -648,6 +659,18 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
   if(t.dataset.admdel){if(t.dataset.sure!=='1'){t.dataset.sure='1';t.textContent='Tap again to remove the post';return}act(()=>q(sb.from('listings').delete().eq('id',t.dataset.admdel)));return}
   if(t.dataset.repok){act(()=>q(sb.from('reports').delete().eq('id',t.dataset.repok)))}
 });
+
+// ── Dashboard grouped by organization, and organization logos ──────────────
+const orgKey=l=>String(l.org||'').trim().toLowerCase();
+function orgLogo(key){const l=LIST.filter(x=>isMine(x)&&orgKey(x)===key&&x.image_url).sort((a,b)=>b.createdAt-a.createdAt)[0];return l?l.image_url:null}
+function groupByOrg(list,rowFn){
+  const groups=new Map();for(const l of list){const k=orgKey(l);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(l)}
+  if(groups.size<2)return list.map(rowFn).join('');
+  return [...groups.entries()].map(([k,ls])=>{const logo=orgLogo(k);
+    return `<div class="orghead">${logo?`<img class="dthumb" src="${esc(logo)}" alt="">`:`<span class="orginit">${esc(initials(ls[0].org))}</span>`}<div><b>${esc(ls[0].org)}</b><span class="note">${ls.length} fundraiser${ls.length===1?'':'s'}</span></div></div>`+ls.map(rowFn).join('')}).join('');
+}
+// Reuse the organization's logo when posting a new fundraiser for it.
+$('fOrg').addEventListener('change',()=>{if(editingId||fImgBlob!==undefined)return;const u=orgLogo(orgKey({org:$('fOrg').value}));fImgCurrent=u;showFImg(u)});
 // ── Sign in ─────────────────────────────────────────────────────────────────
 let myRole=null,myEmail='',tipShown=false;
 const ROLE_NAMES={organizer:'Organizer',business:'Business',family:'Family / volunteer'};
