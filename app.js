@@ -208,6 +208,7 @@ async function loadAll(){
     shiftN_=Object.fromEntries(N.map(r=>[r.listing_id+'|'+r.shift_id,+r.n]));
     rebuild();status(signed?'':'Browsing as a guest. Sign in to post, pledge or volunteer.');
     if(!document.activeElement?.closest?.('[data-pform],[data-jform]'))render();
+    await loadPrefs();tryDeep();
   }catch(err){status('The board could not be loaded: '+(err.message||'unknown error'))}
   finally{loading=null;if(again){again=false;loadAll()}}})();
   return loading;
@@ -281,6 +282,47 @@ document.addEventListener('submit',async e=>{const f=e.target.closest('[data-pfo
   catch(err){fail(err,er);btn.disabled=false}
 });
 
+
+// ── Business alerts and one-tap pledges ─────────────────────────────────────
+let myPrefs=null,deep=null;
+$('pCats').innerHTML=CATS.map(([k,v])=>`<label class="chk"><input type="checkbox" value="${k}">${v}</label>`).join('');
+async function loadPrefs(){myPrefs=null;if(!me)return;try{myPrefs=(await q(sb.from('business_prefs').select('*').eq('owner',me)))[0]||null}catch{myPrefs=null}
+  $('prefsState').textContent=myPrefs?(myPrefs.alerts?'Alerts are on for '+myPrefs.email:'Alerts are paused'):''}
+async function openPrefs(){if(!me){openAuth();return}
+  const p=myPrefs||{},{data}=await sb.auth.getUser();
+  $('pOrg').value=p.org||'';$('pEmail').value=p.email||data?.user?.email||'';$('pTown').value=p.town||'';$('pContact').value=p.contact||'';
+  $('pGift').value=p.usual_gift||'';$('pValue').value=p.usual_value??'';$('pWebsite').value=(p.website||'').replace(/^https:\/\//,'');$('pTagline').value=p.tagline||'';
+  $('pOn').checked=p.alerts!==false;[...$('pCats').querySelectorAll('input')].forEach(i=>i.checked=(p.cats||['goods','food','sponsor']).includes(i.value));
+  $('pMsg').textContent='';$('prefsForm').hidden=false;$('pOrg').focus()}
+$('pCancel').onclick=()=>{$('prefsForm').hidden=true};
+$('prefsForm').addEventListener('submit',async e=>{e.preventDefault();
+  const v=id=>$(id).value.trim();
+  if(!v('pOrg')||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v('pEmail'))){$('pMsg').textContent='Add your business name and a valid email.';return}
+  if(v('pWebsite')&&!safeUrl(v('pWebsite'))){$('pMsg').textContent='Check the website address.';return}
+  const row={owner:me,org:v('pOrg'),email:v('pEmail'),town:v('pTown'),contact:v('pContact')||null,usual_gift:v('pGift')||null,usual_value:v('pValue')===''?null:Math.max(0,+v('pValue')),
+    website:safeUrl(v('pWebsite'))||null,tagline:v('pTagline')||null,alerts:$('pOn').checked,cats:[...$('pCats').querySelectorAll('input:checked')].map(i=>i.value),updated_at:new Date().toISOString()};
+  try{await q(sb.from('business_prefs').upsert(row,{onConflict:'owner'}));await loadPrefs();$('prefsForm').hidden=true}
+  catch(err){$('pMsg').textContent=/business_prefs/.test(err.message||'')?'Alerts are not switched on for this site yet.':'Could not save: '+(err.message||'')}
+});
+function prefill(){
+  if(!openPledge||!myPrefs)return;const f=document.querySelector(`[data-pform="${openPledge}"]`);if(!f||f.dataset.filled)return;
+  const l=LIST.find(x=>x.id===openPledge);if(!l||l.kind==='offer')return;
+  const set=(n,val)=>{if(f.elements[n]&&val!=null&&val!=='')f.elements[n].value=val};
+  set('org',myPrefs.org);set('contact',myPrefs.contact||myPrefs.email);set('tagline',myPrefs.tagline);set('website',(myPrefs.website||'').replace(/^https:\/\//,''));
+  set('amount',myPrefs.usual_value);set('message',myPrefs.usual_gift);
+  if(f.elements.wish){const it=l.items.find(i=>(myPrefs.cats||[]).includes(i.cat));if(it)f.elements.wish.value=it.id}
+  f.dataset.filled='1';f.insertAdjacentHTML('afterbegin','<div class="filled">Filled in with your usual gift. Check it, then tap Send pledge.</div>');
+}
+function tryDeep(){if(!deep)return;const l=LIST.find(x=>x.id===deep);if(!l)return;
+  if(!me){status('Sign in to pledge to '+l.title+'.');openAuth();return}
+  deep=null;history.replaceState(null,'',location.pathname+location.search);
+  if(l.uid!==me&&l.status!=='done'){openPledge=l.id;openTier=null;render();prefill()}
+  setTimeout(()=>(document.querySelector(`[data-pform="${l.id}"]`)||document.querySelector(`[data-pledge="${l.id}"]`))?.scrollIntoView({block:'center'}),60)}
+const readHash=()=>{const m=location.hash.match(/^#pledge-([0-9a-f-]{36})$/i);if(m)deep=m[1].toLowerCase()};
+readHash();window.addEventListener('hashchange',()=>{readHash();tryDeep()});
+document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.prefs){openPrefs();return}
+  if(t.dataset.pledge&&me)setTimeout(prefill,0)});
 // ── Sign in ─────────────────────────────────────────────────────────────────
 function renderAuth(email){
   $('authbar').innerHTML=me?`<span class="note" title="${esc(email||'')}">${esc(email||'')}</span><button type="button" class="btn outline" id="signOut">Sign out</button>`

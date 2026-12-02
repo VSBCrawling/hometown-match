@@ -243,6 +243,9 @@ button.bn,button.bo,button.bs,button.be,button.ghost{border-radius:10px}
 .soon .sub{margin:0 0 14px}
 .soon ol{margin:0;padding-left:20px;display:grid;gap:10px}
 .soon li{color:var(--mute)}.soon li b{color:var(--ink)}
+.prefs{margin-top:16px;border-top:1px solid var(--rule);padding-top:16px}
+.prefs .asks{margin-top:6px}
+.filled{background:#e8efff;color:#0a5cff;border-radius:8px;padding:8px 12px;font-size:14px;margin-bottom:12px}
 .soon .fine{margin:16px 0 0;font-size:14px;color:var(--mute)}
 @media(max-width:860px){.aboutgrid{grid-template-columns:1fr;gap:28px}}
 .footer{background:var(--navy);color:#c9d4ec;padding-block:40px;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));padding-bottom:calc(40px + env(safe-area-inset-bottom,0px))}
@@ -265,7 +268,7 @@ button.bn,button.bo,button.bs,button.be,button.ghost{border-radius:10px}
   <div class="herotext">
     <h1>People helping people through fundraising</h1>
     <p class="lede">Hometown Match connects local charities, schools and teams with the businesses and families who want to help. Post a fundraiser, offer a gift basket, sponsor a season, or sign up to volunteer.</p>
-    <div class="cta"><button class="btn primary" data-open="event">Post a fundraiser</button><a class="btn light" href="#fundraisers">See fundraisers</a></div>
+    <div class="cta"><button class="btn primary" data-open="event">Post a fundraiser</button><a class="btn light" href="#fundraisers">See fundraisers</a><a class="btn light" href="#alerts">Business? Get alerts</a></div>
   </div>
   <div class="statcard" aria-label="Board totals">
     <div class="stat"><b id="fEvents">0</b><span>Upcoming fundraisers</span></div>
@@ -374,16 +377,31 @@ button.bn,button.bo,button.bs,button.be,button.ghost{border-radius:10px}
     <p>Schools, teams, charities and fundraising groups post what they need, from gift baskets for a bingo night to food vendors for a game day or sponsors for a whole season. Local businesses see exactly what is needed and pledge in a few taps. Families of each organization sign up to volunteer.</p>
     <p>When a gift is confirmed, the business is thanked on the supporters wall, so the whole community can see who is giving back.</p>
   </div>
-  <div class="soon">
-    <span class="pill">Coming soon</span>
+  <div class="soon" id="alerts">
+    <span class="pill">New</span>
     <h3>Instant alerts for local businesses</h3>
-    <p class="sub">Helping out will be as easy as saying yes.</p>
+    <p class="sub">Helping out is as easy as saying yes.</p>
     <ol>
-      <li><b>Businesses set their preferences.</b> Choose your town and what you like to give, such as gift baskets, food, a venue or sponsorships.</li>
-      <li><b>Get alerted the moment a match is posted.</b> When an organizer posts a fundraiser that fits, you get an email or text right away.</li>
-      <li><b>Help with one tap.</b> Pledge straight from the alert, for example "Send our usual gift basket," and the organizer is notified automatically.</li>
+      <li><b>Set your preferences.</b> Choose your town and what you like to give, such as gift baskets, food, a venue or sponsorships, plus your usual gift.</li>
+      <li><b>Get an email the moment a match is posted.</b> When an organizer posts a fundraiser that fits, you hear about it right away.</li>
+      <li><b>Help with one tap.</b> The button in the email opens the pledge already filled in with your usual gift. Check it and tap Send.</li>
     </ol>
-    <p class="fine">We are building this now. Businesses that post an offer today will be first to get alerts.</p>
+    <div class="row"><button type="button" class="btn primary" data-prefs="1">Get alerts</button><span class="note" id="prefsState"></span></div>
+    <form id="prefsForm" class="prefs" hidden novalidate>
+      <div class="grid2">
+        <label>Business name *<input id="pOrg" maxlength="80" autocomplete="organization"></label>
+        <label>Email for alerts *<input id="pEmail" type="email" maxlength="120" autocomplete="email"></label>
+        <label>Town <input id="pTown" maxlength="60" placeholder="Leave blank for any town"></label>
+        <label>Phone or email shown to organizers<input id="pContact" maxlength="120"></label>
+        <div class="full"><b style="font-size:14px">What you like to give</b><div class="asks" id="pCats"></div></div>
+        <label class="full">Your usual gift<input id="pGift" maxlength="300" placeholder="e.g. A gift basket of baked goods and a $25 gift card"></label>
+        <label>Usual value ($)<input id="pValue" type="number" min="0" step="1" inputmode="numeric"></label>
+        <label>Website<input id="pWebsite" maxlength="120" placeholder="yourbusiness.com" inputmode="url"></label>
+        <label class="full">Tagline for the supporters wall<input id="pTagline" maxlength="90"></label>
+        <label class="chk full"><input type="checkbox" id="pOn" checked>Email me when a matching fundraiser is posted</label>
+      </div>
+      <div class="row"><button type="submit" class="btn primary">Save</button><button type="button" class="btn outline" id="pCancel">Cancel</button><span class="err" id="pMsg"></span></div>
+    </form>
   </div>
 </div></section>
 

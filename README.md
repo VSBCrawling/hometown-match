@@ -32,3 +32,21 @@ There is no server to run. `config.js` holds the Supabase Project URL and public
 - The **Report** button on any post adds a row to the `reports` table (Supabase › Table Editor › reports).
 - To remove a post, delete its row in Table Editor › listings. Pledges, confirmations and sign-ups attached to it are removed with it.
 - To remove a user, use Authentication › Users. Everything they posted is removed with them.
+
+## Email alerts for businesses
+
+Businesses tap **Get alerts** (About section) to choose their town, the kinds of help they like to give and their usual gift. When an organizer posts a fundraiser, sponsorship or need that matches, the database emails them through [Brevo](https://www.brevo.com) (free: 300 emails a day). The email's **Help with one tap** button opens the pledge already filled in.
+
+Setup:
+
+1. Create a free Brevo account. Under **Senders, Domains & Dedicated IPs › Senders**, add and verify the email address alerts come from. Under **SMTP & API › API Keys**, generate a key.
+2. In Supabase **SQL Editor**, run `supabase/alerts.sql`.
+3. In a new SQL Editor query, store the settings (type your real key; never commit it):
+   ```sql
+   select vault.create_secret('YOUR-BREVO-API-KEY', 'brevo_api_key');
+   select vault.create_secret('you@example.com', 'alert_sender_email');
+   select vault.create_secret('https://vsbcrawling.github.io/hometown-match/', 'site_url');
+   ```
+4. Check deliveries in **Table Editor › alert_log**. Brevo's reply to each one is in the `net._http_response` table.
+
+Until the Brevo key is stored, posting works normally and no emails are sent.
