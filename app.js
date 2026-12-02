@@ -440,7 +440,7 @@ function renderDash(){
     const total=ps.reduce((s,p)=>s+(+p.amount||0),0),jobs=(l.shifts||[]).reduce((s,j)=>s+(shiftN(l.id,j.id)),0),spots=(l.shifts||[]).reduce((s,j)=>s+(+j.spots||0),0);
     return `<div class="drow"><div class="dtop"><div><h3 class="dtitle">${l.image_url?`<img class="dthumb" src="${esc(l.image_url)}" alt="" loading="lazy">`:''}${esc(l.title)}</h3><div class="dmeta">${esc(KIND[l.kind]||'')}${l.eventDate?' · '+esc(fmtDate(l.eventDate)):''} · ${esc(l.town)}${l.status==='done'?' · finished':''}</div></div>
       <div class="dstats">${todo?`<span class="dstat" style="background:#fff1d6;color:#8a4b00">${todo} to review</span>`:''}<span class="dstat">${ps.length} pledge${ps.length===1?'':'s'}${total?' · '+money(total):''}</span><span class="dstat">${l.confirmed.length} received</span>${spots?`<span class="dstat">${jobs} of ${spots} volunteer spots</span>`:''}<span class="dstat">${inv.length+EI.filter(e=>e.listing_id===l.id&&!e.claimed_by).length} invited</span></div></div>
-      <div class="dacts"><button type="button" class="btn primary" data-invite="${esc(l.id)}">${openInvite===l.id?'Close':'Invite businesses'}</button><button type="button" class="btn outline" data-edit="${esc(l.id)}">Edit</button>${l.kind==='event'?`<button type="button" class="btn outline" data-copyev="${esc(l.id)}">Copy</button>`:''}<button type="button" class="btn outline" data-qr="${esc(l.id)}">QR code</button><a class="btn outline" href="#l-${esc(l.id)}">View and manage</a></div>
+      <div class="dacts"><button type="button" class="btn primary" data-invite="${esc(l.id)}">${openInvite===l.id?'Close':'Invite businesses'}</button><button type="button" class="btn outline" data-edit="${esc(l.id)}">Edit</button>${l.kind==='event'?`<button type="button" class="btn outline" data-copyev="${esc(l.id)}">Copy</button>`:''}<button type="button" class="btn outline" data-qr="${esc(l.id)}">QR code</button><button type="button" class="btn outline" data-dayof="${esc(l.id)}">Day-of sheet</button><a class="btn outline" href="#l-${esc(l.id)}">View and manage</a></div>
       ${openInvite===l.id?invitePanel(l,inv):''}</div>`})+famHtml+teamHtml();
 }
 function invitePanel(l,inv){
@@ -892,6 +892,91 @@ function applySecColl(){document.querySelectorAll('[data-collsec]').forEach(el=>
   document.querySelectorAll('[data-collbody]').forEach(el=>{if(el.dataset.collbody.startsWith('sec:'))el.hidden=isColl(el.dataset.collbody)})}
 document.addEventListener('click',e=>{const t=e.target.closest('[data-coll]');if(!t)return;e.preventDefault();setColl(t.dataset.coll,!isColl(t.dataset.coll))});
 applySecColl();
+
+// ── One-page day-of-event sheet: details, sponsors and gifts, volunteers, checklist ──
+async function daySheet(id){const l=LIST.find(x=>x.id===id);if(!l)return;
+  const w=window.open('','_blank');if(!w){status('Allow pop-ups to print the day-of sheet.');return}
+  w.document.write('<p style="font-family:system-ui;padding:20px">Preparing the day-of sheet…</p>');
+  let qr='';try{await loadQR();qr=qrSvg(qrModules(linkFor(l)),110)}catch{}
+  const ST={received:'✓ Received',accepted:'Accepted',pending:'Waiting for answer'};
+  const ps=PL.filter(p=>p.listingId===l.id&&p.state!=='declined').sort((a,b)=>a.org.localeCompare(b.org));
+  const val=p=>+p.amount>0?money(+p.amount):'';
+  const pRow=p=>`<tr><td><b>${esc(p.org)}</b>${p.tagline?`<div class="s">${esc(p.tagline)}</div>`:''}</td><td>${esc([(l.items||[]).find(i=>i.id===p.itemId)?.name||p.tierName||CN[p.cat]||'',p.qty>1?'× '+(+p.qty):''].filter(Boolean).join(' '))}${p.message?`<div class="s">${esc(p.message)}</div>`:''}</td><td class="n">${val(p)}</td><td>${esc(p.contact||'')}</td><td class="${p.state}">${ST[p.state]||''}</td><td class="box"></td></tr>`;
+  const head='<tr><th>Business</th><th>What they’re giving</th><th class="n">Value</th><th>Contact</th><th>Status</th><th class="box">Here</th></tr>';
+  let gifts='';
+  if(l.kind==='season'){
+    gifts=(l.tiers||[]).map(t=>{const s=ps.filter(p=>p.tierId===t.id);return `<h3>${esc(t.name)} · ${money(+t.price||0)} <span class="s">${s.length}${+t.spots?' of '+(+t.spots):''} sponsors${t.benefits?' · '+esc(t.benefits):''}</span></h3>${s.length?`<table>${head}${s.map(pRow).join('')}</table>`:'<p class="s">No sponsors yet.</p>'}`}).join('');
+    const other=ps.filter(p=>!(l.tiers||[]).some(t=>t.id===p.tierId));
+    if(other.length)gifts+=`<h3>Other sponsors and gifts</h3><table>${head}${other.map(pRow).join('')}</table>`;
+  }else{
+    const items=l.items||[];
+    gifts=items.map(it=>{const s=ps.filter(p=>p.itemId===it.id),got=s.reduce((n,p)=>n+(+p.qty||1),0);
+      return `<h3>${esc(it.name)} <span class="s">${got} of ${+it.qty||1} pledged${got<(+it.qty||1)?' · still need '+((+it.qty||1)-got):' · covered ✓'}</span></h3>${s.length?`<table>${head}${s.map(pRow).join('')}</table>`:''}`}).join('');
+    const other=ps.filter(p=>!items.some(i=>i.id===p.itemId));
+    if(other.length)gifts+=`<h3>Other gifts</h3><table>${head}${other.map(pRow).join('')}</table>`;
+  }
+  const phones=Object.fromEntries(rows.memberships.filter(m=>m.org_owner===l.uid).map(m=>[m.family,m.phone||'']));
+  const jobs=(l.shifts||[]).map(s=>{const su=rows.signups.filter(x=>x.listing_id===l.id&&x.shift_id===s.id),open=Math.max(0,(+s.spots||0)-su.length);
+    return `<tr><td><b>${esc(s.job)}</b></td><td>${esc(s.time||'')}</td><td>${su.map(x=>`${esc(x.family)}${phones[x.family]?' · '+esc(phones[x.family]):''}`).join('<br>')||'<span class="s">No one yet</span>'}${open?`<div class="s">${open} open spot${open===1?'':'s'}</div>`:''}</td><td class="box"></td></tr>`}).join('');
+  const total=ps.reduce((n,p)=>n+(+p.amount||0),0),rec=ps.filter(p=>p.state==='received').length,thanks=[...new Set(ps.filter(p=>p.state!=='pending').map(p=>p.org))];
+  const when=[l.eventDate?new Date(l.eventDate+'T12:00').toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric',year:'numeric'}):'',l.time,l.venue].filter(Boolean).map(esc).join(' · ');
+  const checks=['Set up tables, signs and sponsor banners','Collect any gifts not marked received yet','Label each basket or prize with the donor’s name','Cash box, change and card reader ready','Thank sponsors out loud: see the list below','Take photos for social media and the sponsors','After the event: mark gifts received in Hometown Match and send thank-yous'];
+  w.document.open();w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Day-of sheet · ${esc(l.title)}</title><style>
+  @page{margin:.45in}body{font:12px/1.35 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#0b1e4a;margin:0}
+  .top{display:flex;gap:16px;align-items:flex-start;border-bottom:2px solid #0b1e4a;padding-bottom:10px;margin-bottom:10px}.top .i{flex:1}
+  .top img{max-height:70px;max-width:110px;object-fit:contain}h1{font-size:22px;margin:0}h2{font-size:15px;margin:14px 0 6px;border-bottom:1px solid #c9d3e6;padding-bottom:3px}
+  h3{font-size:13px;margin:10px 0 4px}.s{color:#5d6b82;font-weight:400;font-size:11px}.org{font-size:13px;color:#5d6b82}
+  .sum{display:flex;gap:18px;margin:8px 0 0;font-size:12px}.sum b{font-size:15px}
+  table{width:100%;border-collapse:collapse;margin-bottom:4px;page-break-inside:auto}tr{page-break-inside:avoid}th,td{border:1px solid #d5dcea;padding:4px 6px;text-align:left;vertical-align:top}th{background:#eef2f8;font-size:11px}
+  .n{text-align:right;white-space:nowrap}.box{width:34px}.received{color:#0a7a3d;font-weight:700}.pending{color:#8a4b00}
+  ul.c{list-style:none;padding:0;margin:0;columns:2}ul.c li{margin:0 0 5px;padding-left:20px;position:relative}ul.c li:before{content:'';position:absolute;left:0;top:1px;width:11px;height:11px;border:1.5px solid #0b1e4a;border-radius:2px}
+  .thanks{font-size:13px}.notes{border:1px solid #d5dcea;height:70px;border-radius:4px}.foot{margin-top:10px;font-size:10px;color:#5d6b82;text-align:center}
+  @media screen{body{max-width:8in;margin:20px auto;padding:0 16px}.pb{position:sticky;top:0;background:#fff;padding:8px 0;text-align:right}.pb button{font:600 14px system-ui;padding:8px 16px;border-radius:8px;border:0;background:#0a5cff;color:#fff;cursor:pointer}}
+  @media print{.pb{display:none}}</style></head><body>
+  <div class="pb"><button onclick="print()">Print</button></div>
+  <div class="top">${l.image_url?`<img src="${esc(l.image_url)}" alt="">`:''}<div class="i"><div class="org">${esc(l.org)}</div><h1>${esc(l.title)}</h1><div>${when}</div>${l.contact?`<div class="s">Contact: ${esc(l.contact)}</div>`:''}
+    <div class="sum"><span><b>${ps.length}</b> ${l.kind==='season'?'sponsors':'pledges'}</span><span><b>${rec}</b> received</span><span><b>${money(total)}</b> pledged value</span>${(l.shifts||[]).length?`<span><b>${rows.signups.filter(x=>x.listing_id===l.id).length}</b> volunteer spots filled</span>`:''}</div></div>${qr?`<div style="text-align:center">${qr}<div class="s">Scan for this page</div></div>`:''}</div>
+  <h2>${l.kind==='season'?'Sponsors by level':'Wish list, gifts and sponsors'}</h2>${gifts||'<p class="s">No pledges yet.</p>'}
+  ${l.shifts&&l.shifts.length?`<h2>Volunteer jobs</h2><table><tr><th>Job</th><th>When</th><th>Families</th><th class="box">Here</th></tr>${jobs}</table>`:''}
+  ${thanks.length?`<h2>Thank-you list (read aloud)</h2><div class="thanks">${thanks.map(esc).join(' · ')}</div>`:''}
+  <h2>Day-of checklist</h2><ul class="c">${checks.map(c=>`<li>${esc(c)}</li>`).join('')}</ul>
+  <h2>Notes</h2><div class="notes"></div>
+  <div class="foot">Printed ${esc(new Date().toLocaleString())} from Hometown Match · hometownmatch.org</div></body></html>`);w.document.close()}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-dayof]');if(t)daySheet(t.dataset.dayof)});
+
+// ── Find local causes and businesses by town or name ────────────────────────
+let dirType='all',dirShow=60,dirLoading=false;
+function dirEntries(){const out=[],today=new Date().toISOString().slice(0,10),seen=new Set();
+  for(const p of Object.values(ORGP)){const ls=LIST.filter(l=>l.uid===p.owner),up=ls.filter(l=>l.status!=='done'&&(!l.eventDate||l.eventDate>=today)).length;
+    seen.add(p.owner+'|'+String(p.name).trim().toLowerCase());
+    out.push({type:'org',name:p.name,town:p.town||ls[0]?.town||'',logo:p.logo_url,href:'#org-'+p.slug,meta:up?`${up} open fundraiser${up===1?'':'s'}`:'Organization page',about:p.about||''})}
+  const byOrg={};for(const l of LIST){const k=l.uid+'|'+String(l.org).trim().toLowerCase();if(seen.has(k)||ORGP[l.uid]&&orgKey(l)===String(ORGP[l.uid].name).trim().toLowerCase())continue;(byOrg[k]??=[]).push(l)}
+  for(const ls of Object.values(byOrg)){ls.sort((a,b)=>b.createdAt-a.createdAt);const l=ls[0],up=ls.filter(x=>x.status!=='done'&&(!x.eventDate||x.eventDate>=today)).length;
+    out.push({type:'org',name:l.org,town:l.town,logo:ls.find(x=>x.image_url)?.image_url,href:'#l-'+l.id,meta:up?`${up} open fundraiser${up===1?'':'s'}`:`${ls.length} past fundraiser${ls.length===1?'':'s'}`,about:''})}
+  const G=Object.fromEntries(givers().map(g=>[g.uid,g])),D=Object.fromEntries((DIR||[]).map(d=>[d.id,d]));
+  for(const uid of new Set([...Object.keys(BPF),...Object.keys(G),...(myRole==='organizer'?Object.keys(D):[])])){const bp=BPF[uid]||{},g=G[uid],d=D[uid]||{};
+    out.push({type:'biz',name:bp.name||d.org||g?.org||'Local business',town:bp.town||d.town||'',logo:bp.logo_url||d.logo_url,href:'#biz-'+uid,cats:d.cats||[],
+      trophy:g?.trophy,meta:g?`${g.trophy.name} · ${money(g.total)} given to ${g.n} cause${g.n===1?'':'s'}`:(d.usual_gift?'Usually gives: '+d.usual_gift:'Local business'),about:bp.about||d.tagline||''})}
+  return out}
+function renderDir(){const box=$('dirList');if(!box)return;const E=dirEntries();
+  const towns=[...new Set(E.map(e=>e.town.trim()).filter(Boolean).map(t=>t.replace(/\b\w/g,c=>c.toUpperCase())))].sort();
+  const cur=$('dirTown').value;$('dirTown').innerHTML='<option value="">All towns</option>'+towns.map(t=>`<option${t===cur?' selected':''}>${esc(t)}</option>`).join('');
+  $('dirCat').hidden=myRole!=='organizer'||dirType==='org';
+  const words=$('dirQ').value.trim().toLowerCase().split(/\s+/).filter(Boolean),town=$('dirTown').value.toLowerCase(),cat=$('dirCat').hidden?'':$('dirCat').value;
+  const hits=E.filter(e=>(dirType==='all'||e.type===dirType)&&(!town||e.town.trim().toLowerCase()===town)&&(!cat||e.type==='biz'&&e.cats.includes(cat))
+      &&words.every(w=>(e.name+' '+e.town+' '+e.about).toLowerCase().includes(w)))
+    .sort((a,b)=>(b.type==='org')-(a.type==='org')||a.name.localeCompare(b.name));
+  $('dirCount').textContent=`${hits.length} result${hits.length===1?'':'s'}`;
+  box.innerHTML=hits.slice(0,dirShow).map(e=>`<a class="dircard" href="${esc(e.href)}"><span class="dlogo">${e.logo?`<img src="${esc(e.logo)}" alt="" loading="lazy">`:esc(initials(e.name))}</span><span class="dbody"><span class="dkind k-${e.type}">${e.type==='org'?'Organization':'Business'}</span><b>${esc(e.name)}</b><span class="note">${e.town?esc(e.town)+' · ':''}${e.trophy?cup(e.trophy.color,14)+' ':''}${esc(e.meta)}</span></span></a>`).join('')
+    ||`<div class="dempty"><b>Nothing found${town?' in '+esc($('dirTown').value):''}</b><span>Try another town or name, or choose All.</span></div>`;
+  $('dirMore').hidden=hits.length<=dirShow}
+async function dirLoadBiz(){if(myRole!=='organizer'||DIR||dirLoading)return;dirLoading=true;try{DIR=await q(sb.rpc('business_directory'))}catch{DIR=[]}dirLoading=false;renderDir()}
+$('dirQ').addEventListener('input',()=>{dirShow=60;renderDir()});$('dirQ').addEventListener('focus',dirLoadBiz);
+$('dirTown').onchange=()=>{dirShow=60;dirLoadBiz();renderDir()};$('dirCat').onchange=()=>{dirLoadBiz();renderDir()};
+$('dirMore').onclick=()=>{dirShow+=60;renderDir()};
+document.addEventListener('click',e=>{const t=e.target.closest('[data-dirtype]');if(!t)return;dirType=t.dataset.dirtype;dirShow=60;
+  document.querySelectorAll('[data-dirtype]').forEach(b=>b.setAttribute('aria-pressed',String(b===t)));if(dirType!=='org')dirLoadBiz();renderDir()});
+{const _rrD=renderRole;renderRole=function(){_rrD();try{renderDir()}catch{}}}
 // ── Sign in ─────────────────────────────────────────────────────────────────
 let myRole=null,myEmail='',tipShown=false;
 const ROLE_NAMES={organizer:'Organizer',business:'Business',family:'Family / volunteer'};

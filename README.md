@@ -175,3 +175,11 @@ In **Admin › Add an organizer**, admins enter a person's name, email, organiza
 **Pending invitations** (Admin) lists everyone invited who hasn't joined yet across all organizations (organizers, co-organizers, businesses, families) and families waiting for an organizer's approval.
 
 Setup: run `supabase/admin_invites.sql` after `org_pages.sql` (and again after re-running `organizer_approval.sql`).
+
+## Day-of-event sheet
+
+On the dashboard, **Day-of sheet** opens a one-page printout for the event: details and a QR code, every gift and sponsor with what they're giving, contact and status (with a "Here" checkbox), volunteer jobs with the families signed up and their phone numbers, a thank-you list to read aloud, a checklist and space for notes.
+
+## Find
+
+The **Find** section lets anyone search organizations and businesses by town or name. Organizations come from organization pages and posted fundraisers; businesses from company profiles and the supporters wall. Organizers also see businesses that allow organizers to find them, and can filter by what they like to give.

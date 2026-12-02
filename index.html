@@ -348,6 +348,13 @@ button.bn,button.bo,button.bs,button.be,button.ghost{border-radius:10px}
 .coverprev{width:128px}
 .sheet.wide{max-width:900px}
 .pendgrp{border-top:1px solid var(--line,#e3e8f2);padding:8px 0}.pendgrp summary{cursor:pointer;padding:6px 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap}.pendgrp summary .note{font-size:13px}
+.findbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.findbar input{flex:1 1 240px;min-width:0}.findbar select{flex:0 1 200px}
+.seg{display:inline-flex;border:1px solid var(--rule,#e3e8f2);border-radius:999px;padding:3px;background:var(--bg,#fff)}.seg button{border:0;background:none;border-radius:999px;padding:7px 14px;min-height:0;font:600 14px inherit;color:var(--ink,#0b1e4a);cursor:pointer}.seg button[aria-pressed="true"]{background:#0b1e4a;color:#fff}
+.dirgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.dircard{display:flex;gap:12px;align-items:center;padding:12px;border:1px solid var(--rule,#e3e8f2);border-radius:14px;background:var(--bg,#fff);color:inherit;text-decoration:none;transition:box-shadow .15s,transform .15s}.dircard:hover{box-shadow:0 8px 24px rgba(11,30,74,.1);transform:translateY(-1px)}
+.dlogo{width:52px;height:52px;flex:none;border-radius:12px;background:#eef2f8;display:grid;place-items:center;font-weight:800;color:#0b1e4a;overflow:hidden}.dlogo img{width:100%;height:100%;object-fit:contain;background:#fff}
+.dbody{display:grid;gap:2px;min-width:0}.dbody b{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dbody .note{font-size:13px}.dbody .trophy{vertical-align:-2px}
+.dkind{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:#0a5cff}.dkind.k-biz{color:#0a7a3d}
 .sheet.narrow{max-width:440px}.qrbox{position:relative;padding:28px 24px 24px;text-align:center}.qrbox h2{margin:0 30px 4px;font-size:1.3rem}.qrbox .bclose{top:10px;right:10px;background:var(--soft,#eef2f8);color:var(--ink,#0b1e4a)}
 .qrimg{display:inline-block;margin:14px 0 6px;padding:8px;background:#fff;border-radius:14px;border:1px solid var(--line,#e3e8f2)}.qrimg svg{display:block;width:min(260px,70vw);height:auto}
 .qrurl{font-size:.85rem;color:var(--muted,#5d6b82);word-break:break-all;margin:4px 0 16px}.qracts{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
@@ -393,7 +400,7 @@ button.bn,button.bo,button.bs,button.be,button.ghost{border-radius:10px}
 <body>
 <header class="nav"><div class="navin">
   <a class="logo" href="#top"><img src="icon.svg?v=202612021944" alt="" width="36" height="36"><span>Hometown Match<small>Local fundraising</small></span></a>
-  <nav class="links" aria-label="Sections"><a href="#fundraisers">Fundraisers</a><a href="#sponsorships">Sponsorships</a><a href="#supporters">Supporters</a><a href="#board">Other needs</a><a href="#about">About</a></nav>
+  <nav class="links" aria-label="Sections"><a href="#fundraisers">Fundraisers</a><a href="#sponsorships">Sponsorships</a><a href="#supporters">Supporters</a><a href="#find">Find</a><a href="#board">Other needs</a><a href="#about">About</a></nav>
   <div class="authbar" id="authbar"></div>
 </div></header>
 
@@ -585,6 +592,19 @@ button.bn,button.bo,button.bs,button.be,button.ghost{border-radius:10px}
   <div class="wall" id="wall"></div>
 </div></section>
 
+<section class="band alt" id="find"><div class="wrap">
+  <div class="sechead"><div><h2>Find local causes and businesses</h2><p class="sub">Search by town or name for schools, teams, fire companies and charities, and the local businesses that support them.</p></div></div>
+  <div class="findbar">
+    <input id="dirQ" type="search" placeholder="Search a town or name" aria-label="Search a town or name" autocomplete="off">
+    <select id="dirTown" aria-label="Town"><option value="">All towns</option></select>
+    <select id="dirCat" aria-label="What businesses give" hidden><option value="">Any kind of help</option><option value="goods">Goods &amp; prizes</option><option value="food">Food &amp; drink</option><option value="sponsor">Sponsorship</option><option value="venue">Venue or space</option><option value="services">Services &amp; skills</option><option value="cash">Cash donation</option></select>
+    <div class="seg" role="group" aria-label="Show"><button type="button" data-dirtype="all" aria-pressed="true">All</button><button type="button" data-dirtype="org" aria-pressed="false">Organizations</button><button type="button" data-dirtype="biz" aria-pressed="false">Businesses</button></div>
+  </div>
+  <p class="note" id="dirCount" style="margin:10px 0"></p>
+  <div class="dirgrid" id="dirList"></div>
+  <div style="text-align:center;margin-top:14px"><button type="button" class="btn outline" id="dirMore" hidden>Show more</button></div>
+</div></section>
+
 <section class="band alt" id="matchBand" hidden><div class="wrap">
   <div class="sechead"><div><h2>Possible matches</h2><p class="sub">Offers that fit what a cause in the same town is asking for.</p></div></div>
   <div class="matches" id="matches"></div>
@@ -647,7 +667,7 @@ button.bn,button.bo,button.bs,button.be,button.ghost{border-radius:10px}
   <p class="small"><a href="/privacy/" style="color:#c9d4ec">Privacy Policy</a> · <a href="/terms/" style="color:#c9d4ec">Terms of Use</a> · <a href="mailto:hello@hometownmatch.org" style="color:#c9d4ec">hello@hometownmatch.org</a></p>
 </div></footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="config.js?v=202612022256"></script>
-<script src="app.js?v=202612022256"></script>
+<script src="config.js?v=202612022324"></script>
+<script src="app.js?v=202612022324"></script>
 </body>
 </html>
