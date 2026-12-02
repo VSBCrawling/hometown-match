@@ -139,3 +139,9 @@ Setup: run `supabase/email_invites.sql` after `families.sql`.
 In the **Families** card, organizers can email a family an invitation (up to 30 a day, once per address). The email's **Join and volunteer** link opens sign-up with Family / volunteer selected. When the family signs up or signs in with that email, it is added to the organization already approved.
 
 Setup: run `supabase/family_invites.sql` after `email_invites.sql`.
+
+## Co-organizers
+
+The **chair** (the organizer account that runs the organization) adds co-organizers by email in the **Co-organizers** card. When the person signs up or signs in as an Organizer with that email, they can post and edit the organization's fundraisers, accept pledges, approve families and invite businesses and families. Only the chair can add or remove co-organizers; a co-organizer can leave at any time.
+
+Setup: run `supabase/co_organizers.sql` LAST, and again after re-running any earlier setup file (it updates the ownership rules those files create).

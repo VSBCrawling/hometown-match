@@ -31,7 +31,7 @@ function applyTpl(k){const t=TPL[k];if(!t)return;
 const listings=()=>LIST;
 const allPledges=()=>PL;
 const pledgesFor=id=>allPledges().filter(p=>p.listingId===id&&p.state!=='declined');
-const isMine=l=>me&&l.uid===me;
+const isMine=l=>!!me&&MANAGE.has(l.uid);
 function status(msg){$('status').hidden=!msg;$('status').textContent=msg||''}
 
 function render(){
@@ -222,10 +222,13 @@ async function loadAll(){
     if(!document.activeElement?.closest?.('[data-pform],[data-jform]'))render();
     try{INV=signed?await q(sb.from('invitations').select('*').limit(2000)):[]}catch{INV=[]}
     try{FI=signed&&myRole==='organizer'?await q(sb.from('family_invites').select('*').limit(2000)):[]}catch{FI=[]}
+    try{TEAM=signed?await q(sb.from('co_organizers').select('*').limit(500)):[]}catch{TEAM=[]}
+    setTeam();
     try{EI=signed?await q(sb.from('email_invites').select('*').limit(2000)):[]}catch{EI=[]}
     try{BPF=Object.fromEntries((await q(sb.from('business_profiles').select('*').limit(2000))).map(b=>[b.owner,b]))}catch{BPF={}}
     const firstRole=myRole===null;await loadPrefs();await loadRole();if(!loadedOnce){loadedOnce=true;routeBiz()}
     if(myRole==='business'&&!claimedOnce){claimedOnce=true;try{const n=await q(sb.rpc('claim_email_invites'));if(+n>0){loadAll();status('You have '+n+' new invitation'+(+n>1?'s':'')+' waiting below.')}}catch{}}
+    if(myRole==='organizer'&&!claimedOnce){claimedOnce=true;try{const n=await q(sb.rpc('claim_co_organizer'));if(+n>0){loadAll();status('You\u2019ve joined the organizing team. The organization\u2019s fundraisers are now on your dashboard.')}}catch{}}
     if(myRole==='family'&&!claimedOnce){claimedOnce=true;try{const n=await q(sb.rpc('claim_family_invites'));if(+n>0){loadAll();status('You\u2019ve been added to '+(+n>1?n+' organizations':'your organization')+'. Pick a volunteer job below!')}}catch{}}if(!document.activeElement?.closest?.('[data-pform],[data-jform],[data-invpanel]'))render();if(firstRole&&myRole&&signed&&!tipShown){tipShown=true;roleTip()}tryDeep();
   }catch(err){status('The board could not be loaded: '+(err.message||'unknown error'))}
   finally{loading=null;if(again){again=false;loadAll()}}})();
@@ -247,12 +250,12 @@ $('form').addEventListener('submit',async e=>{e.preventDefault();
   const tiers=[...$('fTiers').querySelectorAll('.tirow')].map(r=>{const i=r.querySelectorAll('input');return {id:r.dataset.id||uid4(),name:i[0].value.trim(),price:Math.max(0,+i[1].value||0),spots:Math.max(0,+i[2].value||0),benefits:r.querySelector('textarea').value.trim()}}).filter(t=>t.name);
   if(formKind==='season'&&!tiers.length){$('fErr').textContent='Add at least one sponsor level.';return}
   if(formKind==='event'&&(!asks.length||!v('fEDate'))){$('fErr').textContent='Add the event date and at least one wish list item.';return}
-  const row={kind:formKind,org:v('fOrg'),town:v('fTown'),title:v('fTitle'),amount:Math.max(0,+$('fAmt').value||0),contact:v('fContact'),details:v('fDetails')};
+  const row={owner:ACT||me,kind:formKind,org:v('fOrg'),town:v('fTown'),title:v('fTitle'),amount:Math.max(0,+$('fAmt').value||0),contact:v('fContact'),details:v('fDetails')};
   if(formKind==='event')Object.assign(row,{items:witems,shifts:[...$('fShifts').querySelectorAll('.shrow')].map(r=>[r.querySelectorAll('input'),r]).filter(([i])=>i[0].value.trim()).map(([i,r])=>({id:r.dataset.id||uid4(),job:i[0].value.trim(),time:i[1].value.trim(),spots:Math.min(50,Math.max(1,+i[2].value||1))})),cats:asks,cat:asks[0],event_date:v('fEDate'),time:v('fTime')||null,venue:v('fVenue')||null,perks:v('fPerks')||null});
   else if(formKind==='season')Object.assign(row,{tiers,season:v('fSeason')||null,date:v('fDate')||null,cats:['sponsor'],cat:'sponsor'});
   else Object.assign(row,{cat:$('fCat').value,cats:[$('fCat').value],date:v('fDate')||null,perks:formKind==='need'?(v('fPerks')||null):null});
   $('fSubmit').disabled=true;
-  try{if(editingId){delete row.kind;await q(sb.from('listings').update(row).eq('id',editingId))}else await q(sb.from('listings').insert(row));$('form').reset();$('form').hidden=true;const was=editingId;editingId=null;await loadAll();if(was){status('Your changes are saved.');document.getElementById('l-'+was)?.scrollIntoView({block:'start'})}}catch(err){fail(err,$('fErr'))}
+  try{if(editingId){delete row.kind;delete row.owner;await q(sb.from('listings').update(row).eq('id',editingId))}else await q(sb.from('listings').insert(row));$('form').reset();$('form').hidden=true;const was=editingId;editingId=null;await loadAll();if(was){status('Your changes are saved.');document.getElementById('l-'+was)?.scrollIntoView({block:'start'})}}catch(err){fail(err,$('fErr'))}
   $('fSubmit').disabled=false;
 });
 
@@ -276,7 +279,7 @@ document.addEventListener('click',async e=>{
     act(async()=>{await q(sb.from('reports').insert({listing_id:t.dataset.report,reason:'Reported from the board'}));status('Thanks. The board owner will review this post.')});return}
   if(t.dataset.decline&&t.dataset.sure!=='1'){t.dataset.sure='1';t.textContent=t.textContent==='Remove'?'Tap again to remove':'Tap again to decline';return}
   if(t.dataset.approve||t.dataset.decline){const u=t.dataset.approve||t.dataset.decline;
-    act(()=>q(sb.from('memberships').update({status:t.dataset.approve?'approved':'declined'}).eq('org_owner',me).eq('member',u)));return}
+    act(()=>q(sb.from('memberships').update({status:t.dataset.approve?'approved':'declined'}).in('org_owner',[...MANAGE]).eq('member',u)));return}
   if(t.dataset.sign){const l=LIST.find(x=>x.id===t.dataset.eid);if(!l)return;
     act(()=>q(sb.from('signups').insert({listing_id:l.id,shift_id:t.dataset.sign,family:famName(me,l.uid)})));return}
   if(t.dataset.unsign){act(()=>q(sb.from('signups').delete().eq('listing_id',t.dataset.eid).eq('shift_id',t.dataset.unsign).eq('member',me)));return}
@@ -385,7 +388,7 @@ const fmtDate=d=>d?new Date(d+'T12:00').toLocaleDateString(undefined,{weekday:'s
 const KIND={event:'Fundraiser',season:'Season sponsorship',need:'Need',offer:'Offer'};
 function renderDash(){
   if(viewRole()!=='organizer'){$('dashList').innerHTML='';return}
-  const fm=rows.memberships.filter(m=>m.org_owner===me),fp=fm.filter(m=>m.status==='pending'),fa=fm.filter(m=>m.status==='approved'),fd=fm.filter(m=>m.status==='declined');
+  const fm=rows.memberships.filter(m=>MANAGE.has(m.org_owner)),fp=fm.filter(m=>m.status==='pending'),fa=fm.filter(m=>m.status==='approved'),fd=fm.filter(m=>m.status==='declined');
   const famHtml=`<div class="drow" id="families"><div class="dtop"><div><h3>Families</h3><div class="dmeta">Approve the families who belong to your organization so they can sign up for volunteer jobs.</div></div>${fp.length?`<span class="dstat" style="background:#fff1d6;color:#8a4b00">${fp.length} waiting</span>`:''}</div>
     ${fp.map(m=>`<div class="req"><b>${esc(m.family)}</b>${m.phone?`<span class="note">${esc(m.phone)}</span>`:''}<span class="tag amb">Asking to join</span><button type="button" class="bn small" data-approve="${esc(m.member)}">Approve</button><button type="button" class="ghost small" data-decline="${esc(m.member)}">Decline</button></div>`).join('')}
     ${fa.length?`<div class="note2"><b>Approved (${fa.length}):</b></div>${fa.map(m=>`<div class="req"><b>${esc(m.family)}</b>${m.phone?`<span class="note">${esc(m.phone)}</span>`:''}<button type="button" class="ghost small" data-decline="${esc(m.member)}">Remove</button></div>`).join('')}`:''}
@@ -396,15 +399,15 @@ function renderDash(){
       <div class="grid2"><label>Family name<input data-finame maxlength="60" placeholder="e.g. The Garcia family"></label><label>Their email<input data-fiemail type="email" maxlength="120" placeholder="parent@example.com"></label>
       <label class="full">Personal note (optional)<input data-finote maxlength="300" placeholder="e.g. We'd love your help at Basket Bingo!"></label></div>
       <div class="row" style="margin:0"><button type="button" class="btn outline" data-sendfam="1">Email invitation</button><span class="err" data-fierr></span></div></div></div>`;
-  const mine=LIST.filter(l=>l.uid===me&&l.kind!=='offer').sort((a,b)=>(a.status==='done')-(b.status==='done')||String(a.eventDate||a.date||'9').localeCompare(String(b.eventDate||b.date||'9')));
-  if(!mine.length){$('dashList').innerHTML='<div class="dempty"><b>You haven’t posted anything yet.</b><span>Post your first fundraiser with a wish list and volunteer jobs.</span><button class="btn primary" data-open="event">Post a fundraiser</button></div>'+famHtml;return}
+  const mine=LIST.filter(l=>isMine(l)&&l.kind!=='offer').sort((a,b)=>(a.status==='done')-(b.status==='done')||String(a.eventDate||a.date||'9').localeCompare(String(b.eventDate||b.date||'9')));
+  if(!mine.length){$('dashList').innerHTML='<div class="dempty"><b>You haven’t posted anything yet.</b><span>Post your first fundraiser with a wish list and volunteer jobs.</span><button class="btn primary" data-open="event">Post a fundraiser</button></div>'+famHtml+teamHtml();return}
   const fams=(orgs[me]?.members||[]).length;
   $('dashList').innerHTML=mine.map(l=>{const all=PL.filter(p=>p.listingId===l.id),ps=all.filter(p=>p.state!=='declined'),todo=all.filter(p=>p.state==='pending').length,inv=INV.filter(i=>i.listing_id===l.id);
     const total=ps.reduce((s,p)=>s+(+p.amount||0),0),jobs=(l.shifts||[]).reduce((s,j)=>s+(shiftN(l.id,j.id)),0),spots=(l.shifts||[]).reduce((s,j)=>s+(+j.spots||0),0);
     return `<div class="drow"><div class="dtop"><div><h3>${esc(l.title)}</h3><div class="dmeta">${esc(KIND[l.kind]||'')}${l.eventDate?' · '+esc(fmtDate(l.eventDate)):''} · ${esc(l.town)}${l.status==='done'?' · finished':''}</div></div>
       <div class="dstats">${todo?`<span class="dstat" style="background:#fff1d6;color:#8a4b00">${todo} to review</span>`:''}<span class="dstat">${ps.length} pledge${ps.length===1?'':'s'}${total?' · '+money(total):''}</span><span class="dstat">${l.confirmed.length} received</span>${spots?`<span class="dstat">${jobs} of ${spots} volunteer spots</span>`:''}<span class="dstat">${inv.length+EI.filter(e=>e.listing_id===l.id&&!e.claimed_by).length} invited</span></div></div>
       <div class="dacts"><button type="button" class="btn primary" data-invite="${esc(l.id)}">${openInvite===l.id?'Close':'Invite businesses'}</button><button type="button" class="btn outline" data-edit="${esc(l.id)}">Edit</button><a class="btn outline" href="#l-${esc(l.id)}">View and manage</a></div>
-      ${openInvite===l.id?invitePanel(l,inv):''}</div>`}).join('')+famHtml;
+      ${openInvite===l.id?invitePanel(l,inv):''}</div>`}).join('')+famHtml+teamHtml();
 }
 function invitePanel(l,inv){
   const eis=EI.filter(e=>e.listing_id===l.id);
@@ -455,7 +458,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
     const name=p.querySelector('[data-finame]').value.trim(),email=p.querySelector('[data-fiemail]').value.trim(),note=p.querySelector('[data-finote]').value.trim()||null;
     if(!name||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){er.textContent='Add the family name and a valid email.';return}
     t.disabled=true;er.textContent='Sending\u2026';
-    try{await q(sb.from('family_invites').insert({family_name:name,email,note}));await loadAll();status('Invitation emailed to '+name+'.')}
+    try{await q(sb.from('family_invites').insert({org_owner:ACT||me,family_name:name,email,note}));await loadAll();status('Invitation emailed to '+name+'.')}
     catch(err){er.textContent=/duplicate|unique/i.test(err.message||'')?'You already invited that email.':/row-level/i.test(err.message||'')?'You can send up to 30 family invitations a day.':'Could not send: '+(err.message||'');t.disabled=false}
     return}
   if(t.dataset.sendemail){const p=t.closest('.invpanel'),er=p.querySelector('[data-eierr]');
@@ -563,7 +566,7 @@ function showBiz(uid){
   $('bizView').hidden=false;document.body.style.overflow='hidden';setTimeout(()=>$('bizSheet').querySelector('.bclose')?.focus(),30);
 }
 function closeBiz(){$('bizView').hidden=true;document.body.style.overflow='';if(/^#biz-/.test(location.hash))history.replaceState(null,'',location.pathname+location.search)}
-function routeBiz(){const su=location.hash.match(/^#signup-(business|family)$/);if(su){history.replaceState(null,'',location.pathname+location.search);if(!me){openAuth('up');const r=document.querySelector(`input[name=aRole][value=${su[1]}]`);if(r)r.checked=true}else if(su[1]==='family')location.hash='#volunteering';return}const m=location.hash.match(/^#biz-([\w-]{1,64})$/);if(m)showBiz(m[1])}
+function routeBiz(){const su=location.hash.match(/^#signup-(business|family|organizer)$/);if(su){history.replaceState(null,'',location.pathname+location.search);if(!me){openAuth('up');const r=document.querySelector(`input[name=aRole][value=${su[1]}]`);if(r)r.checked=true}else if(su[1]==='family')location.hash='#volunteering';return}const m=location.hash.match(/^#biz-([\w-]{1,64})$/);if(m)showBiz(m[1])}
 window.addEventListener('hashchange',routeBiz);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('bizView').hidden)closeBiz()});
 $('bizView').addEventListener('click',e=>{if(e.target===$('bizView'))closeBiz()});
@@ -591,6 +594,29 @@ function editListing(l){
 }
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t||!t.dataset.edit)return;
   const l=LIST.find(x=>x.id===t.dataset.edit);if(l&&isMine(l))editListing(l)});
+
+// ── Co-organizers (the chair adds them) ─────────────────────────────────────
+let TEAM=[],MANAGE=new Set(),ACT=null;
+function setTeam(){const chairs=TEAM.filter(t=>t.member===me).map(t=>t.chair);MANAGE=new Set(me?[me,...chairs]:[]);ACT=chairs[0]||me}
+const orgNameOf=uid=>(LIST.filter(l=>l.uid===uid).sort((a,b)=>b.createdAt-a.createdAt)[0]?.org)||'the organization';
+function teamHtml(){
+  const asCo=TEAM.filter(t=>t.member===me&&t.chair!==me),mine=TEAM.filter(t=>t.chair===me);
+  if(asCo.length)return `<div class="drow"><div class="dtop"><div><h3>Organizing team</h3><div class="dmeta">You’re a co-organizer for ${asCo.map(t=>esc(orgNameOf(t.chair))).join(', ')}. You can manage its fundraisers, pledges and families. Only the chair can change the team.</div></div></div>
+    <div class="dacts">${asCo.map(t=>`<button type="button" class="btn outline" data-leaveco="${esc(t.id)}">Leave ${esc(orgNameOf(t.chair))}</button>`).join('')}</div></div>`;
+  return `<div class="drow" id="team"><div class="dtop"><div><h3>Co-organizers</h3><div class="dmeta">As chair, you can add people to help run your fundraisers. Co-organizers can post and edit fundraisers, accept pledges, approve families and invite businesses, but can’t change the team.</div></div></div>
+    ${mine.map(t=>`<div class="req"><b>${esc(t.name||t.email)}</b><span class="note">${esc(t.email)}</span><span class="tag ${t.member?'g':'amb'}">${t.member?'Joined':'Invited'}</span><button type="button" class="ghost small" data-rmco="${esc(t.id)}">Remove</button></div>`).join('')}
+    <div class="invmail" id="coForm"><b>Add a co-organizer</b><div class="grid2"><label>Name<input data-coname maxlength="80" placeholder="e.g. Pat Smith"></label><label>Their email<input data-coemail type="email" maxlength="120" placeholder="pat@example.com"></label></div>
+      <div class="row" style="margin:0"><button type="button" class="btn outline" data-addco="1">Add and email invitation</button><span class="err" data-coerr></span></div></div></div>`;
+}
+document.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.addco){const p=$('coForm'),er=p.querySelector('[data-coerr]'),name=p.querySelector('[data-coname]').value.trim(),email=p.querySelector('[data-coemail]').value.trim();
+    if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){er.textContent='Add a valid email.';return}
+    t.disabled=true;er.textContent='Sending…';
+    try{await q(sb.from('co_organizers').insert({email,name:name||null}));await loadAll();status('Co-organizer invitation emailed to '+(name||email)+'.')}
+    catch(err){er.textContent=/duplicate|unique/i.test(err.message||'')?'That email is already on your team.':/row-level/i.test(err.message||'')?'Only the chair can add co-organizers.':'Could not add: '+(err.message||'');t.disabled=false}return}
+  if(t.dataset.rmco||t.dataset.leaveco){if(t.dataset.sure!=='1'){t.dataset.sure='1';t.textContent=t.dataset.rmco?'Tap again to remove':'Tap again to leave';return}
+    act(()=>q(sb.from('co_organizers').delete().eq('id',t.dataset.rmco||t.dataset.leaveco)))}
+});
 // ── Sign in ─────────────────────────────────────────────────────────────────
 let myRole=null,myEmail='',tipShown=false;
 const ROLE_NAMES={organizer:'Organizer',business:'Business',family:'Family / volunteer'};
