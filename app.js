@@ -244,6 +244,7 @@ async function loadAll(){
     try{IS_ADMIN=signed?((await sb.rpc('is_admin')).data===true):false}catch{IS_ADMIN=false}
     try{renderAuth()}catch{}
     try{ADM=IS_ADMIN?await q(sb.rpc('admin_organizers')):[];REPORTS=IS_ADMIN?await q(sb.from('reports').select('*').order('created_at',{ascending:false}).limit(200)):[]}catch{ADM=[];REPORTS=[]}
+    try{OINV=IS_ADMIN?await q(sb.from('organizer_invites').select('*').order('created_at',{ascending:false}).limit(300)):[]}catch{OINV=[]}
     try{ORGP=Object.fromEntries((await q(sb.from('org_profiles').select('*').limit(1000))).map(o=>[o.owner,o]))}catch{ORGP={}}
     try{TEAM=signed?await q(sb.from('co_organizers').select('*').limit(500)):[]}catch{TEAM=[]}
     setTeam();
@@ -648,8 +649,9 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
 });
 
 // ── Organizer approval and admin ────────────────────────────────────────────
-let APPROVAL=null,IS_ADMIN=false,ADM=[],REPORTS=[];
-async function loadApproval(){APPROVAL=null;if(!me||myRole!=='organizer')return;try{const r=await q(sb.from('organizer_approvals').select('status').eq('user_id',me));APPROVAL=r[0]?.status||'pending'}catch{APPROVAL=null}}
+let APPROVAL=null,IS_ADMIN=false,ADM=[],REPORTS=[],OINV=[];
+async function loadApproval(){APPROVAL=null;if(!me||myRole!=='organizer')return;try{const r=await q(sb.from('organizer_approvals').select('status').eq('user_id',me));APPROVAL=r[0]?.status||'pending'}catch{APPROVAL=null}
+  if(APPROVAL==='pending'){try{if((await sb.rpc('claim_organizer_invite')).data===true){APPROVAL='approved';status('You\u2019re approved to post. Welcome to Hometown Match!')}}catch{}}}
 const canPost=()=>APPROVAL===null||APPROVAL==='approved'||(ACT&&ACT!==me);
 function approvalNote(){
   if(canPost())return '';
@@ -664,7 +666,18 @@ function renderAdmin(){
   $('adminList').innerHTML=`<div class="drow"><div class="dtop">${collBtn('adm:orgs')}<div><h3>Organizers</h3><div class="dmeta">New organizers can’t post until you approve them.</div></div>${pend.length?`<span class="dstat" style="background:#fff1d6;color:#8a4b00">${pend.length} waiting</span>`:''}</div>
       <div data-collbody="adm:orgs"${isColl('adm:orgs')?' hidden':''}>${pend.map(orgRow).join('')||'<div class="note2">No one is waiting for approval.</div>'}
       ${done.length?`<details><summary class="note2">All organizers (${done.length})</summary>${done.map(orgRow).join('')}</details>`:''}</div></div>
-    <div class="drow"><div class="dtop">${collBtn('adm:reps')}<div><h3>Reported posts</h3><div class="dmeta">Look at the post, then remove it or dismiss the report.</div></div>${REPORTS.length?`<span class="dstat" style="background:#fff1d6;color:#8a4b00">${REPORTS.length} open</span>`:''}</div><div data-collbody="adm:reps"${isColl('adm:reps')?' hidden':''}>${reps||'<div class="note2">No reports. ✓</div>'}</div></div>`;
+    <div class="drow"><div class="dtop">${collBtn('adm:reps')}<div><h3>Reported posts</h3><div class="dmeta">Look at the post, then remove it or dismiss the report.</div></div>${REPORTS.length?`<span class="dstat" style="background:#fff1d6;color:#8a4b00">${REPORTS.length} open</span>`:''}</div><div data-collbody="adm:reps"${isColl('adm:reps')?' hidden':''}>${reps||'<div class="note2">No reports. ✓</div>'}</div></div>
+    <div class="drow"><div class="dtop">${collBtn('adm:add')}<div><h3>Add an organizer</h3><div class="dmeta">They get an email invitation and are approved automatically when they sign up as an Organizer with that email.</div></div>${OINV.filter(i=>!i.claimed_by).length?`<span class="dstat">${OINV.filter(i=>!i.claimed_by).length} invited</span>`:''}</div>
+      <div data-collbody="adm:add"${isColl('adm:add')?' hidden':''}>
+      <form id="oiForm" class="grid2" novalidate style="margin-top:6px">
+        <label>Their name<input name="name" maxlength="80" placeholder="e.g. Pat Smith"></label>
+        <label>Their email *<input name="email" type="email" maxlength="120" required placeholder="chair@example.com"></label>
+        <label>Organization<input name="org" maxlength="80" placeholder="e.g. Warrington Fire Company"></label>
+        <label>Note (optional)<input name="note" maxlength="500" placeholder="A line for the email"></label>
+        <div class="full row"><button type="submit" class="btn primary">Send invitation</button><span class="note" id="oiMsg" role="status"></span></div>
+      </form>
+      ${OINV.length?`<div style="margin-top:10px">${OINV.map(i=>`<div class="req"><b>${esc(i.name||i.email)}</b><span class="note">${i.name?esc(i.email)+' · ':''}${i.org?esc(i.org)+' · ':''}invited ${esc(new Date(i.created_at).toLocaleDateString())}</span>${i.claimed_by?'<span class="tag g">Joined</span>':`<span class="tag amb">Invited</span><button type="button" class="ghost small" data-oicancel="${esc(i.id)}">Cancel</button>`}</div>`).join('')}</div>`:''}
+      </div></div>`;
 }
 {const _rr3=renderRole;renderRole=function(){_rr3();renderAdmin()}}
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
@@ -673,7 +686,15 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
     act(()=>q(sb.from('organizer_approvals').upsert({user_id:id,status:t.dataset.orgok?'approved':'declined',decided_by:me,decided_at:new Date().toISOString()},{onConflict:'user_id'})));return}
   if(t.dataset.admdel){if(t.dataset.sure!=='1'){t.dataset.sure='1';t.textContent='Tap again to remove the post';return}act(()=>q(sb.from('listings').delete().eq('id',t.dataset.admdel)));return}
   if(t.dataset.repok){act(()=>q(sb.from('reports').delete().eq('id',t.dataset.repok)))}
+  if(t.dataset.oicancel){if(t.dataset.sure!=='1'){t.dataset.sure='1';t.textContent='Tap again to cancel';return}act(()=>q(sb.from('organizer_invites').delete().eq('id',t.dataset.oicancel)))}
 });
+document.addEventListener('submit',async e=>{if(e.target.id!=='oiForm')return;e.preventDefault();const f=e.target,v=n=>f.elements[n].value.trim(),msg=$('oiMsg');
+  const email=v('email');if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){msg.textContent='Enter a valid email address.';f.elements.email.focus();return}
+  if(OINV.some(i=>i.email.toLowerCase()===email.toLowerCase())){msg.textContent='That email has already been invited.';return}
+  const btn=f.querySelector('button[type=submit]');btn.disabled=true;msg.textContent='Sending…';
+  const {error}=await sb.from('organizer_invites').insert({email,name:v('name')||null,org:v('org')||null,note:v('note')||null,invited_by:me});
+  btn.disabled=false;if(error){msg.textContent=/organizer_invites/.test(error.message||'')&&/exist|schema/.test(error.message||'')?'Run supabase/admin_invites.sql in Supabase first.':'Couldn’t send: '+error.message;return}
+  status('Invitation sent to '+email+'.');loadAll()});
 
 // ── Dashboard grouped by organization, and organization logos ──────────────
 const orgKey=l=>String(l.org||'').trim().toLowerCase();

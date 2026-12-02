@@ -167,3 +167,9 @@ Setup: run `supabase/event_images.sql` (any time after `schema.sql`).
 Organizers create their organization's public page from the dashboard (**Create page**): name, page link (`hometownmatch.org/#org-your-name`), town, about, logo, cover photo, contact and social links, and the organization's standard **sponsorship levels** (name, price, spots, what each level gets). The page lists upcoming and past fundraisers, sponsorship levels, supporters and a "Join as a family" form. Saved levels pre-fill new season sponsor levels. The chair and co-organizers can edit it.
 
 Setup: run `supabase/org_pages.sql` after `organizer_approval.sql`.
+
+## Adding organizers (admins)
+
+In **Admin › Add an organizer**, admins enter a person's name, email, organization and an optional note. The person is emailed an invitation; when they sign up (or sign in) as an **Organizer** with that email they are approved automatically, so admins aren't asked to approve them again. Pending invitations can be cancelled.
+
+Setup: run `supabase/admin_invites.sql` after `org_pages.sql` (and again after re-running `organizer_approval.sql`).
