@@ -32,14 +32,35 @@ alter table public.alert_log add column if not exists channel text not null defa
 -- Businesses choose whether organizers can find and invite them.
 alter table public.business_prefs add column if not exists listed boolean not null default true;
 
--- Directory of businesses for organizers (no email or phone).
+-- A display name for each person, taken from the sign-up form.
+alter table public.profiles add column if not exists name text check (char_length(name) <= 80);
+create or replace function public.profile_from_signup() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if new.raw_user_meta_data->>'role' in ('organizer','business','family') then
+    insert into public.profiles (id, role, name)
+    values (new.id, new.raw_user_meta_data->>'role', nullif(left(trim(new.raw_user_meta_data->>'name'), 80), ''))
+    on conflict (id) do nothing;
+  end if;
+  return new;
+exception when others then
+  return new;
+end $$;
+
+-- Directory of every business account for organizers (no email or phone).
+-- Businesses that untick "Let organizers find my business" in Get alerts are left out.
+drop function if exists public.business_directory();
 create or replace function public.business_directory()
 returns table (id uuid, org text, town text, cats text[], tagline text, usual_gift text)
 language sql stable security definer set search_path = public as $$
-  select p.owner, p.org, p.town, p.cats, p.tagline, p.usual_gift
-    from business_prefs p
-   where p.listed and public.my_role() = 'organizer'
-   order by p.org
+  select pr.id,
+         coalesce(p.org, pr.name, split_part(u.email, '@', 1)),
+         coalesce(p.town, ''), coalesce(p.cats, '{}'), p.tagline, p.usual_gift
+    from profiles pr
+    join auth.users u on u.id = pr.id
+    left join business_prefs p on p.owner = pr.id
+   where pr.role = 'business' and coalesce(p.listed, true) and public.my_role() = 'organizer'
+   order by 2
    limit 500;
 $$;
 revoke all on function public.business_directory() from public, anon;
@@ -77,8 +98,10 @@ begin
   select decrypted_secret into site    from vault.decrypted_secrets where name = 'site_url' limit 1;
   if api_key is null or sender is null then return new; end if;
   select * into l from listings where id = new.listing_id;
-  select * into b from business_prefs where owner = new.business;
-  if l.id is null or b.owner is null then return new; end if;
+  select pr.id as owner, coalesce(bp.org, pr.name, split_part(u.email, '@', 1)) as org, coalesce(bp.email, u.email) as email
+    into b from profiles pr join auth.users u on u.id = pr.id left join business_prefs bp on bp.owner = pr.id
+   where pr.id = new.business;
+  if l.id is null or b.owner is null or b.email is null then return new; end if;
   site := coalesce(site, 'https://vsbcrawling.github.io/hometown-match/');
   link := site || '#pledge-' || l.id;
   html := '<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#101828">'

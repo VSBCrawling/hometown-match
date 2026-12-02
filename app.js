@@ -407,7 +407,7 @@ function renderRole(){applyRole();renderDash();renderInvites();renderVol()}
 {const _r=render;render=function(){_r();renderRole()}}
 document.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;
   if(t.dataset.invite){openInvite=openInvite===t.dataset.invite?null:t.dataset.invite;renderDash();
-    if(openInvite&&DIR===null){try{DIR=await q(sb.rpc('business_directory'))}catch{DIR=[]}renderDash()}return}
+    if(openInvite){DIR=null;renderDash();try{DIR=await q(sb.rpc('business_directory'))}catch{DIR=[]}renderDash()}return}
   if(t.dataset.sendinv){const p=t.closest('[data-invpanel]'),ids=[...p.querySelectorAll('input[type=checkbox]:checked:not(:disabled)')].map(i=>i.value);
     if(!ids.length){p.querySelector('[data-inverr]').textContent='Tick at least one business.';return}
     const note=p.querySelector('[data-invnote]').value.trim()||null;t.disabled=true;
@@ -431,6 +431,7 @@ function givers(){
     .sort((a,b)=>b.total-a.total);
 }
 function renderTrophies(){
+  $('fOffers').textContent=givers().length;
   $('trophyLegend').innerHTML=TROPHIES.map(t=>`<div class="lg">${cup(t.color,28)}<div><b>${t.name}</b><small>${t.min?money(t.min)+'+ given':'Any confirmed gift'} · ${t.perk}</small></div></div>`).join('');
   const G=givers(),shown=G.filter(g=>g.featured);
   $('wall').innerHTML=shown.length?shown.map(g=>{const t=g.trophy,big=t.key!=='helper';
@@ -478,8 +479,10 @@ $('authForm').addEventListener('submit',async e=>{e.preventDefault();
   if(!email||password.length<8){$('aErr').textContent='Enter your email and a password of at least 8 characters.';return}
   const role=document.querySelector('input[name=aRole]:checked')?.value;
   if(mode==='up'&&!role){$('aErr').textContent='Choose Organizer, Business or Family / volunteer.';return}
+  const name=$('aName').value.trim();
+  if(mode==='up'&&!name){$('aErr').textContent='Add your business, organization or family name.';return}
   $('aErr').textContent='Working…';
-  const r=mode==='up'?await sb.auth.signUp({email,password,options:{emailRedirectTo:location.origin+location.pathname,data:{role}}}):await sb.auth.signInWithPassword({email,password});
+  const r=mode==='up'?await sb.auth.signUp({email,password,options:{emailRedirectTo:location.origin+location.pathname,data:{role,name}}}):await sb.auth.signInWithPassword({email,password});
   if(r.error){$('aErr').textContent=r.error.message;return}
   if(mode==='up'&&!r.data.session){$('aErr').textContent='Check your email for a link to confirm your account, then sign in.';return}
   $('authForm').hidden=true;$('aPass').value='';
