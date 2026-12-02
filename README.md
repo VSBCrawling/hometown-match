@@ -133,3 +133,9 @@ Setup: run `supabase/families.sql` after `decisions.sql`.
 In **Invite businesses**, organizers can email a business that hasn't joined (name, email, optional note; up to 20 a day, once per address per fundraiser). The email's **Join and help** link opens sign-up with Business selected. When the business signs up with that email, the invitation appears in **Invitations for you**.
 
 Setup: run `supabase/email_invites.sql` after `families.sql`.
+
+## Inviting families
+
+In the **Families** card, organizers can email a family an invitation (up to 30 a day, once per address). The email's **Join and volunteer** link opens sign-up with Family / volunteer selected. When the family signs up or signs in with that email, it is added to the organization already approved.
+
+Setup: run `supabase/family_invites.sql` after `email_invites.sql`.

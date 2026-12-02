@@ -220,10 +220,12 @@ async function loadAll(){
     rebuild();status(signed?'':'Browsing as a guest. Sign in to post, pledge or volunteer.');
     if(!document.activeElement?.closest?.('[data-pform],[data-jform]'))render();
     try{INV=signed?await q(sb.from('invitations').select('*').limit(2000)):[]}catch{INV=[]}
+    try{FI=signed&&myRole==='organizer'?await q(sb.from('family_invites').select('*').limit(2000)):[]}catch{FI=[]}
     try{EI=signed?await q(sb.from('email_invites').select('*').limit(2000)):[]}catch{EI=[]}
     try{BPF=Object.fromEntries((await q(sb.from('business_profiles').select('*').limit(2000))).map(b=>[b.owner,b]))}catch{BPF={}}
     const firstRole=myRole===null;await loadPrefs();await loadRole();if(!loadedOnce){loadedOnce=true;routeBiz()}
-    if(myRole==='business'&&!claimedOnce){claimedOnce=true;try{const n=await q(sb.rpc('claim_email_invites'));if(+n>0){loadAll();status('You have '+n+' new invitation'+(+n>1?'s':'')+' waiting below.')}}catch{}}if(!document.activeElement?.closest?.('[data-pform],[data-jform],[data-invpanel]'))render();if(firstRole&&myRole&&signed&&!tipShown){tipShown=true;roleTip()}tryDeep();
+    if(myRole==='business'&&!claimedOnce){claimedOnce=true;try{const n=await q(sb.rpc('claim_email_invites'));if(+n>0){loadAll();status('You have '+n+' new invitation'+(+n>1?'s':'')+' waiting below.')}}catch{}}
+    if(myRole==='family'&&!claimedOnce){claimedOnce=true;try{const n=await q(sb.rpc('claim_family_invites'));if(+n>0){loadAll();status('You\u2019ve been added to '+(+n>1?n+' organizations':'your organization')+'. Pick a volunteer job below!')}}catch{}}if(!document.activeElement?.closest?.('[data-pform],[data-jform],[data-invpanel]'))render();if(firstRole&&myRole&&signed&&!tipShown){tipShown=true;roleTip()}tryDeep();
   }catch(err){status('The board could not be loaded: '+(err.message||'unknown error'))}
   finally{loading=null;if(again){again=false;loadAll()}}})();
   return loading;
@@ -372,7 +374,7 @@ function roleTip(){
 }
 
 // ── Role views ──────────────────────────────────────────────────────────────
-let INV=[],EI=[],DIR=null,openInvite=null,claimedOnce=false;
+let INV=[],EI=[],FI=[],DIR=null,openInvite=null,claimedOnce=false;
 const canPledge=()=>!me||myRole==='business';
 const viewRole=()=>me&&myRole?myRole:'guest';
 function applyRole(){const r=viewRole();document.body.dataset.role=r;
@@ -387,7 +389,12 @@ function renderDash(){
     ${fp.map(m=>`<div class="req"><b>${esc(m.family)}</b>${m.phone?`<span class="note">${esc(m.phone)}</span>`:''}<span class="tag amb">Asking to join</span><button type="button" class="bn small" data-approve="${esc(m.member)}">Approve</button><button type="button" class="ghost small" data-decline="${esc(m.member)}">Decline</button></div>`).join('')}
     ${fa.length?`<div class="note2"><b>Approved (${fa.length}):</b></div>${fa.map(m=>`<div class="req"><b>${esc(m.family)}</b>${m.phone?`<span class="note">${esc(m.phone)}</span>`:''}<button type="button" class="ghost small" data-decline="${esc(m.member)}">Remove</button></div>`).join('')}`:''}
     ${fd.length?`<details><summary class="note2">Declined (${fd.length})</summary>${fd.map(m=>`<div class="req"><b>${esc(m.family)}</b><button type="button" class="ghost small" data-approve="${esc(m.member)}">Approve instead</button></div>`).join('')}</details>`:''}
-    ${!fm.length?'<div class="note2">No families yet. Share your fundraiser link with your families and ask them to tap “I’m a family member: ask to join”.</div>':''}</div>`;
+    ${!fm.length&&!FI.length?'<div class="note2">No families yet. Invite them by email below, or share your fundraiser link and ask them to tap “I’m a family member: ask to join”.</div>':''}
+    <div class="invmail" id="famInvite"><b>Invite a family by email</b><span class="note2">Invited families are approved automatically when they join with that email.</span>
+      ${FI.length?`<div class="note2">${FI.map(f=>`${esc(f.family_name)} (${esc(f.email)}) · ${f.claimed_by?'joined ✓':'invited, not joined yet'}`).join('<br>')}</div>`:''}
+      <div class="grid2"><label>Family name<input data-finame maxlength="60" placeholder="e.g. The Garcia family"></label><label>Their email<input data-fiemail type="email" maxlength="120" placeholder="parent@example.com"></label>
+      <label class="full">Personal note (optional)<input data-finote maxlength="300" placeholder="e.g. We'd love your help at Basket Bingo!"></label></div>
+      <div class="row" style="margin:0"><button type="button" class="btn outline" data-sendfam="1">Email invitation</button><span class="err" data-fierr></span></div></div></div>`;
   const mine=LIST.filter(l=>l.uid===me&&l.kind!=='offer').sort((a,b)=>(a.status==='done')-(b.status==='done')||String(a.eventDate||a.date||'9').localeCompare(String(b.eventDate||b.date||'9')));
   if(!mine.length){$('dashList').innerHTML='<div class="dempty"><b>You haven’t posted anything yet.</b><span>Post your first fundraiser with a wish list and volunteer jobs.</span><button class="btn primary" data-open="event">Post a fundraiser</button></div>'+famHtml;return}
   const fams=(orgs[me]?.members||[]).length;
@@ -443,6 +450,13 @@ function renderRole(){applyRole();renderDash();renderInvites();renderVol()}
 document.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;
   if(t.dataset.invite){openInvite=openInvite===t.dataset.invite?null:t.dataset.invite;renderDash();
     if(openInvite){DIR=null;renderDash();try{DIR=await q(sb.rpc('business_directory'))}catch{DIR=[]}renderDash()}return}
+  if(t.dataset.sendfam){const p=$('famInvite'),er=p.querySelector('[data-fierr]');
+    const name=p.querySelector('[data-finame]').value.trim(),email=p.querySelector('[data-fiemail]').value.trim(),note=p.querySelector('[data-finote]').value.trim()||null;
+    if(!name||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){er.textContent='Add the family name and a valid email.';return}
+    t.disabled=true;er.textContent='Sending\u2026';
+    try{await q(sb.from('family_invites').insert({family_name:name,email,note}));await loadAll();status('Invitation emailed to '+name+'.')}
+    catch(err){er.textContent=/duplicate|unique/i.test(err.message||'')?'You already invited that email.':/row-level/i.test(err.message||'')?'You can send up to 30 family invitations a day.':'Could not send: '+(err.message||'');t.disabled=false}
+    return}
   if(t.dataset.sendemail){const p=t.closest('.invpanel'),er=p.querySelector('[data-eierr]');
     const name=p.querySelector('[data-einame]').value.trim(),email=p.querySelector('[data-eiemail]').value.trim(),note=p.querySelector('[data-einote]').value.trim()||null;
     if(!name||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){er.textContent='Add the business name and a valid email.';return}
@@ -548,7 +562,7 @@ function showBiz(uid){
   $('bizView').hidden=false;document.body.style.overflow='hidden';setTimeout(()=>$('bizSheet').querySelector('.bclose')?.focus(),30);
 }
 function closeBiz(){$('bizView').hidden=true;document.body.style.overflow='';if(/^#biz-/.test(location.hash))history.replaceState(null,'',location.pathname+location.search)}
-function routeBiz(){if(location.hash==='#signup-business'){history.replaceState(null,'',location.pathname+location.search);if(!me){openAuth('up');const r=document.querySelector('input[name=aRole][value=business]');if(r)r.checked=true}return}const m=location.hash.match(/^#biz-([\w-]{1,64})$/);if(m)showBiz(m[1])}
+function routeBiz(){const su=location.hash.match(/^#signup-(business|family)$/);if(su){history.replaceState(null,'',location.pathname+location.search);if(!me){openAuth('up');const r=document.querySelector(`input[name=aRole][value=${su[1]}]`);if(r)r.checked=true}else if(su[1]==='family')location.hash='#volunteering';return}const m=location.hash.match(/^#biz-([\w-]{1,64})$/);if(m)showBiz(m[1])}
 window.addEventListener('hashchange',routeBiz);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('bizView').hidden)closeBiz()});
 $('bizView').addEventListener('click',e=>{if(e.target===$('bizView'))closeBiz()});
