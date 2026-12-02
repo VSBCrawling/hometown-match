@@ -4,8 +4,8 @@ A free web app that connects local charities, schools and teams with local busin
 
 - **Events** with a wish list (gift baskets, food vendors, a venue, sponsors) that businesses pledge against
 - **Season sponsorships** with Gold, Silver and Bronze levels, prices, benefits and limited spots
-- **Family volunteers**: only families an organiser approves can sign up for volunteer jobs
-- **Supporters wall** advertising businesses once the organiser confirms their gift
+- **Family volunteers**: only families an organizer approves can sign up for volunteer jobs
+- **Supporters wall** advertising businesses once the organizer confirms their gift
 - **Needs and offers** for everything else, with suggested matches
 
 Anyone can browse. People sign in with an email and password to post, pledge or volunteer.

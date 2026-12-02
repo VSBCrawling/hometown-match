@@ -55,16 +55,16 @@ create table if not exists public.pledge_contacts (
   contact     text not null check (char_length(contact) between 1 and 120)
 );
 
--- Organiser's "Confirm received": puts a pledge on the supporters wall.
+-- Organizer's "Confirm received": puts a pledge on the supporters wall.
 create table if not exists public.confirmations (
   pledge_id   uuid primary key references public.pledges(id) on delete cascade,
   created_at  timestamptz not null default now()
 );
 
--- ── Families of an organisation, and their volunteer sign-ups ─────────────
+-- ── Families of an organization, and their volunteer sign-ups ─────────────
 create table if not exists public.memberships (
   id          uuid primary key default gen_random_uuid(),
-  org_owner   uuid not null references auth.users(id) on delete cascade,  -- the organiser
+  org_owner   uuid not null references auth.users(id) on delete cascade,  -- the organizer
   member      uuid not null default auth.uid() references auth.users(id) on delete cascade,
   family      text not null check (char_length(family) between 1 and 60),
   phone       text check (char_length(phone) <= 40),
@@ -155,29 +155,29 @@ create policy "post listings"   on public.listings for insert to authenticated w
 create policy "edit own"        on public.listings for update to authenticated using (owner = auth.uid()) with check (owner = auth.uid());
 create policy "remove own"      on public.listings for delete to authenticated using (owner = auth.uid());
 
--- Pledges: anyone can read (names, amounts); signed-in people pledge; pledger or organiser can remove.
+-- Pledges: anyone can read (names, amounts); signed-in people pledge; pledger or organizer can remove.
 create policy "read pledges"    on public.pledges for select using (true);
 create policy "make pledges"    on public.pledges for insert to authenticated with check (owner = auth.uid());
 create policy "withdraw pledge" on public.pledges for delete to authenticated using (owner = auth.uid() or public.is_listing_owner(listing_id));
 
--- Pledge contact details: only the pledger and the organiser can see them.
+-- Pledge contact details: only the pledger and the organizer can see them.
 create policy "see contact"     on public.pledge_contacts for select to authenticated
   using (exists (select 1 from pledges p where p.id = pledge_id and p.owner = auth.uid()) or public.is_pledge_listing_owner(pledge_id));
 create policy "add contact"     on public.pledge_contacts for insert to authenticated
   with check (exists (select 1 from pledges p where p.id = pledge_id and p.owner = auth.uid()));
 
--- Confirmations: public (they drive the supporters wall); only the organiser confirms.
+-- Confirmations: public (they drive the supporters wall); only the organizer confirms.
 create policy "read confirmations" on public.confirmations for select using (true);
 create policy "confirm"         on public.confirmations for insert to authenticated with check (public.is_pledge_listing_owner(pledge_id));
 create policy "unconfirm"       on public.confirmations for delete to authenticated using (public.is_pledge_listing_owner(pledge_id));
 
--- Memberships: a family sees its own requests; an organiser sees and decides requests to them.
+-- Memberships: a family sees its own requests; an organizer sees and decides requests to them.
 create policy "see memberships" on public.memberships for select to authenticated using (member = auth.uid() or org_owner = auth.uid());
 create policy "ask to join"     on public.memberships for insert to authenticated with check (member = auth.uid() and status = 'pending' and org_owner <> auth.uid());
 create policy "decide"          on public.memberships for update to authenticated using (org_owner = auth.uid()) with check (org_owner = auth.uid());
 create policy "leave or remove" on public.memberships for delete to authenticated using (member = auth.uid() or org_owner = auth.uid());
 
--- Sign-ups: only approved families of the organiser can sign up; names visible to the organiser and those families.
+-- Sign-ups: only approved families of the organizer can sign up; names visible to the organizer and those families.
 create policy "see signups"     on public.signups for select to authenticated
   using (member = auth.uid() or public.is_listing_owner(listing_id) or public.is_approved_family(listing_id));
 create policy "sign up"         on public.signups for insert to authenticated
