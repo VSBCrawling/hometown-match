@@ -3,5 +3,5 @@
 <circle cx="156" cy="132" r="50" fill="#4d88ff"/><circle cx="356" cy="132" r="50" fill="#ffb400"/>
 <path d="M76 420 c0-104 26-190 80-198 c38 0 66 36 100 84" fill="none" stroke="#4d88ff" stroke-width="64" stroke-linecap="round"/>
 <path d="M436 420 c0-104 -26-190 -80-198 c-38 0 -66 36 -100 84" fill="none" stroke="#ffb400" stroke-width="64" stroke-linecap="round"/>
-<path d="M256 444c-32-26-84-54-84-98 0-38 50-48 84-10 34-38 84-28 84 10 0 44-52 72-84 98z" fill="#ff4d6d"/>
+<path d="M256 444c-32-26-84-54-84-98 0-38 50-48 84-10 34-38 84-28 84 10 0 44-52 72-84 98z" fill="#4cc6ff"/>
 </svg>
