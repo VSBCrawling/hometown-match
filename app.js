@@ -20,9 +20,22 @@ $('fCat').innerHTML=opts;
 const TPL={
   bingo:{title:'Basket Bingo Night',items:[['Gift baskets for prizes','goods',20],['Hall or room for about 120 people','venue',1],['Snacks and drinks','food',1],['Game sponsors','sponsor',3]],jobs:[['Sell bingo cards','6:30 to 7:30 PM',3],['Call numbers','7:00 to 9:00 PM',2],['Set up and clean up','5:30 PM and 9:00 PM',4]],perks:'Your business named on the basket tag and called out when it is won, plus a spot on the supporters wall.'},
   gameday:{title:'Warriors Day',items:[['Food vendors','food',4],['Gift baskets for the raffle','goods',10],['Banner sponsors','sponsor',5],['Cash donations','cash',1]],jobs:[['Raffle table','10 AM to 12 PM',2],['Concession stand','11 AM to 2 PM',4],['Set up and clean up','9 AM and 3 PM',4]],perks:'Your business on a banner at the field, a shout-out over the speakers, and a spot on the supporters wall.'},
-  blank:{title:'',items:[['','goods',1]],jobs:[],perks:''}};
+  poker:{label:'Poker night',title:'Poker Night Fundraiser',items:[['Hall or room with tables','venue',1],['Gift baskets and prizes for top players','goods',8],['Food and drinks','food',1],['Table sponsors','sponsor',10],['Cash donations','cash',1]],jobs:[['Check-in and registration','6:00 to 7:00 PM',2],['Dealers','7:00 to 11:00 PM',6],['Food and drink table','6:30 to 10:00 PM',3],['Set up and clean up','5:00 PM and 11:00 PM',4]],perks:'Your business name on a poker table sign, a thank-you announcement, and a spot on the supporters wall.'},
+  golf:{label:'Golf outing',title:'Charity Golf Outing',items:[['Hole sponsors','sponsor',18],['Prizes for longest drive and closest to the pin','goods',6],['Lunch or dinner for golfers','food',1],['Raffle baskets','goods',10],['Cash donations','cash',1]],jobs:[['Golfer check-in','7:00 to 9:00 AM',3],['Hole contests','9:00 AM to 2:00 PM',4],['Raffle table','12:00 to 4:00 PM',2]],perks:'Your sign on a hole all day, your name in the program, and a spot on the supporters wall.'},
+  run:{label:'5K or fun run',title:'Community 5K Fun Run',items:[['Shirt sponsors (logo on race shirts)','sponsor',10],['Water and snacks for runners','food',1],['Prizes for age-group winners','goods',12],['Printing for bibs and signs','services',1],['Cash donations','cash',1]],jobs:[['Registration and bib pickup','7:00 to 8:00 AM',4],['Water stations','8:00 to 10:00 AM',6],['Course marshals','8:00 to 10:00 AM',8],['Finish line and timing','8:00 to 10:30 AM',3]],perks:'Your logo on the race shirt, a sign at the finish line, and a spot on the supporters wall.'},
+  dinner:{label:'Spaghetti dinner',title:'Spaghetti Dinner Night',items:[['Pasta, sauce and bread','food',1],['Desserts','food',4],['Hall or kitchen','venue',1],['Raffle baskets','goods',8],['Paper goods and supplies','goods',1]],jobs:[['Cooks','3:00 to 7:00 PM',4],['Servers','5:00 to 8:00 PM',6],['Tickets and door','4:30 to 7:30 PM',2],['Clean up','7:30 to 9:00 PM',4]],perks:'Your business thanked on the menu and table cards, plus a spot on the supporters wall.'},
+  trivia:{label:'Trivia night',title:'Trivia Night',items:[['Hall or restaurant space','venue',1],['Prizes for winning teams','goods',6],['Snacks and drinks','food',1],['Round sponsors','sponsor',8]],jobs:[['Check-in','6:00 to 7:00 PM',2],['Score keepers','7:00 to 10:00 PM',3],['Set up and clean up','5:30 PM and 10:00 PM',3]],perks:'Your business named as a round sponsor during the night, and a spot on the supporters wall.'},
+  raffle:{label:'Gift basket raffle',title:'Gift Basket Raffle',items:[['Gift baskets','goods',30],['Gift cards','goods',15],['Printing for tickets and flyers','services',1],['Place to display baskets','venue',1]],jobs:[['Sell raffle tickets','Weekends before the drawing',6],['Basket display table','Day of the drawing',3],['Drawing and prize pickup','Drawing time',2]],perks:'Your business named on the basket tag and announced at the drawing, plus a spot on the supporters wall.'},
+  breakfast:{label:'Pancake breakfast',title:'Pancake Breakfast',items:[['Pancake mix, syrup and butter','food',1],['Coffee and juice','food',1],['Hall or kitchen','venue',1],['Raffle prizes','goods',6]],jobs:[['Cooks','6:30 to 11:00 AM',4],['Servers','7:00 to 11:00 AM',4],['Tickets and door','7:00 to 11:00 AM',2],['Clean up','11:00 AM to 12:30 PM',4]],perks:'Your business thanked on the placemats or signs, and a spot on the supporters wall.'},
+  carwash:{label:'Car wash',title:'Charity Car Wash',items:[['Parking lot to host','venue',1],['Soap, sponges and towels','goods',1],['Water and snacks for volunteers','food',1],['Banner and sign printing','services',1]],jobs:[['Washers','9:00 AM to 12:00 PM',8],['Washers','12:00 to 3:00 PM',8],['Sign holders','9:00 AM to 3:00 PM',4],['Cash box','9:00 AM to 3:00 PM',2]],perks:'Your business thanked on our signs and social media, and a spot on the supporters wall.'},
+  bbq:{label:'Chicken BBQ',title:'Chicken BBQ Fundraiser',items:[['Chicken halves','food',300],['Sides and rolls','food',1],['Pits, grills or a cooking space','venue',1],['Takeout containers and supplies','goods',1],['Cash donations','cash',1]],jobs:[['Pit crew','6:00 AM to 12:00 PM',6],['Packing dinners','11:00 AM to 2:00 PM',6],['Ticket sales and pickup','11:00 AM to 2:00 PM',3]],perks:'Your business thanked on our signs and social media, and a spot on the supporters wall.'},
+  auction:{label:'Silent auction',title:'Silent Auction Night',items:[['Auction items and experiences','goods',25],['Gift cards','goods',15],['Venue','venue',1],['Appetizers and drinks','food',1],['Event sponsor','sponsor',2]],jobs:[['Check-in and bid numbers','6:00 to 7:00 PM',3],['Auction tables','6:00 to 9:00 PM',4],['Checkout','9:00 to 10:00 PM',3]],perks:'Your business named on the item card and auction program, and a spot on the supporters wall.'},
+  carnival:{label:'Community carnival or festival',title:'Community Carnival',items:[['Food vendors','food',6],['Game prizes','goods',20],['Ride or bounce house sponsor','sponsor',3],['Raffle baskets','goods',10],['Tents, tables and chairs','venue',1]],jobs:[['Game booths','11:00 AM to 2:00 PM',8],['Game booths','2:00 to 5:00 PM',8],['Ticket booth','11:00 AM to 5:00 PM',2],['Set up and clean up','9:00 AM and 5:00 PM',8]],perks:'Your business on a banner at the carnival, a booth spot if you like, and a spot on the supporters wall.'},
+  blank:{label:'Blank event',title:'',items:[['','goods',1]],jobs:[],perks:''}};
+TPL.bingo.label='Basket bingo';TPL.gameday.label='Game day (like Warriors Day)';
 function addItemRow(name='',cat='goods',qty=1){const d=document.createElement('div');d.className='shrow';d.innerHTML=`<input aria-label="Item" maxlength="70" placeholder="e.g. Gift baskets" value="${esc(name)}"><select aria-label="Kind of help">${CATS.map(([k,v])=>`<option value="${k}"${k===cat?' selected':''}>${v}</option>`).join('')}</select><input aria-label="How many" type="number" min="1" max="500" value="${esc(qty)}"><button type="button" class="ghost small" data-rmshift>Remove</button>`;$('fItems').appendChild(d)}
-function applyTpl(k){const t=TPL[k];if(!t)return;
+let HINT0=null;
+function applyTpl(k){if(HINT0===null)HINT0=$('formHint').textContent;if(String(k).startsWith('copy:')){copyEvent(k.slice(5));return}$('formHint').textContent=HINT0;const t=TPL[k];if(!t)return;
   if(!$('fTitle').value.trim()||Object.values(TPL).some(x=>x.title===$('fTitle').value.trim()))$('fTitle').value=t.title;
   $('fItems').innerHTML='';t.items.forEach(i=>addItemRow(...i));
   $('fShifts').innerHTML='';t.jobs.forEach(j=>addShiftRow(...j));
@@ -173,7 +186,7 @@ function openForm(kind){editingId=null;fImgBlob=undefined;fImgCurrent=null;showF
   $('fDateLabel').textContent=kind==='season'?'Sign up by (optional)':'Needed by (optional)';
   $('fTiers').innerHTML='';if(kind==='season'){const sv=(ORGP[ACT||me]?.levels||[]);if(sv.length)sv.forEach(t=>addTierRow(t.name,t.price,t.spots,t.benefits));else DEF_TIERS.forEach(t=>addTierRow(...t))}
   $('fAmtLabel').textContent=kind==='offer'?'Value of offer ($, optional)':kind==='event'||kind==='season'?'Fundraising goal ($, optional)':'Amount needed ($, optional)';
-  $('fShifts').innerHTML='';$('fItems').innerHTML='';if(kind==='event'){$('fTpl').value='bingo';applyTpl('bingo')}
+  $('fShifts').innerHTML='';$('fItems').innerHTML='';if(kind==='event'){fillTplOptions();$('fTpl').value='bingo';applyTpl('bingo')}
   $('fSubmit').className=kind==='offer'?'bo':'bn';$('fErr').textContent='';$('fOrg').focus()}
 function addShiftRow(job='',time='',spots=2){const d=document.createElement('div');d.className='shrow';d.innerHTML=`<input aria-label="Job" maxlength="60" placeholder="Job" value="${esc(job)}"><input aria-label="Time" maxlength="40" placeholder="Time" value="${esc(time)}"><input aria-label="Spots" type="number" min="1" max="50" value="${esc(spots)}"><button type="button" class="ghost small" data-rmshift>Remove</button>`;$('fShifts').appendChild(d)}
 $('addShift').onclick=()=>addShiftRow();
@@ -420,7 +433,7 @@ function renderDash(){
     const total=ps.reduce((s,p)=>s+(+p.amount||0),0),jobs=(l.shifts||[]).reduce((s,j)=>s+(shiftN(l.id,j.id)),0),spots=(l.shifts||[]).reduce((s,j)=>s+(+j.spots||0),0);
     return `<div class="drow"><div class="dtop"><div><h3 class="dtitle">${l.image_url?`<img class="dthumb" src="${esc(l.image_url)}" alt="" loading="lazy">`:''}${esc(l.title)}</h3><div class="dmeta">${esc(KIND[l.kind]||'')}${l.eventDate?' · '+esc(fmtDate(l.eventDate)):''} · ${esc(l.town)}${l.status==='done'?' · finished':''}</div></div>
       <div class="dstats">${todo?`<span class="dstat" style="background:#fff1d6;color:#8a4b00">${todo} to review</span>`:''}<span class="dstat">${ps.length} pledge${ps.length===1?'':'s'}${total?' · '+money(total):''}</span><span class="dstat">${l.confirmed.length} received</span>${spots?`<span class="dstat">${jobs} of ${spots} volunteer spots</span>`:''}<span class="dstat">${inv.length+EI.filter(e=>e.listing_id===l.id&&!e.claimed_by).length} invited</span></div></div>
-      <div class="dacts"><button type="button" class="btn primary" data-invite="${esc(l.id)}">${openInvite===l.id?'Close':'Invite businesses'}</button><button type="button" class="btn outline" data-edit="${esc(l.id)}">Edit</button><a class="btn outline" href="#l-${esc(l.id)}">View and manage</a></div>
+      <div class="dacts"><button type="button" class="btn primary" data-invite="${esc(l.id)}">${openInvite===l.id?'Close':'Invite businesses'}</button><button type="button" class="btn outline" data-edit="${esc(l.id)}">Edit</button>${l.kind==='event'?`<button type="button" class="btn outline" data-copyev="${esc(l.id)}">Copy</button>`:''}<a class="btn outline" href="#l-${esc(l.id)}">View and manage</a></div>
       ${openInvite===l.id?invitePanel(l,inv):''}</div>`})+famHtml+teamHtml();
 }
 function invitePanel(l,inv){
@@ -768,6 +781,27 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button,a')
     t.disabled=true;try{await q(sb.from('memberships').insert({org_owner:t.dataset.orgjoin,family:fam,phone:ph||null}));await loadAll();showOrg(t.dataset.orgjoin);status('Request sent. You’ll get an email when you’re approved.')}
     catch(err){er.textContent=/duplicate|unique/i.test(err.message||'')?'You already asked to join.':'Could not send: '+(err.message||'');t.disabled=false}}
 });
+
+// ── Event templates and copying a past event ────────────────────────────────
+function fillTplOptions(){
+  const order=['bingo','poker','golf','run','dinner','trivia','raffle','breakfast','carwash','bbq','auction','carnival','gameday','blank'];
+  const mineEv=LIST.filter(l=>isMine(l)&&l.kind==='event').sort((a,b)=>String(b.eventDate).localeCompare(String(a.eventDate)));
+  $('fTpl').innerHTML=`<optgroup label="Start from a template">${order.map(k=>`<option value="${k}">${esc(TPL[k].label)}</option>`).join('')}</optgroup>`
+    +(mineEv.length?`<optgroup label="Copy one of your events">${mineEv.map(l=>`<option value="copy:${esc(l.id)}">${esc(l.title)}${l.eventDate?' ('+esc(fmtDate(l.eventDate))+')':''}</option>`).join('')}</optgroup>`:'');
+}
+function copyEvent(id){const l=LIST.find(x=>x.id===id);if(!l)return;
+  const set=(i,v)=>{$(i).value=v??''};
+  set('fOrg',l.org);set('fTown',l.town);set('fTitle',l.title);set('fAmt',+l.amount||'');set('fContact',l.contact);set('fDetails',l.details);
+  set('fTime',/^\d{1,2}:\d{2}$/.test(l.time||'')?l.time:'');set('fVenue',l.venue);set('fPerks',l.perks);set('fEDate','');
+  $('fItems').innerHTML='';(l.items||[]).forEach(it=>addItemRow(it.name,it.cat,it.qty));if(!(l.items||[]).length)addItemRow();
+  $('fShifts').innerHTML='';(l.shifts||[]).forEach(s=>addShiftRow(s.job,s.time,s.spots));
+  fImgBlob=undefined;fImgCurrent=l.image_url||null;showFImg(fImgCurrent);
+  $('formHint').textContent='Copied from '+l.title+'. Set the new date, check the details, then tap Post.';
+  setTimeout(()=>$('fEDate').focus(),50);
+}
+document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t||!t.dataset.copyev)return;
+  if(!canPost()){status('Your organizer account is waiting for approval.');return}
+  openForm('event');$('fTpl').value='copy:'+t.dataset.copyev;applyTpl('copy:'+t.dataset.copyev);setTimeout(()=>$('form').scrollIntoView({block:'start'}),60)});
 // ── Sign in ─────────────────────────────────────────────────────────────────
 let myRole=null,myEmail='',tipShown=false;
 const ROLE_NAMES={organizer:'Organizer',business:'Business',family:'Family / volunteer'};
