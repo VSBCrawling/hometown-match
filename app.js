@@ -458,8 +458,23 @@ function renderAuth(email){if(email!==undefined)myEmail=email;email=myEmail;try{
 }
 function openAuth(){$('authForm').hidden=false;$('aErr').textContent='';$('aEmail').focus();$('authForm').scrollIntoView({block:'center'})}
 $('aCancel').onclick=()=>{$('authForm').hidden=true};
+$('resetForm').addEventListener('submit',async e=>{e.preventDefault();
+  const p1=$('rPass').value,p2=$('rPass2').value;
+  if(p1.length<8){$('rpErr').textContent='Use 8 or more characters.';return}
+  if(p1!==p2){$('rpErr').textContent='The two passwords don’t match.';return}
+  $('rpErr').textContent='Saving…';
+  const r=await sb.auth.updateUser({password:p1});
+  if(r.error){$('rpErr').textContent=r.error.message;return}
+  $('resetForm').hidden=true;$('rPass').value=$('rPass2').value='';status('Your password has been changed. You are signed in.');
+});
 $('authForm').addEventListener('submit',async e=>{e.preventDefault();
   const mode=e.submitter?.dataset.mode||'in',email=$('aEmail').value.trim(),password=$('aPass').value;
+  if(mode==='forgot'){
+    if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){$('aErr').textContent='Enter your email above first, then tap Forgot password.';return}
+    $('aErr').textContent='Sending…';
+    const r=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});
+    $('aErr').textContent=r.error?(/rate limit/i.test(r.error.message)?'Too many emails were sent recently. Please try again in an hour.':r.error.message):'If that email has an account, a reset link is on its way. Check your inbox and spam folder.';
+    return}
   if(!email||password.length<8){$('aErr').textContent='Enter your email and a password of at least 8 characters.';return}
   const role=document.querySelector('input[name=aRole]:checked')?.value;
   if(mode==='up'&&!role){$('aErr').textContent='Choose Organizer, Business or Family / volunteer.';return}
@@ -476,7 +491,7 @@ const cfg=window.HM_CONFIG||{};
 if(!cfg.url||!cfg.key||!window.supabase){status('This board is not connected to its database yet.');document.querySelectorAll('[data-open]').forEach(b=>b.disabled=true)}
 else{
   sb=window.supabase.createClient(cfg.url,cfg.key);
-  sb.auth.onAuthStateChange((_e,session)=>{const id=session?.user?.id||null;const changed=id!==me;me=id;canWrite=!!me;renderAuth(session?.user?.email);if(changed){openPledge=null;openJoin=null;soon()}});
+  sb.auth.onAuthStateChange((_e,session)=>{if(_e==='PASSWORD_RECOVERY'){$('authForm').hidden=true;$('resetForm').hidden=false;setTimeout(()=>{$('rPass').focus();$('resetForm').scrollIntoView({block:'center'})},50)}const id=session?.user?.id||null;const changed=id!==me;me=id;canWrite=!!me;renderAuth(session?.user?.email);if(changed){openPledge=null;openJoin=null;soon()}});
   loadAll();
   sb.channel('board').on('postgres_changes',{event:'*',schema:'public'},soon).subscribe();
 }

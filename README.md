@@ -87,3 +87,13 @@ Until the sender is stored, no texts are sent. Each text is about 200 characters
 | Family / volunteer | **Your volunteering** | Ask to join an organization; sign up for volunteer jobs |
 
 The rules are enforced by the database. Run `supabase/permissions.sql` after `roles.sql` (and again whenever `schema.sql` is re-run). Business offers are retired: nobody can post new ones and old ones are hidden.
+
+## Forgotten passwords
+
+**Forgot password?** on the sign-in box emails a reset link; the link opens the site with a **Choose a new password** box.
+
+For these emails to send reliably, point Supabase at Brevo's mail server (Supabase's built-in email only sends a few per hour):
+
+1. Brevo › **Settings › SMTP & API › SMTP**: note the **Login** and click **Generate a new SMTP key**.
+2. Supabase › **Authentication › Emails › SMTP Settings**: turn on custom SMTP and enter host `smtp-relay.brevo.com`, port `587`, the Brevo login as username, the SMTP key as password, your verified sender email, and sender name `Hometown Match`.
+3. Supabase › **Authentication › URL Configuration**: Site URL `https://vsbcrawling.github.io/hometown-match/` (and the same under Redirect URLs).
