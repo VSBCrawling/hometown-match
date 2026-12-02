@@ -331,6 +331,9 @@ button.bn,button.bo,button.bs,button.be,button.ghost{border-radius:10px}
 .orghead{display:flex;gap:12px;align-items:center;margin:14px 0 2px}
 .orghead b{display:block;font:800 18px Figtree,Inter,sans-serif}
 .orginit{width:44px;height:44px;border-radius:10px;background:var(--alt);display:grid;place-items:center;font:800 16px Figtree,sans-serif;color:var(--mute);flex:none}
+@keyframes flash{0%,100%{box-shadow:var(--shadow)}30%{box-shadow:0 0 0 4px #0a5cff55}}
+.card.flash{animation:flash 1.2s ease 2}
+@media(prefers-reduced-motion:reduce){.card.flash{animation:none;outline:3px solid #0a5cff55}}
 .prefs{margin-top:16px;border-top:1px solid var(--rule);padding-top:16px}
 .prefs .asks{margin-top:6px}
 .filled{background:#e8efff;color:#0a5cff;border-radius:8px;padding:8px 12px;font-size:14px;margin-bottom:12px}
@@ -589,7 +592,7 @@ button.bn,button.bo,button.bs,button.be,button.ghost{border-radius:10px}
   <p class="small"><a href="/privacy/" style="color:#c9d4ec">Privacy Policy</a> · <a href="/terms/" style="color:#c9d4ec">Terms of Use</a> · <a href="mailto:hello@hometownmatch.org" style="color:#c9d4ec">hello@hometownmatch.org</a></p>
 </div></footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="config.js?v=202612021951"></script>
-<script src="app.js?v=202612021951"></script>
+<script src="config.js?v=202612021956"></script>
+<script src="app.js?v=202612021956"></script>
 </body>
 </html>

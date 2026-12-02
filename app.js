@@ -91,7 +91,7 @@ function pledgeList(l,ps){
     ${acts?`<div class="mine">${acts}</div>`:''}</div>`}).join('')}</div>`}
 
 function ownerBtns(l){const mine=isMine(l),done=l.status==='done';
-  return `<div class="mine">${mine?`<button type="button" class="bn small" data-edit="${esc(l.id)}">Edit</button><button type="button" class="ghost small" data-done="${esc(l.id)}">${done?'Reopen':l.kind==='event'||l.kind==='season'?'Mark finished':'Mark fulfilled'}</button><button type="button" class="ghost small" data-del="${esc(l.id)}">Remove</button>`:canWrite?`<button type="button" class="ghost small" data-report="${esc(l.id)}">Report</button>`:''}</div>`}
+  return `<div class="mine"><button type="button" class="ghost small" data-share="${esc(l.id)}">Share</button>${mine?`<button type="button" class="bn small" data-edit="${esc(l.id)}">Edit</button><button type="button" class="ghost small" data-done="${esc(l.id)}">${done?'Reopen':l.kind==='event'||l.kind==='season'?'Mark finished':'Mark fulfilled'}</button><button type="button" class="ghost small" data-del="${esc(l.id)}">Remove</button>`:canWrite?`<button type="button" class="ghost small" data-report="${esc(l.id)}">Report</button>`:''}</div>`}
 
 function progress(l,ps){const total=ps.reduce((s,p)=>s+(+p.amount||0),0);
   return +l.amount>0?`<div class="prog"><div style="width:${Math.min(100,total/l.amount*100)}%"></div></div><div class="note">${money(total)} pledged of ${money(l.amount)} goal</div>`:''}
@@ -234,7 +234,7 @@ async function loadAll(){
     setTeam();
     try{EI=signed?await q(sb.from('email_invites').select('*').limit(2000)):[]}catch{EI=[]}
     try{BPF=Object.fromEntries((await q(sb.from('business_profiles').select('*').limit(2000))).map(b=>[b.owner,b]))}catch{BPF={}}
-    const firstRole=myRole===null;await loadPrefs();await loadRole();await loadApproval();if(!loadedOnce){loadedOnce=true;routeBiz()}
+    const firstRole=myRole===null;await loadPrefs();await loadRole();await loadApproval();if(!loadedOnce){loadedOnce=true;routeBiz();routeListing()}
     if(myRole==='business'&&!claimedOnce){claimedOnce=true;try{const n=await q(sb.rpc('claim_email_invites'));if(+n>0){loadAll();status('You have '+n+' new invitation'+(+n>1?'s':'')+' waiting below.')}}catch{}}
     if(myRole==='organizer'&&!claimedOnce){claimedOnce=true;try{const n=await q(sb.rpc('claim_co_organizer'));if(+n>0){loadAll();status('You\u2019ve joined the organizing team. The organization\u2019s fundraisers are now on your dashboard.')}}catch{}}
     if(myRole==='family'&&!claimedOnce){claimedOnce=true;try{const n=await q(sb.rpc('claim_family_invites'));if(+n>0){loadAll();status('You\u2019ve been added to '+(+n>1?n+' organizations':'your organization')+'. Pick a volunteer job below!')}}catch{}}if(!document.activeElement?.closest?.('[data-pform],[data-jform],[data-invpanel]'))render();if(firstRole&&myRole&&signed&&!tipShown){tipShown=true;roleTip()}tryDeep();
@@ -671,6 +671,18 @@ function groupByOrg(list,rowFn){
 }
 // Reuse the organization's logo when posting a new fundraiser for it.
 $('fOrg').addEventListener('change',()=>{if(editingId||fImgBlob!==undefined)return;const u=orgLogo(orgKey({org:$('fOrg').value}));fImgCurrent=u;showFImg(u)});
+
+// ── Share a fundraiser ──────────────────────────────────────────────────────
+const linkFor=l=>location.origin+location.pathname+'#l-'+l.id;
+document.addEventListener('click',async e=>{const t=e.target.closest('[data-share]');if(!t)return;
+  const l=LIST.find(x=>x.id===t.dataset.share);if(!l)return;
+  const url=linkFor(l),text=`${l.title} · ${l.org}${l.eventDate?' · '+fmtDate(l.eventDate):''}. Help out on Hometown Match:`;
+  try{if(navigator.share){await navigator.share({title:l.title,text,url});return}}catch(err){if(err?.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(url);t.textContent='Link copied ✓';setTimeout(()=>{t.textContent='Share'},2500)}
+  catch{window.prompt('Copy this link to share:',url)}
+});
+function routeListing(){const m=location.hash.match(/^#l-([0-9a-f-]{36})$/i);if(!m)return;const el=document.getElementById('l-'+m[1]);if(!el)return;
+  setTimeout(()=>{el.scrollIntoView({block:'start'});el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),2400)},80)}
 // ── Sign in ─────────────────────────────────────────────────────────────────
 let myRole=null,myEmail='',tipShown=false;
 const ROLE_NAMES={organizer:'Organizer',business:'Business',family:'Family / volunteer'};
