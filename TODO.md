@@ -6,7 +6,7 @@
 ## Ideas and later
 - [ ] True multi-organization accounts (one login chairing several organizations, each with its own families and co-organizers).
 - [ ] Text (SMS) alerts for businesses (built, switched off until Brevo SMS sender registration).
-- [ ] Printable basket list for event night (each basket, contents, value, donor).
+- [ ] **One-page day-of-event sheet** to print: event details and contacts, every sponsor and business with what they gave (baskets, food, prizes, sponsor levels) and whether it was received, volunteer roles with times and the families signed up, and a set-up checklist. Covers the printable basket list (each basket, contents, value, donor).
 - [ ] Branded password reset email template.
 - [ ] Supabase Pro plan once real groups use the site (no pausing, daily backups).
 - [ ] Have a lawyer review the Privacy Policy and Terms of Use; add the legal operator name and governing state.

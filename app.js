@@ -364,19 +364,23 @@ $('prefsForm').addEventListener('submit',async e=>{e.preventDefault();
   const phone=normPhone(v('pPhone'));
   if(v('pPhone')&&!phone){$('pMsg').textContent='Check the mobile number (10 digits for US numbers).';return}
   if($('pSms').checked&&!phone){$('pMsg').textContent='Add a mobile number for text alerts.';return}
-  const row={phone:phone||null,sms:$('pSms').checked&&!!phone,owner:me,org:v('pOrg'),email:v('pEmail'),town:v('pTown'),contact:v('pContact')||null,usual_gift:v('pGift')||null,usual_value:v('pValue')===''?null:Math.max(0,+v('pValue')),
+  const row={...(phone?{phone,sms:$('pSms').checked}:{}),owner:me,org:v('pOrg'),email:v('pEmail'),town:v('pTown'),contact:v('pContact')||null,usual_gift:v('pGift')||null,usual_value:v('pValue')===''?null:Math.max(0,+v('pValue')),
     website:safeUrl(v('pWebsite'))||null,tagline:v('pTagline')||null,alerts:$('pOn').checked,listed:$('pListed').checked,cats:[...$('pCats').querySelectorAll('input:checked')].map(i=>i.value),updated_at:new Date().toISOString()};
   try{await q(sb.from('business_prefs').upsert(row,{onConflict:'owner'}));await loadPrefs();$('prefsForm').hidden=true}
-  catch(err){$('pMsg').textContent=/business_prefs/.test(err.message||'')?'Alerts are not switched on for this site yet.':'Could not save: '+(err.message||'')}
+  catch(err){const m=err.message||'';$('pMsg').textContent=/relation .*business_prefs.* does not exist|Could not find the table/i.test(m)?'Alerts are not switched on for this site yet.':/'(phone|sms)' column/.test(m)?'Text alerts aren’t switched on yet. Clear the mobile number and save again.':'Could not save: '+m}
 });
 function prefill(){
-  if(!openPledge||!myPrefs)return;const f=document.querySelector(`[data-pform="${openPledge}"]`);if(!f||f.dataset.filled)return;
+  if(!openPledge||!me)return;const f=document.querySelector(`[data-pform="${openPledge}"]`);if(!f||f.dataset.filled)return;
   const l=LIST.find(x=>x.id===openPledge);if(!l||l.kind==='offer')return;
-  const set=(n,val)=>{if(f.elements[n]&&val!=null&&val!=='')f.elements[n].value=val};
-  set('org',myPrefs.org);set('contact',myPrefs.contact||myPrefs.email);set('tagline',myPrefs.tagline);set('website',(myPrefs.website||'').replace(/^https:\/\//,''));
-  set('amount',myPrefs.usual_value);set('message',myPrefs.usual_gift);
-  if(f.elements.wish){const it=l.items.find(i=>(myPrefs.cats||[]).includes(i.cat));if(it)f.elements.wish.value=it.id}
-  f.dataset.filled='1';f.insertAdjacentHTML('afterbegin','<div class="filled">Filled in with your usual gift. Check it, then tap Send pledge.</div>');
+  // Who you are: your alert settings, else your company profile, else your last pledge, else your sign-in email.
+  const p=myPrefs||{},bp=BPF[me]||{},last=PL.filter(x=>x.uid===me).sort((a,b)=>b.createdAt-a.createdAt)[0]||{};
+  const set=(n,val)=>{if(f.elements[n]&&val!=null&&val!==''&&!f.elements[n].value)f.elements[n].value=val};
+  const org=p.org||bp.name||last.org;
+  set('org',org);set('contact',p.contact||bp.phone||last.contact||p.email||myEmail);set('tagline',p.tagline||last.tagline);set('website',(p.website||bp.website||'').replace(/^https:\/\//,''));
+  set('amount',p.usual_value);set('message',p.usual_gift);
+  if(f.elements.wish&&p.cats){const it=l.items.find(i=>p.cats.includes(i.cat));if(it)f.elements.wish.value=it.id}
+  f.dataset.filled='1';if(!org)return;
+  f.insertAdjacentHTML('afterbegin',`<div class="filled">${myPrefs&&myPrefs.usual_gift?'Filled in with your usual gift. Check it, then tap Send pledge.':'Filled in as '+esc(org)+'. Check it, then tap Send pledge.'}</div>`);
 }
 function tryDeep(){if(!deep)return;const l=LIST.find(x=>x.id===deep);if(!l)return;
   if(!me){status('Sign in to pledge to '+l.title+'.');openAuth();return}
