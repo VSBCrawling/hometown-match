@@ -11,6 +11,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Hometown Match">
+<link rel="preload" as="image" href="main-street.webp" type="image/webp">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -262,6 +263,11 @@ button.bn,button.bo,button.bs,button.be,button.ghost{border-radius:10px}
 .statcard.strip{grid-template-columns:repeat(4,minmax(0,1fr));box-shadow:0 12px 32px rgba(16,24,40,.12);border:1px solid var(--rule)}
 .statcard.strip .stat{border:0;border-right:1px solid #eef1f5}.statcard.strip .stat:last-child{border-right:0}
 @media(max-width:760px){.statcard.strip{grid-template-columns:repeat(2,minmax(0,1fr))}.statcard.strip .stat:nth-child(2){border-right:0}.statcard.strip .stat:nth-child(-n+2){border-bottom:1px solid #eef1f5}}
+.hero{background-color:#0b1e4a;background-image:linear-gradient(90deg,rgba(11,30,74,.94) 0%,rgba(11,30,74,.82) 38%,rgba(11,30,74,.25) 72%,rgba(11,30,74,.05) 100%),url(main-street.jpg);background-image:linear-gradient(90deg,rgba(11,30,74,.94) 0%,rgba(11,30,74,.82) 38%,rgba(11,30,74,.25) 72%,rgba(11,30,74,.05) 100%),image-set(url(main-street.webp) type("image/webp"),url(main-street.jpg) type("image/jpeg"));background-size:cover;background-position:center 40%;min-height:min(78svh,640px);display:flex;align-items:center}
+.hero .heroin{grid-template-columns:minmax(0,640px);width:100%}
+.hero .herotext{text-shadow:0 1px 12px rgba(0,0,0,.25)}
+.photocredit{position:absolute;right:12px;bottom:68px;font-size:11px;color:rgba(255,255,255,.7)}
+@media(max-width:760px){.hero{background-image:linear-gradient(180deg,rgba(11,30,74,.55) 0%,rgba(11,30,74,.88) 55%,rgba(11,30,74,.95) 100%),url(main-street.jpg);background-image:linear-gradient(180deg,rgba(11,30,74,.55) 0%,rgba(11,30,74,.88) 55%,rgba(11,30,74,.95) 100%),image-set(url(main-street-800.webp) type("image/webp"),url(main-street.jpg) type("image/jpeg"));background-position:30% top;min-height:0}}
 .footer{background:var(--navy);color:#c9d4ec;padding-block:40px;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));padding-bottom:calc(40px + env(safe-area-inset-bottom,0px))}
 .footer .logo{color:#fff}
 .footer p{margin:12px 0 0}.footer .small{font-size:14px;color:#8fa0c6}
@@ -285,7 +291,6 @@ button.bn,button.bo,button.bs,button.be,button.ghost{border-radius:10px}
     <p class="lede">Hometown Match connects local charities, schools and teams with the businesses and families who want to help. Post a fundraiser, offer a gift basket, sponsor a season, or sign up to volunteer.</p>
     <div class="cta"><button class="btn primary" data-open="event">Post a fundraiser</button><a class="btn light" href="#fundraisers">See fundraisers</a><a class="btn light" href="#alerts">Business? Get alerts</a></div>
   </div>
-  <img class="heroart" src="hero.svg" width="640" height="480" alt="A hometown main street on fundraiser day: a Basket Bingo tent, local shops, and neighbors handing over a gift basket">
 </div></section>
 
 <div class="statwrap"><div class="wrap">
