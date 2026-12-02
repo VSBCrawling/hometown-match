@@ -73,7 +73,6 @@ function render(){
   const M=[];for(const n of asking)for(const o of offers)if(n.uid!==o.uid&&catsOf(n).includes(o.cat)&&(norm(n.town)===norm(o.town)||!o.town))M.push([n,o]);
   $('matchBand').hidden=!M.length;
   $('matches').innerHTML=M.slice(0,6).map(([n,o])=>`<div class="mcard"><div class="l">${esc(n.org)}<small>${esc(n.title)}</small></div><div class="link" aria-label="matches"></div><div class="r">${esc(o.org)}<small>${esc(o.title)} (${esc(CN[o.cat]||'')})</small></div></div>`).join('');
-  document.querySelectorAll('[data-open]').forEach(b=>b.disabled=!canWrite);
 }
 
 function pledgeList(l,ps){
@@ -284,8 +283,8 @@ document.addEventListener('submit',async e=>{const f=e.target.closest('[data-pfo
 
 // ── Sign in ─────────────────────────────────────────────────────────────────
 function renderAuth(email){
-  $('authbar').innerHTML=me?`<span class="note">Signed in as <b>${esc(email||'')}</b></span><button type="button" class="ghost small" id="signOut">Sign out</button>`
-    :`<span class="note">Browse freely. Sign in to post, pledge or volunteer.</span><button type="button" class="be small" id="signIn">Sign in or create account</button>`;
+  $('authbar').innerHTML=me?`<span class="note" title="${esc(email||'')}">${esc(email||'')}</span><button type="button" class="btn outline" id="signOut">Sign out</button>`
+    :`<button type="button" class="btn outline" id="signIn">Sign in</button><button type="button" class="btn primary" data-open="event">Post a fundraiser</button>`;
 }
 function openAuth(){$('authForm').hidden=false;$('aErr').textContent='';$('aEmail').focus();$('authForm').scrollIntoView({block:'center'})}
 $('aCancel').onclick=()=>{$('authForm').hidden=true};
