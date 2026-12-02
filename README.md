@@ -145,3 +145,13 @@ Setup: run `supabase/family_invites.sql` after `email_invites.sql`.
 The **chair** (the organizer account that runs the organization) adds co-organizers by email in the **Co-organizers** card. When the person signs up or signs in as an Organizer with that email, they can post and edit the organization's fundraisers, accept pledges, approve families and invite businesses and families. Only the chair can add or remove co-organizers; a co-organizer can leave at any time.
 
 Setup: run `supabase/co_organizers.sql` LAST, and again after re-running any earlier setup file (it updates the ownership rules those files create).
+
+## Organizer approval and admins
+
+New organizers can't post until a site admin approves them. Admins see an **Admin** section with waiting organizers (Approve / Decline / Revoke) and reported posts (Remove post / Dismiss), and are emailed about new organizers and reports. Organizers who existed when this was first set up are approved automatically; co-organizers post under their approved chair.
+
+Setup: run `supabase/organizer_approval.sql` LAST (after `co_organizers.sql`), then make yourself an admin with the email you sign in with:
+
+```sql
+insert into site_admins (user_id) select id from auth.users where email = 'you@example.com';
+```

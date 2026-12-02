@@ -222,11 +222,13 @@ async function loadAll(){
     if(!document.activeElement?.closest?.('[data-pform],[data-jform]'))render();
     try{INV=signed?await q(sb.from('invitations').select('*').limit(2000)):[]}catch{INV=[]}
     try{FI=signed&&myRole==='organizer'?await q(sb.from('family_invites').select('*').limit(2000)):[]}catch{FI=[]}
+    try{IS_ADMIN=signed?((await sb.rpc('is_admin')).data===true):false}catch{IS_ADMIN=false}
+    try{ADM=IS_ADMIN?await q(sb.rpc('admin_organizers')):[];REPORTS=IS_ADMIN?await q(sb.from('reports').select('*').order('created_at',{ascending:false}).limit(200)):[]}catch{ADM=[];REPORTS=[]}
     try{TEAM=signed?await q(sb.from('co_organizers').select('*').limit(500)):[]}catch{TEAM=[]}
     setTeam();
     try{EI=signed?await q(sb.from('email_invites').select('*').limit(2000)):[]}catch{EI=[]}
     try{BPF=Object.fromEntries((await q(sb.from('business_profiles').select('*').limit(2000))).map(b=>[b.owner,b]))}catch{BPF={}}
-    const firstRole=myRole===null;await loadPrefs();await loadRole();if(!loadedOnce){loadedOnce=true;routeBiz()}
+    const firstRole=myRole===null;await loadPrefs();await loadRole();await loadApproval();if(!loadedOnce){loadedOnce=true;routeBiz()}
     if(myRole==='business'&&!claimedOnce){claimedOnce=true;try{const n=await q(sb.rpc('claim_email_invites'));if(+n>0){loadAll();status('You have '+n+' new invitation'+(+n>1?'s':'')+' waiting below.')}}catch{}}
     if(myRole==='organizer'&&!claimedOnce){claimedOnce=true;try{const n=await q(sb.rpc('claim_co_organizer'));if(+n>0){loadAll();status('You\u2019ve joined the organizing team. The organization\u2019s fundraisers are now on your dashboard.')}}catch{}}
     if(myRole==='family'&&!claimedOnce){claimedOnce=true;try{const n=await q(sb.rpc('claim_family_invites'));if(+n>0){loadAll();status('You\u2019ve been added to '+(+n>1?n+' organizations':'your organization')+'. Pick a volunteer job below!')}}catch{}}if(!document.activeElement?.closest?.('[data-pform],[data-jform],[data-invpanel]'))render();if(firstRole&&myRole&&signed&&!tipShown){tipShown=true;roleTip()}tryDeep();
@@ -263,7 +265,7 @@ document.addEventListener('click',async e=>{
   const t=e.target.closest('button');if(!t)return;
   if(t.id==='signIn'||t.id==='signUp'){openAuth(t.id==='signIn'?'in':'up');return}
   if(t.id==='signOut'){await sb.auth.signOut();return}
-  if(t.dataset.open){if(!me){openAuth();return}if(myRole&&myRole!=='organizer'){status('Only organizer accounts can post fundraisers.');return}openForm(t.dataset.open);return}
+  if(t.dataset.open){if(!me){openAuth();return}if(myRole&&myRole!=='organizer'){status('Only organizer accounts can post fundraisers.');return}if(!canPost()){status(APPROVAL==='declined'?'Your organizer account wasn\u2019t approved. Write to hello@hometownmatch.org if you think this is a mistake.':'Your organizer account is waiting for approval. We\u2019ll email you as soon as you can post.');return}openForm(t.dataset.open);return}
   if(t.dataset.cat){filterCat=filterCat===t.dataset.cat?'':t.dataset.cat;$('cat').value=filterCat;render();return}
   if(t.dataset.pledge){if(!me){openAuth();return}openPledge=t.dataset.pledge;openTier=t.dataset.tier||null;render();return}
   if('cancelp' in t.dataset){openPledge=null;render();return}
@@ -276,7 +278,8 @@ document.addEventListener('click',async e=>{
     act(()=>l.confirmed.includes(pid)?q(sb.from('confirmations').delete().eq('pledge_id',pid)):q(sb.from('confirmations').insert({pledge_id:pid})));return}
   if(t.dataset.del){if(t.dataset.sure!=='1'){t.dataset.sure='1';t.textContent='Tap again to remove';return}act(()=>q(sb.from('listings').delete().eq('id',t.dataset.del)));return}
   if(t.dataset.report){if(t.dataset.sure!=='1'){t.dataset.sure='1';t.textContent='Tap again to report this post';return}
-    act(async()=>{await q(sb.from('reports').insert({listing_id:t.dataset.report,reason:'Reported from the board'}));status('Thanks. The board owner will review this post.')});return}
+    {const why=window.prompt('What\u2019s wrong with this post? (optional)','');if(why===null){t.dataset.sure='';t.textContent='Report';return}
+    act(async()=>{await q(sb.from('reports').insert({listing_id:t.dataset.report,reason:(why.trim()||'No reason given').slice(0,500)}));status('Thanks. The Hometown Match team will review this post.')})};return}
   if(t.dataset.decline&&t.dataset.sure!=='1'){t.dataset.sure='1';t.textContent=t.textContent==='Remove'?'Tap again to remove':'Tap again to decline';return}
   if(t.dataset.approve||t.dataset.decline){const u=t.dataset.approve||t.dataset.decline;
     act(()=>q(sb.from('memberships').update({status:t.dataset.approve?'approved':'declined'}).in('org_owner',[...MANAGE]).eq('member',u)));return}
@@ -400,9 +403,9 @@ function renderDash(){
       <label class="full">Personal note (optional)<input data-finote maxlength="300" placeholder="e.g. We'd love your help at Basket Bingo!"></label></div>
       <div class="row" style="margin:0"><button type="button" class="btn outline" data-sendfam="1">Email invitation</button><span class="err" data-fierr></span></div></div></div>`;
   const mine=LIST.filter(l=>isMine(l)&&l.kind!=='offer').sort((a,b)=>(a.status==='done')-(b.status==='done')||String(a.eventDate||a.date||'9').localeCompare(String(b.eventDate||b.date||'9')));
-  if(!mine.length){$('dashList').innerHTML='<div class="dempty"><b>You haven’t posted anything yet.</b><span>Post your first fundraiser with a wish list and volunteer jobs.</span><button class="btn primary" data-open="event">Post a fundraiser</button></div>'+famHtml+teamHtml();return}
+  if(!mine.length){$('dashList').innerHTML='<div class="dempty"><b>You haven’t posted anything yet.</b><span>Post your first fundraiser with a wish list and volunteer jobs.</span><button class="btn primary" data-open="event">Post a fundraiser</button></div>'.replace('<div class="dempty">',approvalNote()+'<div class="dempty">')+famHtml+teamHtml();return}
   const fams=(orgs[me]?.members||[]).length;
-  $('dashList').innerHTML=mine.map(l=>{const all=PL.filter(p=>p.listingId===l.id),ps=all.filter(p=>p.state!=='declined'),todo=all.filter(p=>p.state==='pending').length,inv=INV.filter(i=>i.listing_id===l.id);
+  $('dashList').innerHTML=approvalNote()+mine.map(l=>{const all=PL.filter(p=>p.listingId===l.id),ps=all.filter(p=>p.state!=='declined'),todo=all.filter(p=>p.state==='pending').length,inv=INV.filter(i=>i.listing_id===l.id);
     const total=ps.reduce((s,p)=>s+(+p.amount||0),0),jobs=(l.shifts||[]).reduce((s,j)=>s+(shiftN(l.id,j.id)),0),spots=(l.shifts||[]).reduce((s,j)=>s+(+j.spots||0),0);
     return `<div class="drow"><div class="dtop"><div><h3>${esc(l.title)}</h3><div class="dmeta">${esc(KIND[l.kind]||'')}${l.eventDate?' · '+esc(fmtDate(l.eventDate)):''} · ${esc(l.town)}${l.status==='done'?' · finished':''}</div></div>
       <div class="dstats">${todo?`<span class="dstat" style="background:#fff1d6;color:#8a4b00">${todo} to review</span>`:''}<span class="dstat">${ps.length} pledge${ps.length===1?'':'s'}${total?' · '+money(total):''}</span><span class="dstat">${l.confirmed.length} received</span>${spots?`<span class="dstat">${jobs} of ${spots} volunteer spots</span>`:''}<span class="dstat">${inv.length+EI.filter(e=>e.listing_id===l.id&&!e.claimed_by).length} invited</span></div></div>
@@ -616,6 +619,34 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
     catch(err){er.textContent=/duplicate|unique/i.test(err.message||'')?'That email is already on your team.':/row-level/i.test(err.message||'')?'Only the chair can add co-organizers.':'Could not add: '+(err.message||'');t.disabled=false}return}
   if(t.dataset.rmco||t.dataset.leaveco){if(t.dataset.sure!=='1'){t.dataset.sure='1';t.textContent=t.dataset.rmco?'Tap again to remove':'Tap again to leave';return}
     act(()=>q(sb.from('co_organizers').delete().eq('id',t.dataset.rmco||t.dataset.leaveco)))}
+});
+
+// ── Organizer approval and admin ────────────────────────────────────────────
+let APPROVAL=null,IS_ADMIN=false,ADM=[],REPORTS=[];
+async function loadApproval(){APPROVAL=null;if(!me||myRole!=='organizer')return;try{const r=await q(sb.from('organizer_approvals').select('status').eq('user_id',me));APPROVAL=r[0]?.status||'pending'}catch{APPROVAL=null}}
+const canPost=()=>APPROVAL===null||APPROVAL==='approved'||(ACT&&ACT!==me);
+function approvalNote(){
+  if(canPost())return '';
+  return APPROVAL==='declined'?'<div class="banner" style="margin:0">Your organizer account wasn’t approved, so you can’t post fundraisers. If you think this is a mistake, write to hello@hometownmatch.org.</div>'
+    :'<div class="banner" style="margin:0"><b>Your organizer account is waiting for approval.</b> We check every new organizer to keep Hometown Match safe for businesses and families. You’ll get an email as soon as you can post.</div>';
+}
+function renderAdmin(){
+  $('admin').hidden=!IS_ADMIN;if(!IS_ADMIN){$('adminList').innerHTML='';return}
+  const pend=ADM.filter(o=>o.status==='pending'),done=ADM.filter(o=>o.status!=='pending');
+  const orgRow=o=>`<div class="req"><b>${esc(o.name||'(no name)')}</b><span class="note">${esc(o.email)} · joined ${esc(new Date(o.signed_up).toLocaleDateString())}</span>${o.status==='pending'?`<span class="tag amb">Waiting</span><button type="button" class="bn small" data-orgok="${esc(o.id)}">Approve</button><button type="button" class="ghost small" data-orgno="${esc(o.id)}">Decline</button>`:o.status==='approved'?`<span class="tag g">Approved</span><button type="button" class="ghost small" data-orgno="${esc(o.id)}">Revoke</button>`:`<span class="tag x">Declined</span><button type="button" class="ghost small" data-orgok="${esc(o.id)}">Approve instead</button>`}</div>`;
+  const reps=REPORTS.map(r=>{const l=LIST.find(x=>x.id===r.listing_id);return `<div class="req"><b>${l?`<a class="plink" href="#l-${esc(l.id)}">${esc(l.title)}</a>`:'(post already removed)'}</b><span class="note">${l?esc(l.org)+' · ':''}“${esc(r.reason)}” · ${esc(new Date(r.created_at).toLocaleDateString())}</span>${l?`<button type="button" class="ghost small" data-admdel="${esc(l.id)}">Remove post</button>`:''}<button type="button" class="ghost small" data-repok="${esc(r.id)}">Dismiss</button></div>`}).join('');
+  $('adminList').innerHTML=`<div class="drow"><div class="dtop"><div><h3>Organizers</h3><div class="dmeta">New organizers can’t post until you approve them.</div></div>${pend.length?`<span class="dstat" style="background:#fff1d6;color:#8a4b00">${pend.length} waiting</span>`:''}</div>
+      ${pend.map(orgRow).join('')||'<div class="note2">No one is waiting for approval.</div>'}
+      ${done.length?`<details><summary class="note2">All organizers (${done.length})</summary>${done.map(orgRow).join('')}</details>`:''}</div>
+    <div class="drow"><div class="dtop"><div><h3>Reported posts</h3><div class="dmeta">Look at the post, then remove it or dismiss the report.</div></div>${REPORTS.length?`<span class="dstat" style="background:#fff1d6;color:#8a4b00">${REPORTS.length} open</span>`:''}</div>${reps||'<div class="note2">No reports. ✓</div>'}</div>`;
+}
+{const _rr3=renderRole;renderRole=function(){_rr3();renderAdmin()}}
+document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.orgok||t.dataset.orgno){const id=t.dataset.orgok||t.dataset.orgno;
+    if(t.dataset.orgno&&t.dataset.sure!=='1'){t.dataset.sure='1';t.textContent='Tap again to '+(t.textContent==='Revoke'?'revoke':'decline');return}
+    act(()=>q(sb.from('organizer_approvals').upsert({user_id:id,status:t.dataset.orgok?'approved':'declined',decided_by:me,decided_at:new Date().toISOString()},{onConflict:'user_id'})));return}
+  if(t.dataset.admdel){if(t.dataset.sure!=='1'){t.dataset.sure='1';t.textContent='Tap again to remove the post';return}act(()=>q(sb.from('listings').delete().eq('id',t.dataset.admdel)));return}
+  if(t.dataset.repok){act(()=>q(sb.from('reports').delete().eq('id',t.dataset.repok)))}
 });
 // ── Sign in ─────────────────────────────────────────────────────────────────
 let myRole=null,myEmail='',tipShown=false;
