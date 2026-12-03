@@ -690,11 +690,13 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t||
 let TEAM=[],ORGS=[],MANAGE=new Set(),ACT=null;
 function setTeam(){const chairs=TEAM.filter(t=>t.member===me).map(t=>t.chair);MANAGE=new Set(me?[me,...ORGS.map(o=>o.id),...chairs]:[]);
   let saved=null;try{saved=localStorage.getItem('hm-act-'+me)}catch{}
-  const ownUsed=LIST.some(l=>l.uid===me)||!!ORGP[me]||!!(TEAM.some(t=>t.chair===me));
-  ACT=saved&&MANAGE.has(saved)?saved:(ownUsed||!(ORGS.length||chairs.length)?me:(ORGS[0]?.id||chairs[0]))}
+  ACT=saved&&MANAGE.has(saved)&&(saved!==me||showOwn())?saved:(showOwn()?me:(ORGS[0]?.id||chairs[0]))}
+// The login's own (unnamed) organization only shows when it's in use or there's nothing else.
+const ownUsed=()=>LIST.some(l=>l.uid===me)||!!ORGP[me]||TEAM.some(t=>t.chair===me)||FI.some(f=>f.org_owner===me)||(rows.memberships||[]).some(m=>m.org_owner===me);
+const showOwn=()=>ownUsed()||!(ORGS.length||TEAM.some(t=>t.member===me));
 const amChair=o=>o===me||ORGS.some(x=>x.id===o);
 function orgNameFor(o){return ORGP[o]?.name||ORGS.find(x=>x.id===o)?.name||LIST.filter(l=>l.uid===o).sort((a,b)=>b.createdAt-a.createdAt)[0]?.org||(o===me?'Your organization':'Organization')}
-function orgChoices(){const out=[me,...ORGS.map(o=>o.id),...TEAM.filter(t=>t.member===me).map(t=>t.chair)];return [...new Set(out)].map(id=>({id,name:orgNameFor(id),co:!amChair(id)}))}
+function orgChoices(){const out=[...(showOwn()?[me]:[]),...ORGS.map(o=>o.id),...TEAM.filter(t=>t.member===me).map(t=>t.chair)];return [...new Set(out)].map(id=>({id,name:orgNameFor(id),co:!amChair(id)}))}
 function setAct(o){ACT=o;try{localStorage.setItem('hm-act-'+me,o)}catch{}openInvite=null;render();renderAuth()}
 function orgSwitchHtml(){const ch=orgChoices();
   return `<div class="orgswitch"><label><span>Organization</span><select data-actsel aria-label="Switch organization">${ch.map(c=>`<option value="${esc(c.id)}"${c.id===ACT?' selected':''}>${esc(c.name)}${c.co?' (co-organizer)':''}</option>`).join('')}</select></label>
@@ -740,7 +742,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
 // ── Organizer approval and admin ────────────────────────────────────────────
 let APPROVAL=null,IS_ADMIN=false,ADM=[],REPORTS=[],OINV=[],PEND=[],PEND_ERR='';
 async function loadApproval(){APPROVAL=null;if(!me||myRole!=='organizer')return;try{const r=await q(sb.from('organizer_approvals').select('status').eq('user_id',me));APPROVAL=r[0]?.status||'pending'}catch{APPROVAL=null}
-  if(APPROVAL==='pending'){try{if((await sb.rpc('claim_organizer_invite')).data===true){APPROVAL='approved';status('You\u2019re approved to post. Welcome to Hometown Match!')}}catch{}}}
+  if(APPROVAL==='pending'){try{if((await sb.rpc('claim_organizer_invite')).data===true){APPROVAL='approved';status('You\u2019re approved to post. Welcome to Hometown Match!');setTimeout(loadAll,0)}}catch{}}}
 const canPost=()=>APPROVAL===null||APPROVAL==='approved'||(ACT&&ACT!==me);
 function approvalNote(){
   if(canPost())return '';

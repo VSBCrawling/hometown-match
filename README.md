@@ -168,6 +168,10 @@ Organizers create their organization's public page from the dashboard (**Create 
 
 Setup: run `supabase/org_pages.sql` after `organizer_approval.sql`.
 
+## Organizers added with an organization name
+
+Run `supabase/organizer_org.sql` after `multi_org.sql` (and again after re-running `admin_invites.sql`). When an admin adds an organizer and fills in the organization, that organization is created for them, with them as chair, as soon as they sign up. Their dashboard opens straight into it. Running the file also fixes organizers who already signed up from such an invite.
+
 ## Admin page
 
 Admins click the dark **Admin** button at the top (on a phone: the menu, then **Admin**) to open hometownmatch.org/#admin. It shows only the admin tools: site totals, organizers to approve, reported posts, pending invitations and the form to add organizers. **Back to the site** returns to the normal page.
