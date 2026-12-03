@@ -305,7 +305,9 @@ $('form').addEventListener('submit',async e=>{e.preventDefault();
   const v=id=>$(id).value.trim();
   const witems=[...$('fItems').querySelectorAll('.shrow')].map(r=>[r.querySelector('input'),r.querySelector('select'),r.querySelectorAll('input')[1],r]).filter(x=>x[0].value.trim()).map(([n,c,qq,r])=>({id:r.dataset.id||uid4(),name:n.value.trim(),cat:c.value,qty:Math.min(500,Math.max(1,+qq.value||1))}));
   const asks=[...new Set(witems.map(i=>i.cat))];
-  if(!v('fOrg')||!v('fTown')||!v('fTitle')||!v('fContact')){$('fErr').textContent='Please fill in the fields marked *.';return}
+  {const miss=[['fOrg','Organization name'],['fTown','Town or area'],['fTitle',formKind==='event'?'Event name':'Title'],['fContact','Contact']].filter(([id])=>!v(id));
+    document.querySelectorAll('.missing').forEach(x=>x.classList.remove('missing'));
+    if(miss.length){miss.forEach(([id])=>$(id).classList.add('missing'));$('fErr').textContent='Please fill in: '+miss.map(m=>m[1]).join(', ')+'.';const f=$(miss[0][0]);f.scrollIntoView({block:'center',behavior:'smooth'});setTimeout(()=>f.focus({preventScroll:true}),350);return}}
   const tiers=[...$('fTiers').querySelectorAll('.tirow')].map(r=>{const i=r.querySelectorAll('input');return {id:r.dataset.id||uid4(),name:i[0].value.trim(),price:Math.max(0,+i[1].value||0),spots:Math.max(0,+i[2].value||0),benefits:r.querySelector('textarea').value.trim()}}).filter(t=>t.name);
   if(formKind==='season'&&!tiers.length){$('fErr').textContent='Add at least one sponsor level.';return}
   if(formKind==='event'&&(!asks.length||!v('fEDate'))){$('fErr').textContent='Add the event date and at least one wish list item.';return}
@@ -365,6 +367,7 @@ document.addEventListener('click',async e=>{
   if(t.dataset.unpledge){if(t.dataset.sure!=='1'){t.dataset.sure='1';t.textContent='Tap again to withdraw';return}act(()=>q(sb.from('pledges').delete().eq('id',t.dataset.unpledge)))}
 });
 
+document.addEventListener('input',e=>{if(e.target.classList&&e.target.classList.contains('missing')&&e.target.value.trim())e.target.classList.remove('missing')});
 document.addEventListener('submit',async e=>{const f=e.target.closest('[data-jform]');if(!f)return;e.preventDefault();
   const fam=f.elements.family.value.trim(),ph=f.elements.phone.value.trim();if(!fam){f.querySelector('.err').textContent='Add your family name.';return}
   const l=LIST.find(x=>x.id===f.dataset.jform);if(!l)return;
