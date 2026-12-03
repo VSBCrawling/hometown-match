@@ -168,6 +168,10 @@ Organizers create their organization's public page from the dashboard (**Create 
 
 Setup: run `supabase/org_pages.sql` after `organizer_approval.sql`.
 
+## Admin page
+
+Admins click the dark **Admin** button at the top (on a phone: the menu, then **Admin**) to open hometownmatch.org/#admin. It shows only the admin tools: site totals, organizers to approve, reported posts, pending invitations and the form to add organizers. **Back to the site** returns to the normal page.
+
 ## Adding organizers (admins)
 
 In **Admin › Add an organizer**, admins enter a person's name, email, organization and an optional note. The person is emailed an invitation; when they sign up (or sign in) as an **Organizer** with that email they are approved automatically, so admins aren't asked to approve them again. Pending invitations can be cancelled.
