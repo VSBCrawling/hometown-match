@@ -260,6 +260,7 @@ async function loadAll(){
     try{renderAuth()}catch{}
     try{ADM=IS_ADMIN?await q(sb.rpc('admin_organizers')):[];REPORTS=IS_ADMIN?await q(sb.from('reports').select('*').order('created_at',{ascending:false}).limit(200)):[]}catch{ADM=[];REPORTS=[]}
     try{OINV=IS_ADMIN?await q(sb.from('organizer_invites').select('*').order('created_at',{ascending:false}).limit(300)):[]}catch{OINV=[]}
+    try{SUMOFF=signed?(await q(sb.from('summary_optout').select('user_id').eq('user_id',me))).length>0:null}catch{SUMOFF=null}
     try{THX=signed?Object.fromEntries((await q(sb.from('thank_yous').select('pledge_id,sent_at').limit(5000))).map(t=>[t.pledge_id,t.sent_at])):{}}catch{THX={}}
     PEND_ERR='';try{PEND=!IS_ADMIN?[]:await q(sb.rpc('admin_pending_list')).catch(()=>q(sb.rpc('admin_pending_invites')))}catch(e){PEND=[];PEND_ERR=e?.message||String(e)}
     try{ORGP=Object.fromEntries((await q(sb.from('org_profiles').select('*').limit(1000))).map(o=>[o.owner,o]))}catch{ORGP={}}
@@ -439,7 +440,7 @@ function roleTip(){
 }
 
 // ── Role views ──────────────────────────────────────────────────────────────
-let INV=[],EI=[],FI=[],DIR=null,openInvite=null,claimedOnce=false,THX={},openThanks=null;
+let INV=[],EI=[],FI=[],DIR=null,openInvite=null,claimedOnce=false,THX={},openThanks=null,SUMOFF=null;
 const canPledge=()=>!me||myRole==='business';
 const viewRole=()=>me&&myRole?myRole:'guest';
 function applyRole(){const r=viewRole();document.body.dataset.role=r;
@@ -675,8 +676,13 @@ function setAct(o){ACT=o;try{localStorage.setItem('hm-act-'+me,o)}catch{}openInv
 function orgSwitchHtml(){const ch=orgChoices();
   return `<div class="orgswitch"><label><span>Organization</span><select data-actsel aria-label="Switch organization">${ch.map(c=>`<option value="${esc(c.id)}"${c.id===ACT?' selected':''}>${esc(c.name)}${c.co?' (co-organizer)':''}</option>`).join('')}</select></label>
     ${APPROVAL===null||APPROVAL==='approved'?`<button type="button" class="btn outline" data-neworg>+ New organization</button>`:''}
+    ${SUMOFF===null?'':`<label class="switch sumsw" title="A Monday email with new pledges, gifts to collect and what’s coming up"><input type="checkbox" data-sumsw${SUMOFF?'':' checked'}><span class="knob" aria-hidden="true"></span><span>Weekly summary email</span></label>`}
     <div class="neworg" hidden><label>Name of the new organization<input data-neworgname maxlength="80" placeholder="e.g. Warrington Fire Company"></label><button type="button" class="btn primary" data-neworggo>Create</button><button type="button" class="btn outline" data-neworgcancel>Cancel</button><span class="err" data-neworgerr></span></div></div>`}
 document.addEventListener('change',e=>{if(e.target.matches&&e.target.matches('[data-actsel]'))setAct(e.target.value)});
+document.addEventListener('change',async e=>{const c=e.target;if(!c.matches||!c.matches('[data-sumsw]'))return;const on=c.checked;c.disabled=true;
+  const {error}=on?await sb.from('summary_optout').delete().eq('user_id',me):await sb.from('summary_optout').upsert({user_id:me});c.disabled=false;
+  if(error){c.checked=!on;status(/summary_optout/.test(error.message||'')?'Run supabase/weekly_summary.sql in Supabase first.':'Couldn’t change it: '+error.message);return}
+  SUMOFF=!on;status(on?'Weekly summary email is on. It comes Monday mornings when there’s news.':'Weekly summary email is off.')});
 document.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;
   if(t.dataset.neworg!==undefined&&t.hasAttribute('data-neworg')){const w=t.closest('.orgswitch').querySelector('.neworg');w.hidden=false;w.querySelector('input').focus();return}
   if(t.hasAttribute('data-neworgcancel')){t.closest('.neworg').hidden=true;return}

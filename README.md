@@ -188,6 +188,10 @@ Run `supabase/thank_yous.sql` after `multi_org.sql`. On the dashboard, **Thank s
 
 Run `supabase/pending_cleanup.sql` (after `multi_org.sql`). Every row in the admin **Pending invitations** card then has a **Remove** button. Removing an organizer invitation means that person is no longer approved automatically if they sign up later.
 
+## Weekly summary email
+
+Run `supabase/weekly_summary.sql` after `thank_yous.sql`. If it says it couldn't schedule, turn on **pg_cron** under Database > Extensions in Supabase and run it again. Every Monday at 13:13 UTC (8:13 am Eastern in winter, 9:13 am in summer) each organizer gets **one** email covering every organization they chair or help run: new pledges, pledges waiting for an answer, gifts to collect, businesses not thanked yet, families asking to join, and events in the next 30 days with open volunteer spots. Nothing is sent when there's no news. Organizers can turn it off with the **Weekly summary email** switch on their dashboard. To send one now (for a test), run `select public.send_weekly_summaries();`.
+
 ## Day-of-event sheet
 
 On the dashboard, **Day-of sheet** opens a one-page printout for the event: details and a QR code, every gift and sponsor with what they're giving, contact and status (with a "Here" checkbox), volunteer jobs with the families signed up and their phone numbers, a thank-you list to read aloud, a checklist and space for notes.
