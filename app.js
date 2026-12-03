@@ -261,7 +261,7 @@ async function loadAll(){
     try{ADM=IS_ADMIN?await q(sb.rpc('admin_organizers')):[];REPORTS=IS_ADMIN?await q(sb.from('reports').select('*').order('created_at',{ascending:false}).limit(200)):[]}catch{ADM=[];REPORTS=[]}
     try{OINV=IS_ADMIN?await q(sb.from('organizer_invites').select('*').order('created_at',{ascending:false}).limit(300)):[]}catch{OINV=[]}
     try{THX=signed?Object.fromEntries((await q(sb.from('thank_yous').select('pledge_id,sent_at').limit(5000))).map(t=>[t.pledge_id,t.sent_at])):{}}catch{THX={}}
-    PEND_ERR='';try{PEND=IS_ADMIN?await q(sb.rpc('admin_pending_invites')):[]}catch(e){PEND=[];PEND_ERR=e?.message||String(e)}
+    PEND_ERR='';try{PEND=!IS_ADMIN?[]:await q(sb.rpc('admin_pending_list')).catch(()=>q(sb.rpc('admin_pending_invites')))}catch(e){PEND=[];PEND_ERR=e?.message||String(e)}
     try{ORGP=Object.fromEntries((await q(sb.from('org_profiles').select('*').limit(1000))).map(o=>[o.owner,o]))}catch{ORGP={}}
     try{TEAM=signed?await q(sb.from('co_organizers').select('*').limit(500)):[]}catch{TEAM=[]}
     try{ORGS=signed?await q(sb.from('organizations').select('*').eq('created_by',me).order('created_at')):[]}catch{ORGS=[]}
@@ -724,7 +724,7 @@ const PEND_KINDS=[['organizer','Organizers invited','haven’t created their acc
 function pendingCard(){const k='adm:pend',ago=d=>{const n=Math.floor((Date.now()-new Date(d))/864e5);return n<1?'today':n===1?'1 day ago':n+' days ago'};
   const groups=PEND_KINDS.map(([kind,title,sub])=>{const rows=PEND.filter(r=>r.kind===kind);if(!rows.length)return '';
     return `<details class="pendgrp"${rows.length<=5?' open':''}><summary><b>${esc(title)}</b> <span class="dstat">${rows.length}</span> <span class="note">${esc(sub)}</span></summary>
-      ${rows.map(r=>`<div class="req"><b>${esc(r.name||r.email)}</b><span class="note">${r.name&&r.email?esc(r.email)+' · ':''}${r.org?esc(r.org)+' · ':''}${kind==='business'&&r.detail?'for '+esc(r.detail)+' · ':''}${kind==='family request'&&r.detail?esc(r.detail)+' · ':''}${r.invited_by?'by '+esc(r.invited_by)+' · ':''}${esc(ago(r.created_at))}</span></div>`).join('')}</details>`}).join('');
+      ${rows.map(r=>`<div class="req"><b>${esc(r.name||r.email)}</b><span class="note">${r.name&&r.email?esc(r.email)+' · ':''}${r.org?esc(r.org)+' · ':''}${kind==='business'&&r.detail?'for '+esc(r.detail)+' · ':''}${kind==='family request'&&r.detail?esc(r.detail)+' · ':''}${r.invited_by?'by '+esc(r.invited_by)+' · ':''}${esc(ago(r.created_at))}</span>${r.id?`<button type="button" class="ghost small" data-pendrm="${esc(kind)}|${esc(r.id)}">Remove</button>`:''}</div>`).join('')}</details>`}).join('');
   return `<div class="drow"><div class="dtop">${collBtn(k)}<div><h3>Pending invitations</h3><div class="dmeta">Everyone invited who hasn’t joined yet, across all organizations, and families waiting for an organizer’s answer.</div></div>${PEND.length?`<span class="dstat" style="background:#fff1d6;color:#8a4b00">${PEND.length} pending</span>`:''}</div>
     <div data-collbody="${k}"${isColl(k)?' hidden':''}>${PEND_ERR?`<div class="note2" style="color:#b42318">Couldn’t load the pending list: ${esc(PEND_ERR)}. Run supabase/admin_invites.sql, then supabase/multi_org.sql, in Supabase.</div>`:''}${groups||(PEND_ERR?'':'<div class="note2">Nothing pending. ✓</div>')}</div></div>`}
 function renderAdmin(){
@@ -1104,6 +1104,12 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
     if(error){er.textContent=/send_thank_yous/.test(error.message||'')?'Run supabase/thank_yous.sql in Supabase first.':error.message;return}
     er.textContent='';delete thxDraft[t.dataset.thxsend];openThanks=null;status(`Thank-you sent to ${+data||0} business${+data===1?'':'es'}.`);loadAll();return}
 });
+document.addEventListener('click',async e=>{const t=e.target.closest('[data-pendrm]');if(!t)return;
+  const [kind,id]=t.dataset.pendrm.split('|'),r=PEND.find(x=>x.id===id);
+  if(!confirm(`Remove ${kind==='family request'?'the request from':'the invitation for'} ${r?.name||r?.email||'this person'}?${kind==='organizer'?' They won’t be approved automatically if they sign up later.':''}`))return;
+  t.disabled=true;const {error}=await sb.rpc('admin_remove_pending',{p_kind:kind,p_id:id});
+  if(error){t.disabled=false;status(/admin_remove_pending/.test(error.message||'')?'Run supabase/pending_cleanup.sql in Supabase first.':'Couldn’t remove it: '+error.message);return}
+  PEND=PEND.filter(x=>x.id!==id);OINV=OINV.filter(x=>x.id!==id);renderAdmin();status('Removed.');loadAll()});
 // ── Sign in ─────────────────────────────────────────────────────────────────
 let myRole=null,myEmail='',myName='',tipShown=false;
 const ROLE_NAMES={organizer:'Organizer',business:'Business',family:'Family / volunteer'};
