@@ -4,6 +4,7 @@
 - [ ] (Open: pick the next item from Ideas.)
 
 ## Ideas and later
+- [x] Thank-you emails from organizers to supporting businesses (run supabase/thank_yous.sql).
 - [x] Multi-organization accounts: one login runs several organizations, with a switcher on the dashboard (run supabase/multi_org.sql).
 - [ ] Text (SMS) alerts for businesses (built, switched off until Brevo SMS sender registration).
 - [ ] Supabase Pro plan once real groups use the site (no pausing, daily backups).

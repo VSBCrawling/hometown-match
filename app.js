@@ -94,7 +94,7 @@ function pledgeList(l,ps){
   else if(me)ps=ps.concat(allPledges().filter(p=>p.listingId===l.id&&p.uid===me&&p.state==='declined'));
   if(!ps.length)return '';
   const need=l.kind!=='offer';
-  const badge=p=>p.state==='received'?'<span class="tag g">Received ✓</span>':p.state==='accepted'?'<span class="tag">Accepted</span>':p.state==='declined'?'<span class="tag x">Declined</span>':mine?'<span class="tag amb">Needs your answer</span>':'<span class="tag">Waiting for the organizer</span>';
+  const badge=p=>p.state==='received'?'<span class="tag g">Received ✓</span>'+(isMine(l)&&THX[p.id]?' <span class="tag g">Thanked ✓</span>':''):p.state==='accepted'?'<span class="tag">Accepted</span>':p.state==='declined'?'<span class="tag x">Declined</span>':mine?'<span class="tag amb">Needs your answer</span>':'<span class="tag">Waiting for the organizer</span>';
   const todo=mine?ps.filter(p=>p.state==='pending').length:0;
   return `<div class="pl"><b>${ps.length} ${need?'pledge':'request'}${ps.length>1?'s':''}${todo?` · <span style="color:#b25e00">${todo} waiting for your answer</span>`:''}</b>${ps.map(p=>{
     const btn=(k,label,cls='ghost')=>`<button type="button" class="${cls} small" data-${k}="${esc(p.id)}">${label}</button>`;
@@ -260,6 +260,7 @@ async function loadAll(){
     try{renderAuth()}catch{}
     try{ADM=IS_ADMIN?await q(sb.rpc('admin_organizers')):[];REPORTS=IS_ADMIN?await q(sb.from('reports').select('*').order('created_at',{ascending:false}).limit(200)):[]}catch{ADM=[];REPORTS=[]}
     try{OINV=IS_ADMIN?await q(sb.from('organizer_invites').select('*').order('created_at',{ascending:false}).limit(300)):[]}catch{OINV=[]}
+    try{THX=signed?Object.fromEntries((await q(sb.from('thank_yous').select('pledge_id,sent_at').limit(5000))).map(t=>[t.pledge_id,t.sent_at])):{}}catch{THX={}}
     PEND_ERR='';try{PEND=IS_ADMIN?await q(sb.rpc('admin_pending_invites')):[]}catch(e){PEND=[];PEND_ERR=e?.message||String(e)}
     try{ORGP=Object.fromEntries((await q(sb.from('org_profiles').select('*').limit(1000))).map(o=>[o.owner,o]))}catch{ORGP={}}
     try{TEAM=signed?await q(sb.from('co_organizers').select('*').limit(500)):[]}catch{TEAM=[]}
@@ -436,7 +437,7 @@ function roleTip(){
 }
 
 // ── Role views ──────────────────────────────────────────────────────────────
-let INV=[],EI=[],FI=[],DIR=null,openInvite=null,claimedOnce=false;
+let INV=[],EI=[],FI=[],DIR=null,openInvite=null,claimedOnce=false,THX={},openThanks=null;
 const canPledge=()=>!me||myRole==='business';
 const viewRole=()=>me&&myRole?myRole:'guest';
 function applyRole(){const r=viewRole();document.body.dataset.role=r;
@@ -464,8 +465,8 @@ function renderDash(){
     const total=ps.reduce((s,p)=>s+(+p.amount||0),0),jobs=(l.shifts||[]).reduce((s,j)=>s+(shiftN(l.id,j.id)),0),spots=(l.shifts||[]).reduce((s,j)=>s+(+j.spots||0),0);
     return `<div class="drow"><div class="dtop"><div><h3 class="dtitle">${l.image_url?`<img class="dthumb" src="${esc(l.image_url)}" alt="" loading="lazy">`:''}${esc(l.title)}</h3><div class="dmeta">${countdown(l,true)}${esc(KIND[l.kind]||'')}${l.eventDate?' · '+esc(fmtDate(l.eventDate)):''} · ${esc(l.town)}${l.status==='done'?' · finished':''}</div></div>
       <div class="dstats">${todo?`<span class="dstat" style="background:#fff1d6;color:#8a4b00">${todo} to review</span>`:''}<span class="dstat">${ps.length} pledge${ps.length===1?'':'s'}${total?' · '+money(total):''}</span><span class="dstat">${l.confirmed.length} received</span>${spots?`<span class="dstat">${jobs} of ${spots} volunteer spots</span>`:''}<span class="dstat">${inv.length+EI.filter(e=>e.listing_id===l.id&&!e.claimed_by).length} invited</span></div></div>
-      <div class="dacts"><button type="button" class="btn primary" data-invite="${esc(l.id)}">${openInvite===l.id?'Close':'Invite businesses'}</button><button type="button" class="btn outline" data-edit="${esc(l.id)}">Edit</button>${l.kind==='event'?`<button type="button" class="btn outline" data-copyev="${esc(l.id)}">Copy</button>`:''}<button type="button" class="btn outline" data-qr="${esc(l.id)}">QR code</button><button type="button" class="btn outline" data-dayof="${esc(l.id)}">Day-of sheet</button><a class="btn outline" href="#l-${esc(l.id)}">View and manage</a></div>
-      ${openInvite===l.id?invitePanel(l,inv):''}</div>`})+famHtml+teamHtml();
+      <div class="dacts"><button type="button" class="btn primary" data-invite="${esc(l.id)}">${openInvite===l.id?'Close':'Invite businesses'}</button><button type="button" class="btn outline" data-edit="${esc(l.id)}">Edit</button>${l.kind==='event'?`<button type="button" class="btn outline" data-copyev="${esc(l.id)}">Copy</button>`:''}<button type="button" class="btn outline" data-qr="${esc(l.id)}">QR code</button><button type="button" class="btn outline" data-dayof="${esc(l.id)}">Day-of sheet</button>${ps.length?`<button type="button" class="btn outline" data-thanks="${esc(l.id)}">${openThanks===l.id?'Close thank-yous':'Thank supporters'}${(()=>{const n=ps.filter(p=>p.state==='received'&&!THX[p.id]).length;return n?` <span class="dstat" style="background:#fff1d6;color:#8a4b00">${n}</span>`:''})()}</button>`:''}<a class="btn outline" href="#l-${esc(l.id)}">View and manage</a></div>
+      ${openInvite===l.id?invitePanel(l,inv):''}${openThanks===l.id?thanksPanel(l,ps):''}</div>`})+famHtml+teamHtml();
 }
 function invitePanel(l,inv){
   const eis=EI.filter(e=>e.listing_id===l.id);
@@ -1077,6 +1078,30 @@ $('menuBtn').onclick=e=>{e.stopPropagation();const n=document.querySelector('.na
 document.addEventListener('click',e=>{const n=document.querySelector('.nav');if(n.classList.contains('open')&&(!e.target.closest('#navLinks')||e.target.closest('a'))){n.classList.remove('open');$('menuBtn').setAttribute('aria-expanded','false')}});
 document.addEventListener('change',e=>{const s=e.target;if(!s.matches||!s.matches('[data-pform] select[name=wish],[data-pform] select[name=cat]'))return;
   const box=s.closest('form').querySelector('.othergift');if(!box)return;box.hidden=s.value!=='__other';if(!box.hidden)box.querySelector('input').focus()});
+// ── Thank-you emails ─────────────────────────────────────────────────────────
+const thxDraft={};
+function thanksNote(l){const org=orgNameFor(l.uid);
+  return `Dear {business},\n\nThank you so much for supporting ${l.title}. Gifts from local businesses like yours make this possible, and our whole community is grateful.\n\nWe’re proud to have you as part of ${org}’s success, and we hope to see you at the next one!\n\nWith thanks,\n${org}`}
+function thanksPanel(l,ps){const rows=ps.filter(p=>p.uid).sort((a,b)=>(a.state==='received'?0:1)-(b.state==='received'?0:1)),ago=d=>new Date(d).toLocaleDateString();
+  if(!rows.length)return '<div class="invpanel"><div class="note2">No pledges yet. Thank-yous can go out once businesses pledge.</div></div>';
+  return `<div class="invpanel thxpanel" data-thxfor="${esc(l.id)}"><h4 style="margin:0 0 6px">Thank your supporters</h4>
+    <div class="note2" style="margin-bottom:10px">Each business gets this note by email, from ${esc(orgNameFor(l.uid))}, with their gift listed underneath. <b>{business}</b> is replaced with each business’s name, and replies come to you.</div>
+    <textarea data-thxmsg rows="9" maxlength="3000" style="width:100%">${esc(thxDraft[l.id]??thanksNote(l))}</textarea>
+    <div class="thxlist">${rows.map(p=>{const sent=THX[p.id];return `<label class="chk"><input type="checkbox" value="${esc(p.id)}"${p.state==='received'&&!sent?' checked':''}><span><b>${esc(BPF[p.uid]?.name||p.org)}</b> <span class="note">${p.tierName?esc(p.tierName)+' · ':''}${p.item?esc(p.item)+' · ':''}${+p.amount?money(+p.amount)+' · ':''}${p.state==='received'?'received':'not received yet'}${sent?' · <span class="tag g">Thanked '+esc(ago(sent))+'</span>':''}</span></span></label>`}).join('')}</div>
+    <div class="row" style="margin:10px 0 0"><button type="button" class="btn primary" data-thxsend="${esc(l.id)}">Send thank-yous</button><button type="button" class="btn outline" data-thxreset="${esc(l.id)}">Reset note</button><span class="err" data-thxerr></span></div></div>`}
+document.addEventListener('input',e=>{const m=e.target.closest&&e.target.closest('[data-thxmsg]');if(m)thxDraft[m.closest('[data-thxfor]').dataset.thxfor]=m.value});
+document.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.thanks){openThanks=openThanks===t.dataset.thanks?null:t.dataset.thanks;renderDash();return}
+  if(t.dataset.thxreset){delete thxDraft[t.dataset.thxreset];renderDash();return}
+  if(t.dataset.thxsend){const box=t.closest('[data-thxfor]'),er=box.querySelector('[data-thxerr]'),msg=box.querySelector('[data-thxmsg]').value.trim(),ids=[...box.querySelectorAll('.thxlist input:checked')].map(i=>i.value);
+    if(!ids.length){er.textContent='Check at least one business.';return}
+    if(msg.length<10){er.textContent='Write a short thank-you note.';return}
+    if(!confirm(`Email this thank-you to ${ids.length} business${ids.length>1?'es':''}?`))return;
+    t.disabled=true;er.textContent='Sending…';
+    const {data,error}=await sb.rpc('send_thank_yous',{p_listing:t.dataset.thxsend,p_message:msg,p_pledges:ids});t.disabled=false;
+    if(error){er.textContent=/send_thank_yous/.test(error.message||'')?'Run supabase/thank_yous.sql in Supabase first.':error.message;return}
+    er.textContent='';delete thxDraft[t.dataset.thxsend];openThanks=null;status(`Thank-you sent to ${+data||0} business${+data===1?'':'es'}.`);loadAll();return}
+});
 // ── Sign in ─────────────────────────────────────────────────────────────────
 let myRole=null,myEmail='',myName='',tipShown=false;
 const ROLE_NAMES={organizer:'Organizer',business:'Business',family:'Family / volunteer'};

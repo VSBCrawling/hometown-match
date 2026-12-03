@@ -180,6 +180,10 @@ Setup: run `supabase/admin_invites.sql` after `org_pages.sql` (and again after r
 
 Run `supabase/multi_org.sql` last (and again after re-running any earlier file). An approved organizer can then click **+ New organization** above their dashboard and switch between organizations with the **Organization** menu. Each organization has its own fundraisers, page, families and co-organizers. Co-organizers see the organizations they help with in the same menu. Up to 10 organizations per login.
 
+## Thank-you emails
+
+Run `supabase/thank_yous.sql` after `multi_org.sql`. On the dashboard, **Thank supporters** on a fundraiser opens a note (ready to edit) and a checklist of the businesses that pledged. Businesses whose gift was marked received are checked and haven't been thanked yet. Each business gets the note from the organization's name, with `{business}` replaced by its name and its gift listed underneath. Replies go to the organization page's contact email (or the chair's email). Thanked pledges show "Thanked ✓".
+
 ## Day-of-event sheet
 
 On the dashboard, **Day-of sheet** opens a one-page printout for the event: details and a QR code, every gift and sponsor with what they're giving, contact and status (with a "Here" checkbox), volunteer jobs with the families signed up and their phone numbers, a thank-you list to read aloud, a checklist and space for notes.
