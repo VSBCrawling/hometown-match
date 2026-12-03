@@ -1,7 +1,7 @@
 -- Hometown Match: organizers record gifts that sponsors gave outside the site (cash, a check, a basket dropped off)
 -- and can email the business an invitation to join. When the business signs up with that email, the gift moves to
 -- its account and counts toward its trophy.
--- Run AFTER thank_yous.sql and organizer_org.sql. Supabase > SQL Editor > New query > paste > Run. Safe to run again.
+-- Run AFTER thank_yous.sql and organizer_org.sql. If you ran an earlier copy, run this whole file again. Supabase > SQL Editor > New query > paste > Run. Safe to run again.
 
 -- manual = true while the gift is still held by the organizer who entered it (the business hasn't joined yet).
 alter table public.pledges add column if not exists manual boolean not null default false;
@@ -153,3 +153,97 @@ do $$ declare f text; def text; begin
     end;
   end loop;
 end $$;
+
+-- ════════ Matching entered gifts to businesses already on the site (added later) ════════
+
+create or replace function public.biz_norm(t text) returns text language sql immutable as $$
+  select lower(regexp_replace(coalesce(t, ''), '[^a-zA-Z0-9]', '', 'g'));
+$$;
+
+-- Business accounts that look like the one being typed (same email, or a very similar name).
+-- Only organizers can call it, and it returns only what is already public: name, town and logo.
+create or replace function public.business_matches(p_name text, p_email text default null)
+returns table (id uuid, name text, town text, logo_url text, how text)
+language plpgsql stable security definer set search_path = public as $$
+declare n text := public.biz_norm(p_name); em text := nullif(lower(trim(coalesce(p_email, ''))), '');
+begin
+  if public.my_role() is distinct from 'organizer' then return; end if;
+  return query
+  with biz as (
+    select pr.id as uid,
+           coalesce(nullif(bpf.name, ''), nullif(bp.org, ''), nullif(pr.name, ''), 'Business') as bname,
+           coalesce(nullif(bpf.town, ''), bp.town) as btown, bpf.logo_url as blogo,
+           lower(u.email) as uemail, lower(bp.email) as pemail
+      from profiles pr join auth.users u on u.id = pr.id
+      left join business_profiles bpf on bpf.owner = pr.id
+      left join business_prefs bp on bp.owner = pr.id
+     where pr.role = 'business')
+  select b.uid, b.bname, b.btown, b.blogo,
+         case when em is not null and em in (b.uemail, b.pemail) then 'email' else 'name' end
+    from biz b
+   where (em is not null and em in (b.uemail, b.pemail))
+      or (char_length(n) >= 3 and (public.biz_norm(b.bname) = n
+          or (char_length(n) >= 5 and (position(n in public.biz_norm(b.bname)) > 0 or position(public.biz_norm(b.bname) in n) > 0 and char_length(public.biz_norm(b.bname)) >= 5))))
+   order by 5, 2
+   limit 5;
+end $$;
+revoke all on function public.business_matches(text, text) from public, anon;
+grant execute on function public.business_matches(text, text) to authenticated;
+
+-- Moves an entered gift into a business's account (used when you pick a match, or link one later).
+create or replace function public.link_manual_gift(p_pledge uuid, p_business uuid) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not exists (select 1 from manual_gifts g where g.pledge_id = p_pledge and public.is_listing_owner(g.listing_id)) then
+    raise exception 'Only this fundraiser''s organizers can change this';
+  end if;
+  if not exists (select 1 from profiles where id = p_business and role = 'business') then raise exception 'That isn''t a business account'; end if;
+  update pledges set owner = p_business, manual = false where id = p_pledge;
+  update manual_gifts set claimed_by = p_business where pledge_id = p_pledge;
+end $$;
+revoke all on function public.link_manual_gift(uuid, uuid) from public, anon;
+grant execute on function public.link_manual_gift(uuid, uuid) to authenticated;
+
+-- add_manual_gift now takes the business account to add the gift to (p_business_id). Without one, a gift whose email
+-- belongs to a business account goes straight to that account; otherwise it waits for the business to join.
+drop function if exists public.add_manual_gift(uuid, text, text, numeric, text, boolean, boolean, text, text, int, text, text);
+create or replace function public.add_manual_gift(p_listing uuid, p_business text, p_gift text, p_amount numeric default 0,
+  p_email text default null, p_received boolean default true, p_invite boolean default true,
+  p_cat text default null, p_item_id text default null, p_qty int default 1, p_tier_id text default null, p_tier_name text default null,
+  p_business_id uuid default null)
+returns uuid language plpgsql security definer set search_path = public as $$
+declare l record; pid uuid := gen_random_uuid(); em text := nullif(lower(trim(coalesce(p_email, ''))), ''); target uuid := p_business_id;
+begin
+  select * into l from listings where id = p_listing;
+  if l.id is null or not public.manages(l.owner) then raise exception 'Only this fundraiser''s organizers can add gifts'; end if;
+  if char_length(trim(coalesce(p_business, ''))) not between 1 and 80 then raise exception 'Add the business name'; end if;
+  if char_length(trim(coalesce(p_gift, ''))) > 120 then raise exception 'Keep what they gave under 120 characters'; end if;
+  if nullif(trim(coalesce(p_gift, '')), '') is null and nullif(trim(coalesce(p_tier_name, '')), '') is null then raise exception 'Say what they gave'; end if;
+  if em is not null and em !~* '^[^@\s]+@[^@\s]+\.[^@\s]+$' then raise exception 'That email doesn''t look right'; end if;
+  if target is not null and not exists (select 1 from profiles where id = target and role = 'business') then raise exception 'That isn''t a business account'; end if;
+  if (select count(*) from manual_gifts where entered_by = auth.uid() and created_at > now() - interval '1 day') >= 100 then
+    raise exception 'You can add up to 100 gifts a day';
+  end if;
+  if target is null and em is not null then
+    select pr.id into target from profiles pr join auth.users u on u.id = pr.id left join business_prefs bp on bp.owner = pr.id
+     where pr.role = 'business' and em in (lower(u.email), lower(bp.email)) limit 1;
+  end if;
+  -- Saved as the organizer's entry first (so no pledge emails go out), then moved to the business if there is one.
+  insert into pledges (id, listing_id, owner, org, cat, item_id, item, qty, tier_id, tier_name, amount, ad, manual)
+    values (pid, p_listing, auth.uid(), trim(p_business), coalesce(nullif(p_cat, ''), l.cat), nullif(p_item_id, ''), nullif(trim(coalesce(p_gift, '')), ''),
+            least(500, greatest(1, coalesce(p_qty, 1))), nullif(p_tier_id, ''), nullif(trim(coalesce(p_tier_name, '')), ''),
+            greatest(coalesce(p_amount, 0), 0), true, true);
+  insert into manual_gifts (pledge_id, listing_id, email, entered_by) values (pid, p_listing, em, auth.uid());
+  if em is not null then insert into pledge_contacts (pledge_id, contact) values (pid, em); end if;
+  insert into pledge_decisions (pledge_id, status, decided_at) values (pid, 'accepted', now());
+  if coalesce(p_received, true) then insert into confirmations (pledge_id) values (pid); end if;
+  if target is not null then
+    update pledges set owner = target, manual = false where id = pid;
+    update manual_gifts set claimed_by = target where pledge_id = pid;
+  elsif em is not null and coalesce(p_invite, true) then
+    perform public.invite_manual_gift(pid);
+  end if;
+  return pid;
+end $$;
+revoke all on function public.add_manual_gift(uuid, text, text, numeric, text, boolean, boolean, text, text, int, text, text, uuid) from public, anon;
+grant execute on function public.add_manual_gift(uuid, text, text, numeric, text, boolean, boolean, text, text, int, text, text, uuid) to authenticated;

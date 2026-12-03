@@ -93,7 +93,7 @@ function pledgeList(l,ps){
   return `<div class="pl"><b>${ps.length} ${need?'pledge':'request'}${ps.length>1?'s':''}${todo?` · <span style="color:#b25e00">${todo} waiting for your answer</span>`:''}</b>${ps.map(p=>{
     const btn=(k,label,cls='ghost')=>`<button type="button" class="${cls} small" data-${k}="${esc(p.id)}">${label}</button>`;
     const mg=p.manual&&MGM[p.id],mtag=p.manual?` <span class="tag">Added by organizer${mine?(mg?.email?(mg.invited_at?' · invited to join':' · not invited yet'):' · no email'):''}</span>`:'';
-    const acts=mine&&p.manual?(p.state==='received'?btn('unreceive','Undo received'):btn('received','Mark as received','bn'))+(mg&&mg.email&&!mg.invited_at?btn('giftinvite','Email invite to join'):'')+(mg&&!mg.email?btn('giftemail','Add email and invite'):'')+btn('giftrm','Remove'):mine?(p.state==='pending'?btn('accept','Accept','bn')+btn('declinep','Decline'):p.state==='accepted'?btn('received','Mark as received','bn')+btn('declinep','Decline'):p.state==='received'?btn('unreceive','Undo received'):btn('undodecide','Undo decline'))
+    const acts=mine&&p.manual?(p.state==='received'?btn('unreceive','Undo received'):btn('received','Mark as received','bn'))+(mg&&mg.email&&!mg.invited_at?btn('giftinvite','Email invite to join'):'')+(mg&&!mg.email?btn('giftemail','Add email and invite'):'')+btn('giftlink','Link to a business on the site')+btn('giftrm','Remove')+linkBox(p):mine?(p.state==='pending'?btn('accept','Accept','bn')+btn('declinep','Decline'):p.state==='accepted'?btn('received','Mark as received','bn')+btn('declinep','Decline'):p.state==='received'?btn('unreceive','Undo received'):btn('undodecide','Undo decline'))
       :(me&&p.uid===me&&p.state!=='received'?btn('unpledge','Withdraw'):'');
     return `<div><b>${p.uid?`<a class="plink" href="#biz-${esc(p.uid)}">${esc(p.org)}</a>`:esc(p.org)}</b>${p.tierName?' · '+esc(p.tierName)+' level':''}${p.item?' · '+esc(p.item)+(+p.qty>1?' × '+(+p.qty):''):(!p.tierName&&p.cat&&CN[p.cat]?' · '+esc(CN[p.cat]):'')}${+p.amount&&(mine||(me&&p.uid===me))?' · '+money(p.amount):''} ${badge(p)}${mtag}${p.message?'<br>'+esc(p.message):''}<br><span class="note">${p.contact?'Contact: '+esc(p.contact):''}${p.ad&&!p.manual&&p.state!=='received'&&p.state!=='declined'?(p.contact?' · ':'')+'wants to be featured once received':''}</span>
     ${acts?`<div class="mine">${acts}</div>`:''}</div>`}).join('')}</div>`}
@@ -1061,7 +1061,7 @@ function dirEntries(){const out=[],today=new Date().toISOString().slice(0,10),se
   for(const ls of Object.values(byOrg)){ls.sort((a,b)=>b.createdAt-a.createdAt);const l=ls[0],up=ls.filter(x=>x.status!=='done'&&(!x.eventDate||x.eventDate>=today)).length;
     out.push({type:'org',name:l.org,town:l.town,logo:ls.find(x=>x.image_url)?.image_url,href:'#l-'+l.id,meta:up?`${up} open fundraiser${up===1?'':'s'}`:`${ls.length} past fundraiser${ls.length===1?'':'s'}`,about:''})}
   const G=Object.fromEntries(givers().map(g=>[g.uid,g])),D=Object.fromEntries((DIR||[]).map(d=>[d.id,d]));
-  for(const uid of new Set([...Object.keys(BPF),...Object.keys(G),...(myRole==='organizer'?Object.keys(D):[])])){const bp=BPF[uid]||{},g=G[uid],d=D[uid]||{};
+  for(const uid of new Set([...Object.keys(BPF),...Object.keys(G).filter(Boolean),...(myRole==='organizer'?Object.keys(D):[])])){const bp=BPF[uid]||{},g=G[uid],d=D[uid]||{};
     out.push({type:'biz',zip:bp.zip||'',name:bp.name||d.org||g?.org||'Local business',town:bp.town||d.town||'',logo:bp.logo_url||d.logo_url,href:'#biz-'+uid,cats:d.cats||[],
       trophy:g?.trophy,meta:g?`${g.trophy.name} · ${giftsTxt(g.gifts)} given to ${g.n} cause${g.n===1?'':'s'}`:(d.usual_gift?'Usually gives: '+d.usual_gift:'Local business'),about:bp.about||d.tagline||''})}
   return out}
@@ -1193,10 +1193,11 @@ function giftPanel(l){const wl=Array.isArray(l.items)&&l.items.length?l.items:nu
   return `<div class="invpanel" data-giftfor="${esc(l.id)}"><h4 style="margin:0 0 4px">Add a gift given offline</h4>
     <div class="note2" style="margin-bottom:8px">For sponsors who gave in person, by check or cash, or dropped something off. It counts toward this fundraiser and the wish list just like an online pledge, and the business shows on the thank-you wall. Add their email to invite them to join: when they sign up with it, the gift moves to their account and counts toward their trophy.</div>
     <div class="grid2"><label>Business name *<input data-gname maxlength="80" placeholder="e.g. Main Street Bakery"></label><label>Their email (to invite them)<input data-gemail type="email" maxlength="120" placeholder="owner@business.com"></label>
+    <div class="full gmatch" data-gmatch hidden></div>
     ${pick}<label class="othergift" data-gotherwrap${showOther?'':' hidden'}>${showOther?'What they gave *':'What is it? *'}<input data-gother maxlength="120" placeholder="e.g. Gift basket, $200 check, pizza for volunteers"></label>
     <label>Value ($, optional, only organizers see it)<input data-gamt type="number" min="0" step="1" inputmode="decimal" placeholder="0"></label></div>
     <label class="chk"><input type="checkbox" data-grec checked>Already received (shows on the thank-you wall now)</label>
-    <label class="chk"><input type="checkbox" data-ginv checked>Email them an invitation to join Hometown Match</label>
+    <label class="chk" data-ginvwrap><input type="checkbox" data-ginv checked>Email them an invitation to join Hometown Match</label>
     <div class="row" style="margin:8px 0 0"><button type="button" class="btn primary" data-giftsave="${esc(l.id)}">Add gift</button><span class="err" data-gerr></span></div></div>`}
 document.addEventListener('change',e=>{const s=e.target.closest&&e.target.closest('[data-gwish],[data-gcat],[data-gtier]');if(!s)return;const p=s.closest('[data-giftfor]');
   p.querySelector('[data-gotherwrap]').hidden=s.value!=='__other';
@@ -1207,7 +1208,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
     if(openGift){const p=document.querySelector(`[data-giftfor="${CSS.escape(openGift)}"]`);const s=p?.querySelector('[data-gtier]');if(s)s.dispatchEvent(new Event('change',{bubbles:true}));p?.querySelector('[data-gname]')?.focus()}return}
   if(t.dataset.giftsave){const p=t.closest('[data-giftfor]'),er=p.querySelector('[data-gerr]'),l=LIST.find(x=>x.id===t.dataset.giftsave);if(!l)return;
     const v=k=>p.querySelector(k)?.value?.trim()||'',name=v('[data-gname]'),email=v('[data-gemail]'),other=v('[data-gother]'),amt=Math.max(0,+v('[data-gamt]')||0);
-    const a={p_listing:l.id,p_business:name,p_gift:null,p_amount:amt,p_email:email||null,p_received:p.querySelector('[data-grec]').checked,p_invite:p.querySelector('[data-ginv]').checked,p_cat:null,p_item_id:null,p_qty:1,p_tier_id:null,p_tier_name:null};
+    const a={p_listing:l.id,p_business:name,p_gift:null,p_amount:amt,p_email:email||null,p_received:p.querySelector('[data-grec]').checked,p_invite:p.querySelector('[data-ginv]').checked,p_cat:null,p_item_id:null,p_qty:1,p_tier_id:null,p_tier_name:null,p_business_id:p.dataset.gbiz||null};
     if(!name){er.textContent='Add the business name.';return}
     if(email&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){er.textContent='Check the email address.';return}
     const w=v('[data-gwish]'),c=v('[data-gcat]'),tr=v('[data-gtier]'),oth=!p.querySelector('[data-gotherwrap]').hidden;
@@ -1218,7 +1219,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
     t.disabled=true;er.textContent='Saving…';
     const {error}=await sb.rpc('add_manual_gift',a);t.disabled=false;
     if(error){er.textContent=/add_manual_gift/.test(error.message||'')?'Run supabase/manual_gifts.sql in Supabase first.':error.message;return}
-    openGift=null;status(`${name} added${a.p_received?' to the thank-you wall':''}${email&&a.p_invite?' and invited to join':''}.`);loadAll();return}
+    openGift=null;status(a.p_business_id?`Gift added to ${name}’s account${a.p_received?' and the thank-you wall':''}.`:`${name} added${a.p_received?' to the thank-you wall':''}${email&&a.p_invite?'. If that email is already on Hometown Match the gift goes to that business; otherwise they’re invited to join':''}.`);loadAll();return}
   if(t.dataset.giftinvite){t.disabled=true;const {error}=await sb.rpc('invite_manual_gift',{p_pledge:t.dataset.giftinvite});t.disabled=false;
     if(error){alert(error.message);return}status('Invitation emailed.');loadAll();return}
   if(t.dataset.giftemail){const em=(prompt('Their email address (we’ll email them an invitation to join):')||'').trim();if(!em)return;
@@ -1227,6 +1228,31 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
     if(error){alert(error.message);return}status('Invitation emailed to '+em+'.');loadAll();return}
   if(t.dataset.giftrm){if(t.dataset.sure!=='1'){t.dataset.sure='1';t.textContent='Tap again to remove';return}
     const {error}=await sb.from('pledges').delete().eq('id',t.dataset.giftrm);if(error){alert(error.message);return}loadAll();return}
+});
+
+// ── Matching an offline gift to a business already on the site ──
+let gmTimer=null;const LINKM={};
+function gmatchHtml(rows,sel){if(!rows.length)return '';
+  return `<b>Already on Hometown Match?</b><span class="note2">Add the gift to their account so they don’t show up twice.</span>${rows.map(r=>`<label class="chk"><input type="radio" name="gbiz" value="${esc(r.id)}"${sel===r.id?' checked':''}><span><b>${esc(r.name)}</b>${r.town?' · '+esc(r.town):''}${r.how==='email'?' <span class="tag g">same email</span>':''}</span></label>`).join('')}<label class="chk"><input type="radio" name="gbiz" value=""${sel?'':' checked'}><span>No, it’s a different business</span></label>`}
+document.addEventListener('input',e=>{const i=e.target.closest&&e.target.closest('[data-gname],[data-gemail]');if(!i)return;const p=i.closest('[data-giftfor]');
+  clearTimeout(gmTimer);gmTimer=setTimeout(async()=>{const name=p.querySelector('[data-gname]').value.trim(),email=p.querySelector('[data-gemail]').value.trim(),box=p.querySelector('[data-gmatch]');
+    if(name.length<3&&!/@/.test(email)){box.hidden=true;delete p.dataset.gbiz;p.querySelector('[data-ginvwrap]').hidden=false;return}
+    const {data}=await sb.rpc('business_matches',{p_name:name,p_email:/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)?email:null});const rows=data||[];
+    const em=rows.find(r=>r.how==='email');if(em)p.dataset.gbiz=em.id;else if(!rows.some(r=>r.id===p.dataset.gbiz))delete p.dataset.gbiz;
+    box.innerHTML=gmatchHtml(rows,p.dataset.gbiz);box.hidden=!rows.length;p.querySelector('[data-ginvwrap]').hidden=!!p.dataset.gbiz},350)});
+document.addEventListener('change',e=>{const r=e.target;if(!r.matches||!r.matches('[data-gmatch] input[name=gbiz]'))return;const p=r.closest('[data-giftfor]');
+  if(r.value)p.dataset.gbiz=r.value;else delete p.dataset.gbiz;p.querySelector('[data-ginvwrap]').hidden=!!r.value});
+function linkBox(p){const m=LINKM[p.id];if(!m)return '';
+  return `<div class="gmatch" style="flex-basis:100%">${m.length?`<b>Which business is this?</b>${m.map(r=>`<button type="button" class="ghost small" data-giftlinkto="${esc(p.id)}|${esc(r.id)}">${esc(r.name)}${r.town?' · '+esc(r.town):''}</button>`).join('')}`:'<span class="note2">No business on the site looks like this one yet. When they join with the email you add, the gift moves to them.</span>'}</div>`}
+document.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.giftlink){const id=t.dataset.giftlink,p=PL.find(x=>x.id===id);if(!p)return;if(LINKM[id]){delete LINKM[id];render();return}
+    t.disabled=true;const {data,error}=await sb.rpc('business_matches',{p_name:p.org,p_email:MGM[id]?.email||null});t.disabled=false;
+    if(error){alert(/business_matches/.test(error.message||'')?'Run supabase/manual_gifts.sql in Supabase again first.':error.message);return}
+    LINKM[id]=data||[];render();return}
+  if(t.dataset.giftlinkto){const [pid,uid]=t.dataset.giftlinkto.split('|'),r=(LINKM[pid]||[]).find(x=>x.id===uid);
+    if(!confirm(`Move this gift to ${r?.name||'this business'}’s account? It will count toward their trophy.`))return;
+    const {error}=await sb.rpc('link_manual_gift',{p_pledge:pid,p_business:uid});if(error){alert(error.message);return}
+    delete LINKM[pid];status(`Gift moved to ${r?.name||'the business'}.`);loadAll();return}
 });
 
 // ── Sign in ─────────────────────────────────────────────────────────────────
