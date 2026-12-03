@@ -554,9 +554,9 @@ function renderVol(){
 function renderRole(){applyRole();renderDash();renderInvites();renderVol()}
 {const _r=render;render=function(){_r();renderRole()}}
 document.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;
-  if(t.dataset.goinvite){const l=LIST.find(x=>x.id===t.dataset.goinvite);if(!l)return;openInvite=l.id;
+  if(t.dataset.goinvite){const l=LIST.find(x=>x.id===t.dataset.goinvite);if(!l)return;openInvite=l.id;if(location.hash!=='#dash'){if(!$('orgView').hidden)closeOrg();location.hash='#dash';dashPage()}
     if(isColl('sec:dash'))setColl('sec:dash',false);const ck='org:'+orgKey(l);if(isColl(ck))setColl(ck,false);
-    renderDash();const go=()=>document.querySelector(`[data-invite="${CSS.escape(l.id)}"]`)?.closest('.drow')?.scrollIntoView({block:'start',behavior:'smooth'});go();
+    renderDash();const go=()=>(document.querySelector(`[data-invpanel="${CSS.escape(l.id)}"]`)||document.querySelector(`[data-invite="${CSS.escape(l.id)}"]`)?.closest('.drow'))?.scrollIntoView({block:'start',behavior:'smooth'});go();
     DIR=null;try{DIR=await q(sb.rpc('business_directory'))}catch{DIR=[]}renderDash();go();return}
   if(t.dataset.invite){openInvite=openInvite===t.dataset.invite?null:t.dataset.invite;renderDash();
     if(openInvite){DIR=null;renderDash();try{DIR=await q(sb.rpc('business_directory'))}catch{DIR=[]}renderDash()}return}
