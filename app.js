@@ -526,11 +526,11 @@ function invitePanel(l,inv){
   const score=b=>(norm(b.town)===norm(l.town)||!b.town?2:0)+((b.cats||[]).some(c=>cats.includes(c))?1:0);
   const list=[...DIR].sort((a,b)=>score(b)-score(a)||a.org.localeCompare(b.org));
   return `<div class="invpanel" data-invpanel="${esc(l.id)}"><b>Choose businesses that would be a good fit</b><div class="bizlist">${list.map(b=>{const done=invited.has(b.id);
-    return `<label class="biz"><input type="checkbox" value="${esc(b.id)}"${done?' checked disabled':''}><span><b>${esc(b.org)}</b><a class="note2" href="#biz-${esc(b.id)}" style="color:#0a5cff;display:block">View profile</a><small>${esc(b.town||'Any town')}${(b.cats||[]).length?' · gives '+esc(b.cats.map(c=>CN[c]||c).join(', ')):''}</small>${done?`<small>${pledged.has(b.id)?' ✓ Pledged':' Invited'}</small>`:score(b)>=3?'<small> ⭐ Good fit</small>':''}</span></label>`}).join('')}</div>
+    return `<label class="biz"><input type="checkbox" value="${esc(b.id)}"${done?' checked disabled':''}><span><b>${esc(b.org)}</b><a class="note2" href="#biz-${esc(b.id)}" style="color:#0a5cff;display:block">View profile</a><small>${esc(b.town||'Any town')}${(b.cats||[]).length?' · gives '+esc(b.cats.map(c=>CN[c]||c).join(', ')):''}</small>${done?`<small>${pledged.has(b.id)?' ✓ Pledged':inv.find(i=>i.business===b.id)?.declined_at?' Declined':' Invited'}</small>`:score(b)>=3?'<small> ⭐ Good fit</small>':''}</span></label>`}).join('')}</div>
     <label>Personal note (optional)<input maxlength="300" data-invnote placeholder="e.g. Your baskets were a hit last year!"></label>
     <div class="row" style="margin:0"><button type="button" class="btn primary" data-sendinv="${esc(l.id)}">Send invites</button><span class="err" data-inverr></span></div>${emailForm}</div>`;
 }
-function openInvites(){if(!me)return [];return INV.filter(i=>i.business===me).map(i=>({i,l:LIST.find(x=>x.id===i.listing_id)})).filter(x=>x.l&&x.l.status!=='done'&&(!x.l.eventDate||x.l.eventDate>=today)&&!PL.some(p=>p.listingId===x.l.id&&p.uid===me))}
+function openInvites(){if(!me)return [];return INV.filter(i=>i.business===me&&!i.declined_at).map(i=>({i,l:LIST.find(x=>x.id===i.listing_id)})).filter(x=>x.l&&x.l.status!=='done'&&(!x.l.eventDate||x.l.eventDate>=today)&&!PL.some(p=>p.listingId===x.l.id&&p.uid===me))}
 let invNoticed=false;
 function invBadge(){const biz=!!me&&viewRole()==='business',open=biz?openInvites():[],n=open.length,b=n?` <span class="invn">${n}</span>`:'';
   document.querySelectorAll('a[href="#invites"][data-for="business"]').forEach(a=>a.innerHTML='Your invitations'+b);
@@ -541,13 +541,22 @@ function invBadge(){const biz=!!me&&viewRole()==='business',open=biz?openInvites
   if(fresh.length)setTimeout(()=>status(fresh.length===1?`${fresh[0].l.org} invited you to help with ${fresh[0].l.title}. See it under Your invitations.`:`You have ${fresh.length} new invitations to help. See them under Your invitations.`),400)}
 function renderInvites(){invBadge();
   if(viewRole()!=='business'){$('inviteList').innerHTML='';return}
-  const mine=INV.filter(i=>i.business===me).map(i=>({i,l:LIST.find(x=>x.id===i.listing_id)})).filter(x=>x.l);
-  if(!mine.length){$('inviteList').innerHTML=`<div class="dempty"><b>No invitations yet.</b><span>${myPrefs?'Organizers can find you because you set up alerts. Invitations will appear here.':'Set up alerts so organizers can find your business and invite you.'}</span></div>`;return}
+  const all=INV.filter(i=>i.business===me).map(i=>({i,l:LIST.find(x=>x.id===i.listing_id)})).filter(x=>x.l),mine=all.filter(x=>!x.i.declined_at),gone=all.filter(x=>x.i.declined_at);
+  const trash=gone.length?`<details class="invtrash"${INVTRASH?' open':''}><summary>🗑️ Declined (${gone.length})</summary>${gone.map(({i,l})=>`<div class="drow"><div class="dtop"><div><h3 class="dtitle">${esc(l.title)}</h3><div class="dmeta">${esc(l.org)}${l.eventDate?' · '+esc(fmtDate(l.eventDate)):''} · declined ${esc(new Date(i.declined_at).toLocaleDateString())}</div></div><button type="button" class="btn outline small" data-invrestore="${esc(i.id)}">Bring back</button></div></div>`).join('')}</details>`:'';
+  if(!mine.length){$('inviteList').innerHTML=`<div class="dempty"><b>No invitations yet.</b><span>${myPrefs?'Organizers can find you because you set up alerts. Invitations will appear here.':'Set up alerts so organizers can find your business and invite you.'}</span></div>`+trash;return}
   $('inviteList').innerHTML=mine.map(({i,l})=>{const mp=PL.find(p=>p.listingId===l.id&&p.uid===me),done=!!mp;
     return `<div class="drow"><div class="dtop"><div><h3 class="dtitle">${l.image_url?`<img class="dthumb" src="${esc(l.image_url)}" alt="" loading="lazy">`:''}${esc(l.title)}</h3><div class="dmeta">${countdown(l,true)}${esc(l.org)} invited you${l.eventDate?' · '+esc(fmtDate(l.eventDate)):''} · ${esc(l.town)}</div></div>${mp?`<span class="tag ${mp.state==='declined'?'x':'g'}">${{pending:'Pledged, waiting for answer',accepted:'Pledge accepted',received:'Gift received \u2713',declined:'Pledge declined'}[mp.state]}</span>`:''}</div>
       ${i.note?`<div class="note2">“${esc(i.note)}”</div>`:''}
-      <div class="dacts">${done?'':`<button type="button" class="btn primary" data-pledge="${esc(l.id)}">Help with one tap</button>`}<a class="btn outline" href="#l-${esc(l.id)}">See details</a></div></div>`}).join('');
+      <div class="dacts">${done?'':`<button type="button" class="btn primary" data-pledge="${esc(l.id)}">Help with one tap</button>`}<a class="btn outline" href="#l-${esc(l.id)}">See details</a>${done?'':`<button type="button" class="btn outline" data-invdecline="${esc(i.id)}">Not this time</button>`}</div></div>`}).join('')+trash;
 }
+let INVTRASH=false;
+document.addEventListener('toggle',e=>{if(e.target.classList&&e.target.classList.contains('invtrash'))INVTRASH=e.target.open},true);
+document.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;
+  const id=t.dataset.invdecline||t.dataset.invrestore;if(!id)return;const dec=!!t.dataset.invdecline;
+  if(dec&&!confirm('Decline this invitation? It moves to Declined, and you can bring it back anytime.'))return;
+  t.disabled=true;const {error}=await sb.rpc('decline_invitation',{p_id:id,p_decline:dec});
+  if(error){t.disabled=false;status(/decline_invitation/.test(error.message||'')?'Run supabase/invitation_decline.sql in Supabase first.':'Could not update: '+error.message);return}
+  const r=INV.find(x=>x.id===id);if(r)r.declined_at=dec?new Date().toISOString():null;if(!dec)INVTRASH=false;render();status(dec?'Declined. It’s in Declined at the bottom if you change your mind.':'Invitation brought back.')});
 // Families: events from their organizations that still need them to pick a volunteer job.
 function openVol(){if(!me)return {evs:[],appr:[]};const appr=rows.memberships.filter(m=>m.member===me&&m.status==='approved');const owners=appr.map(m=>m.org_owner),mine=signups[me]||[];
   return {appr,evs:LIST.filter(l=>owners.includes(l.uid)&&l.kind==='event'&&l.status!=='done'&&(l.eventDate||'')>=today&&(l.shifts||[]).length&&!mine.some(s=>s.eventId===l.id))}}

@@ -291,3 +291,7 @@ Run `supabase/card_orders.sql` after `mailing.sql`.
 
 - `/for-businesses/` explains why businesses join (free ads, alerts, trophies, thank-you cards). Linked from the home page footer, the business alerts box and the invite panel.
 - `/for-businesses/flyer/` is a printable one-page Letter flyer with a QR code to `/for-businesses/`. Add `?org=Name` (or type a name on the page) to print "Name invites you to join us on Hometown Match". The invite panel links to it with the organization's name filled in. The QR code is built into the page, so it prints without loading anything else.
+
+## Declining invitations
+
+`supabase/invitation_decline.sql` adds `invitations.declined_at` and `decline_invitation(id, decline)`. A business taps **Not this time** on an invitation; it moves to **Declined** at the bottom of its invitations, where **Bring back** restores it. Declined invitations don't count toward the badge. The organizer's invite list shows the business as "Declined".
