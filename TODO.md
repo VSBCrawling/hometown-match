@@ -8,6 +8,8 @@
 - [x] Multi-organization accounts: one login runs several organizations, with a switcher on the dashboard (run supabase/multi_org.sql).
 - [ ] Text (SMS) alerts for businesses (built, switched off until Brevo SMS sender registration).
 - [ ] Supabase Pro plan once real groups use the site (no pausing, daily backups).
+- [ ] App Store app (iPhone, and Android later): wrap the site in a native app (e.g. Capacitor) with push notifications for pledges, alerts and volunteer reminders. Needs an Apple Developer account ($99/year), app icons and screenshots, and App Store review. Admin powers (post in any organization, create one for someone else) are also still open.
+- [ ] Event photos: a gallery after the event on the fundraiser and organization page.
 - [ ] Have a lawyer review the Privacy Policy and Terms of Use; add the legal operator name and governing state.
 
 ## Done
