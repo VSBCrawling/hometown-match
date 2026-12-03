@@ -287,7 +287,7 @@ async function loadAll(){
     try{CO={};if(signed)for(const o of await q(sb.from('card_orders').select('*').neq('status','canceled').order('created_at').limit(2000)))CO[o.listing_id]=o}catch{CO={}}
     try{MGM=signed?Object.fromEntries((await q(sb.from('manual_gifts').select('*').limit(5000))).map(g=>[g.pledge_id,g])):{}}catch{MGM={}}
     try{BPF=Object.fromEntries((await q(sb.from('business_profiles').select('*').limit(2000))).map(b=>[b.owner,b]))}catch{BPF={}}
-    const firstRole=myRole===null;await loadPrefs();await loadRole();await loadApproval();if(goDash&&myRole){goDash=false;if(myRole==='organizer'&&(!location.hash||location.hash==='#top'))location.hash='#dash'}if(!loadedOnce){loadedOnce=true;routeBiz();routeListing();routeOrg();routeAuth()}
+    const firstRole=myRole===null;await loadPrefs();await loadRole();await loadApproval();if(goDash&&myRole){goDash=false;if(myRole==='organizer'&&(!location.hash||location.hash==='#top'))location.hash='#dash';if(myRole==='business'&&(!location.hash||location.hash==='#top')&&openInvites().length)setTimeout(()=>{location.hash='#invites';document.getElementById('invites')?.scrollIntoView({block:'start'})},300)}if(!loadedOnce){loadedOnce=true;routeBiz();routeListing();routeOrg();routeAuth()}
     if(myRole==='business'&&!claimedOnce){claimedOnce=true;try{const g=+(await q(sb.rpc('claim_manual_gifts')))||0;if(g>0){loadAll();status('Welcome! '+g+' gift'+(g>1?'s':'')+' an organizer recorded for your business '+(g>1?'are':'is')+' now in your account and count'+(g>1?'':'s')+' toward your trophy.')}}catch{}try{const n=await q(sb.rpc('claim_email_invites'));if(+n>0){loadAll();status('You have '+n+' new invitation'+(+n>1?'s':'')+' waiting below.')}}catch{}}
     if(myRole==='organizer'&&!claimedOnce){claimedOnce=true;try{const n=await q(sb.rpc('claim_co_organizer'));if(+n>0){loadAll();status('You\u2019ve joined the organizing team. The organization\u2019s fundraisers are now on your dashboard.')}}catch{}}
     if(myRole==='family'&&!claimedOnce){claimedOnce=true;try{const n=await q(sb.rpc('claim_family_invites'));if(+n>0){loadAll();status('You\u2019ve been added to '+(+n>1?n+' organizations':'your organization')+'. Pick a volunteer job below!')}}catch{}}if(!document.activeElement?.closest?.('[data-pform],[data-jform],[data-invpanel],[data-giftfor],[data-mailfor],[data-gaddrfor]'))render();if(firstRole&&myRole&&signed&&!tipShown){tipShown=true;roleTip()}tryDeep();
@@ -530,7 +530,16 @@ function invitePanel(l,inv){
     <label>Personal note (optional)<input maxlength="300" data-invnote placeholder="e.g. Your baskets were a hit last year!"></label>
     <div class="row" style="margin:0"><button type="button" class="btn primary" data-sendinv="${esc(l.id)}">Send invites</button><span class="err" data-inverr></span></div>${emailForm}</div>`;
 }
-function renderInvites(){
+function openInvites(){if(!me)return [];return INV.filter(i=>i.business===me).map(i=>({i,l:LIST.find(x=>x.id===i.listing_id)})).filter(x=>x.l&&x.l.status!=='done'&&(!x.l.eventDate||x.l.eventDate>=today)&&!PL.some(p=>p.listingId===x.l.id&&p.uid===me))}
+let invNoticed=false;
+function invBadge(){const biz=!!me&&viewRole()==='business',open=biz?openInvites():[],n=open.length,b=n?` <span class="invn">${n}</span>`:'';
+  document.querySelectorAll('a[href="#invites"][data-for="business"]').forEach(a=>a.innerHTML='Your invitations'+b);
+  let nl=document.getElementById('navInv');if(biz&&!nl){$('navLinks').insertAdjacentHTML('afterbegin','<a href="#invites" id="navInv" class="navdash">Invitations</a>');nl=document.getElementById('navInv')}
+  if(nl){nl.hidden=!biz;nl.innerHTML='Invitations'+b}
+  if(!biz||invNoticed)return;invNoticed=true;let seen=[];try{seen=JSON.parse(localStorage.getItem('hm-inv-seen-'+me)||'[]')}catch{}
+  const fresh=open.filter(x=>!seen.includes(x.i.id));try{localStorage.setItem('hm-inv-seen-'+me,JSON.stringify(INV.filter(i=>i.business===me).map(i=>i.id)))}catch{}
+  if(fresh.length)setTimeout(()=>status(fresh.length===1?`${fresh[0].l.org} invited you to help with ${fresh[0].l.title}. See it under Your invitations.`:`You have ${fresh.length} new invitations to help. See them under Your invitations.`),400)}
+function renderInvites(){invBadge();
   if(viewRole()!=='business'){$('inviteList').innerHTML='';return}
   const mine=INV.filter(i=>i.business===me).map(i=>({i,l:LIST.find(x=>x.id===i.listing_id)})).filter(x=>x.l);
   if(!mine.length){$('inviteList').innerHTML=`<div class="dempty"><b>No invitations yet.</b><span>${myPrefs?'Organizers can find you because you set up alerts. Invitations will appear here.':'Set up alerts so organizers can find your business and invite you.'}</span></div>`;return}
