@@ -18,8 +18,8 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0a5cff">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon.svg?v=202612030416" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon-192.png?v=202612030416">
+<link rel="icon" href="icon.svg?v=202612030427" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png?v=202612030427">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Hometown Match">
 <link rel="preload" as="image" href="main-street.webp" type="image/webp">
@@ -273,7 +273,7 @@ body.adminpage #admin{min-height:calc(100vh - 70px);padding-top:28px}body.adminp
 a.rolechip{text-decoration:none}a.rolechip.admin:hover{background:#0a5cff}.navadmin{font-weight:800}.navadmin.on{color:#0a5cff}
 .rolechip{background:#e8efff;color:#0a5cff;font-weight:700;font-size:12px;border-radius:999px;padding:3px 9px;white-space:nowrap}.rolechip.admin{background:#0b1e4a;color:#fff;margin-right:4px}
 @media(max-width:700px){.roles{grid-template-columns:1fr}}
-.cols:has(.co[hidden]){grid-template-columns:minmax(0,1fr)}
+.cols:has(.co[hidden]){grid-template-columns:minmax(0,1fr)}#board .cols{grid-template-columns:minmax(0,1fr)}#board .list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:16px;align-items:start}#board .list>.empty{grid-column:1/-1}
 .dashband{padding-block:clamp(28px,4vw,48px)}
 .dash{display:grid;gap:12px}
 .drow{background:var(--bg);border:1px solid var(--rule);border-radius:14px;padding:16px 18px;box-shadow:var(--shadow);display:grid;gap:10px}
@@ -432,9 +432,9 @@ a.rolechip{text-decoration:none}a.rolechip.admin:hover{background:#0a5cff}.navad
 </head>
 <body>
 <header class="nav"><div class="navin">
-  <a class="logo" href="#top"><img src="icon.svg?v=202612030416" alt="" width="36" height="36"><span>Hometown Match<small>Local fundraising</small></span></a>
+  <a class="logo" href="#top"><img src="icon.svg?v=202612030427" alt="" width="36" height="36"><span>Hometown Match<small>Local fundraising</small></span></a>
   <button type="button" class="menubtn" id="menuBtn" aria-expanded="false" aria-controls="navLinks" aria-label="Menu"><span></span><span></span><span></span></button>
-  <nav class="links" id="navLinks" aria-label="Sections"><a href="#fundraisers">Fundraisers</a><a href="#sponsorships">Sponsorships</a><a href="#supporters">Thank-you wall</a><a href="#find">Find</a><a href="#board">Other needs</a><a href="#about">About</a></nav>
+  <nav class="links" id="navLinks" aria-label="Sections"><a href="#fundraisers">Fundraisers</a><a href="#sponsorships">Sponsorships</a><a href="#supporters">Thank-you wall</a><a href="#find">Find</a><a href="#board">Hometown help needed</a><a href="#about">About</a></nav>
   <div class="authbar" id="authbar"></div>
 </div></header>
 
@@ -449,7 +449,7 @@ a.rolechip{text-decoration:none}a.rolechip.admin:hover{background:#0a5cff}.navad
 <div class="statwrap"><div class="wrap">
   <div class="statcard strip" aria-label="Board totals">
     <div class="stat"><b id="fEvents">0</b><span>Upcoming fundraisers</span></div>
-    <div class="stat"><b id="fNeeds">0</b><span>Open needs</span></div>
+    <div class="stat"><b id="fNeeds">0</b><span>Hometown help needed</span></div>
     <div class="stat"><b id="fOffers">0</b><span>Businesses giving</span></div>
     <div class="stat"><b id="fPledged">0</b><span>Gifts pledged so far</span></div>
   </div>
@@ -643,16 +643,10 @@ a.rolechip{text-decoration:none}a.rolechip.admin:hover{background:#0a5cff}.navad
   <div style="text-align:center;margin-top:14px"><button type="button" class="btn outline" id="dirMore" hidden>Show more</button></div>
 </div></section>
 
-<section class="band alt" id="matchBand" hidden><div class="wrap">
-  <div class="sechead"><div><h2>Possible matches</h2><p class="sub">Offers that fit what a cause in the same town is asking for.</p></div></div>
-  <div class="matches" id="matches"></div>
-</div></section>
-
 <section class="band" id="board"><div class="wrap">
-  <div class="sechead"><div><h2>Other needs</h2><p class="sub">One-off requests from local causes, outside a specific event.</p></div></div>
+  <div class="sechead"><div><h2>Hometown help needed</h2><p class="sub">One-off requests from local schools, teams and causes that aren’t tied to an event, like new uniforms, classroom supplies or raffle prizes.</p></div></div>
   <div class="cols">
-    <section class="cn"><div class="colhead"><h3>Needs</h3><small id="nCount"></small></div><div class="list" id="needs"></div></section>
-    <section class="co" hidden><div class="colhead"><h3>Offers</h3><small id="oCount"></small></div><div class="list" id="offers"></div></section>
+    <section class="cn"><div class="colhead"><h3>Open requests</h3><small id="nCount"></small></div><div class="list" id="needs"></div></section>
   </div>
 </div></section>
 
@@ -700,13 +694,13 @@ a.rolechip{text-decoration:none}a.rolechip.admin:hover{background:#0a5cff}.navad
 <div class="overlay" id="bizView" hidden role="dialog" aria-modal="true" aria-labelledby="bizTitle"><div class="sheet" id="bizSheet"></div></div>
 
 <footer class="footer"><div class="wrap footin">
-  <div class="logo"><img src="icon.svg?v=202612030416" alt="" width="36" height="36"><span>Hometown Match<small>Local fundraising</small></span></div>
+  <div class="logo"><img src="icon.svg?v=202612030427" alt="" width="36" height="36"><span>Hometown Match<small>Local fundraising</small></span></div>
   <p>People helping people through fundraising.</p>
   <p class="small">Sponsorships and donations are arranged directly between businesses and organizers. To report a post, use its Report button.</p>
   <p class="small"><a href="/privacy/" style="color:#c9d4ec">Privacy Policy</a> · <a href="/terms/" style="color:#c9d4ec">Terms of Use</a> · <a href="mailto:hello@hometownmatch.org" style="color:#c9d4ec">hello@hometownmatch.org</a></p>
 </div></footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="config.js?v=202612030416"></script>
-<script src="app.js?v=202612030416"></script>
+<script src="config.js?v=202612030427"></script>
+<script src="app.js?v=202612030427"></script>
 </body>
 </html>

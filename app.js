@@ -77,15 +77,9 @@ function render(){
   $('wall').innerHTML=S.length?S.map(p=>{const t=lvl(p),u=safeUrl(p.website),l=byId[p.listingId];
     return `<div class="ad ${t}"><span class="tier">${p.tierName?esc(p.tierName)+' sponsor':t==='gold'?'Gold supporter':t==='silver'?'Silver supporter':'Community supporter'}</span><h3>${esc(p.org)}</h3>${p.tagline?`<p>${esc(p.tagline)}</p>`:''}${u?`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(u.replace(/^https:\/\/(www\.)?/,'').replace(/\/$/,''))}</a>`:''}<span class="note">${l.kind==='season'?'Sponsor of':'Supporting'} ${esc(l.title)}</span>${p.example?'<span class="ex">Example listing</span>':''}</div>`}).join(''):`<div class="empty full">No businesses on the thank-you wall yet. When a business pledges and asks to be featured, they appear here after the organizer confirms the gift.</div>`;
   // needs/offers
-  const N=L.filter(l=>l.kind==='need'&&show(l)).sort(sort),O=L.filter(l=>l.kind==='offer'&&show(l)).sort(sort);
-  $('nCount').textContent=N.length+(N.length===1?' listing':' listings');$('oCount').textContent=O.length+(O.length===1?' listing':' listings');
-  $('needs').innerHTML=N.length?N.map(card).join(''):`<div class="empty">${L.some(l=>l.kind==='need')?'No needs match your filters.':'No needs posted yet. Charities and fundraising teams: post what you are raising for.'}</div>`;
-  $('offers').innerHTML=O.length?O.map(card).join(''):`<div class="empty">${L.some(l=>l.kind==='offer')?'No offers match your filters.':'No offers posted yet. Businesses: post what you can give, such as prizes, food, a venue, services or a sponsorship.'}</div>`;
-  // matches
-  const norm=s=>String(s||'').trim().toLowerCase();
-  const M=[];for(const n of asking)for(const o of offers)if(n.uid!==o.uid&&catsOf(n).includes(o.cat)&&(norm(n.town)===norm(o.town)||!o.town))M.push([n,o]);
-  $('matchBand').hidden=!M.length;
-  $('matches').innerHTML=M.slice(0,6).map(([n,o])=>`<div class="mcard"><div class="l">${esc(n.org)}<small>${esc(n.title)}</small></div><div class="link" aria-label="matches"></div><div class="r">${esc(o.org)}<small>${esc(o.title)} (${esc(CN[o.cat]||'')})</small></div></div>`).join('');
+  const N=L.filter(l=>l.kind==='need'&&show(l)).sort(sort);
+  $('nCount').textContent=N.length+(N.length===1?' listing':' listings');
+  $('needs').innerHTML=N.length?N.map(card).join(''):`<div class="empty">${L.some(l=>l.kind==='need')?'No requests match your filters.':'No requests yet. Schools, teams and causes: tap Post a need for one-off help like uniforms, supplies or prizes.'}</div>`;
 }
 
 function pledgeList(l,ps){
