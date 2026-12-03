@@ -238,3 +238,12 @@ Setup: run `supabase/zip_codes.sql` (any time after `org_pages.sql`) to add the 
 Run `supabase/manual_gifts.sql` after `thank_yous.sql` and `organizer_org.sql`. Each fundraiser on the organizer dashboard then has an **Add a gift given offline** button for sponsors who gave in person, by check or cash, or dropped something off. The organizer picks what they gave from the same choices as the pledge form (a wish-list item such as gift baskets with how many, a category, a sponsor level, or Other), adds the value, and can tick **Already received** so the business shows on the thank-you wall right away.
 
 Add the business's email to send them an invitation to join. When they sign up (or sign in) as a business with that email, the gift moves into their account and counts toward their trophy. On the fundraiser's page these gifts are marked "Added by organizer" with **Email invite to join**, **Add email and invite** and **Remove** buttons. Thank-you emails for them go to the email the organizer entered.
+
+## Gifts, not dollars
+
+Fundraisers here collect items (gift baskets, gift cards, food, a venue, cash gifts); the money is raised at the event. So the site doesn't show dollar totals publicly:
+
+- Fundraiser cards show progress by wish-list items ("14 of 20 wish-list items pledged") instead of a dollar goal, and the post form no longer asks for a goal.
+- The home page shows **Gifts pledged so far** (a count).
+- Trophies are earned by the number of confirmed gifts: Helping Hand (1), Good Neighbor (3+), Champion (6+), Hometown Hero (10+).
+- A gift's value is optional. Only the fundraiser's organizers (and the business itself) see it. Sponsorship package prices still show, since that's what a business is choosing.
