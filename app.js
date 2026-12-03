@@ -279,6 +279,7 @@ async function loadAll(){
     try{OINV=IS_ADMIN?await q(sb.from('organizer_invites').select('*').order('created_at',{ascending:false}).limit(300)):[]}catch{OINV=[]}
     try{SUMOFF=signed?(await q(sb.from('summary_optout').select('user_id').eq('user_id',me))).length>0:null}catch{SUMOFF=null}
     try{THX=signed?Object.fromEntries((await q(sb.from('thank_yous').select('pledge_id,sent_at').limit(5000))).map(t=>[t.pledge_id,t.sent_at])):{}}catch{THX={}}
+    USERS_ERR='';try{USERS=IS_ADMIN?await q(sb.rpc('admin_users')):[]}catch(e){USERS=[];USERS_ERR=e?.message||String(e)}
     PEND_ERR='';try{PEND=!IS_ADMIN?[]:await q(sb.rpc('admin_pending_list')).catch(()=>q(sb.rpc('admin_pending_invites')))}catch(e){PEND=[];PEND_ERR=e?.message||String(e)}
     try{ORGP=Object.fromEntries((await q(sb.from('org_profiles').select('*').limit(1000))).map(o=>[o.owner,o]))}catch{ORGP={}}
     try{TEAM=signed?await q(sb.from('co_organizers').select('*').limit(500)):[]}catch{TEAM=[]}
@@ -742,7 +743,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
 });
 
 // ── Organizer approval and admin ────────────────────────────────────────────
-let APPROVAL=null,IS_ADMIN=false,ADM=[],REPORTS=[],OINV=[],PEND=[],PEND_ERR='';
+let APPROVAL=null,IS_ADMIN=false,ADM=[],REPORTS=[],OINV=[],PEND=[],PEND_ERR='',USERS=[],USERS_ERR='',userQ='';
 async function loadApproval(){APPROVAL=null;if(!me||myRole!=='organizer')return;try{const r=await q(sb.from('organizer_approvals').select('status').eq('user_id',me));APPROVAL=r[0]?.status||'pending'}catch{APPROVAL=null}
   // Connect any organizer invite sent to this email, even for accounts that are already approved.
   if(APPROVAL!=='declined'&&oiClaimTried!==me){oiClaimTried=me;try{if((await sb.rpc('claim_organizer_invite')).data===true){const was=APPROVAL;APPROVAL='approved';status(was==='pending'?'You\u2019re approved to post. Welcome to Hometown Match!':'Your invitation is connected. Its organization is now in your Organization menu.');setTimeout(loadAll,0)}}catch{}}}
@@ -782,6 +783,7 @@ function renderAdmin(){
       <div data-collbody="adm:orgs"${isColl('adm:orgs')?' hidden':''}>${pend.map(orgRow).join('')||'<div class="note2">No one is waiting for approval.</div>'}
       ${done.length?`<details><summary class="note2">All organizers (${done.length})</summary>${done.map(orgRow).join('')}</details>`:''}</div></div>
     <div class="drow"><div class="dtop">${collBtn('adm:reps')}<div><h3>Reported posts</h3><div class="dmeta">Look at the post, then remove it or dismiss the report.</div></div>${REPORTS.length?`<span class="dstat" style="background:#fff1d6;color:#8a4b00">${REPORTS.length} open</span>`:''}</div><div data-collbody="adm:reps"${isColl('adm:reps')?' hidden':''}>${reps||'<div class="note2">No reports. ✓</div>'}</div></div>
+    ${peopleCard()}
     ${pendingCard()}
     <div class="drow"><div class="dtop">${collBtn('adm:add')}<div><h3>Add an organizer</h3><div class="dmeta">They get an email invitation and are approved automatically when they sign up as an Organizer with that email.</div></div>${OINV.filter(i=>!i.claimed_by).length?`<span class="dstat">${OINV.filter(i=>!i.claimed_by).length} invited</span>`:''}</div>
       <div data-collbody="adm:add"${isColl('adm:add')?' hidden':''}>
@@ -1159,6 +1161,29 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-pend
   t.disabled=true;const {error}=await sb.rpc('admin_remove_pending',{p_kind:kind,p_id:id});
   if(error){t.disabled=false;status(/admin_remove_pending/.test(error.message||'')?'Run supabase/pending_cleanup.sql in Supabase first.':'Couldn’t remove it: '+error.message);return}
   PEND=PEND.filter(x=>x.id!==id);OINV=OINV.filter(x=>x.id!==id);renderAdmin();status('Removed.');loadAll()});
+// ── Admin: People list, grouped by account type ──────────────────────────────
+const USER_GROUPS=[['organizer','Organizers'],['business','Businesses'],['family','Families / volunteers'],['','No type chosen yet']];
+function userRows(list){const d=x=>x?new Date(x).toLocaleDateString():'never';
+  return list.map(u=>`<div class="req urow"><div class="umain"><b>${esc(u.name||u.email)}</b>${u.is_admin?' <span class="rolechip admin">Admin</span>':''}${u.role==='organizer'&&u.approval&&u.approval!=='approved'?` <span class="tag ${u.approval==='declined'?'x':'amb'}">${u.approval==='declined'?'Declined':'Waiting for approval'}</span>`:''}${u.confirmed===false?' <span class="tag amb">Email not confirmed</span>':''}
+    <span class="note">${u.name?esc(u.email)+' · ':''}${u.orgs?esc(u.orgs)+' · ':''}${u.invite?esc(u.invite)+' · ':''}joined ${esc(d(u.signed_up))} · last sign-in ${esc(d(u.last_sign_in))}</span></div>
+    <div class="uact"><select aria-label="Account type for ${esc(u.email)}" data-urole="${esc(u.id)}">${[['organizer','Organizer'],['business','Business'],['family','Family / volunteer']].map(([k,v])=>`<option value="${k}"${u.role===k?' selected':''}>${v}</option>`).join('')}${u.role?'':'<option value="" selected>No type</option>'}</select><button type="button" class="ghost small" data-urolego="${esc(u.id)}" hidden>Save</button></div></div>`).join('')}
+function peopleBody(){const q=userQ.trim().toLowerCase(),hit=u=>!q||[u.email,u.name,u.orgs,u.role,u.invite].join(' ').toLowerCase().includes(q);
+  if(USERS_ERR)return `<div class="note2" style="color:#b42318">Couldn’t load accounts: ${esc(USERS_ERR)}. Run supabase/admin_users.sql in Supabase.</div>`;
+  const g=USER_GROUPS.map(([k,t])=>{const rs=USERS.filter(u=>(u.role||'')===k&&hit(u));if(!rs.length)return '';
+    return `<details class="pendgrp"${q||rs.length<=8?' open':''}><summary><b>${esc(t)}</b> <span class="dstat">${rs.length}</span></summary>${userRows(rs)}</details>`}).join('');
+  return g||`<div class="note2">${q?'No one matches “'+esc(userQ)+'”.':'No accounts yet.'}</div>`}
+function peopleCard(){const k='adm:people',n=r=>USERS.filter(u=>(u.role||'')===r).length;
+  return `<div class="drow"><div class="dtop">${collBtn(k)}<div><h3>People</h3><div class="dmeta">Every account on Hometown Match, by type. Change someone’s type if they picked the wrong one when signing up.</div></div><span class="dstat">${USERS.length} accounts</span></div>
+    <div data-collbody="${k}"${isColl(k)?' hidden':''}><div class="ustats">${[['organizer','organizer','organizers'],['business','business','businesses'],['family','family','families']].map(([r,s,pl])=>`<span class="dstat">${n(r)} ${n(r)===1?s:pl}</span>`).join('')}</div>
+    <input type="search" class="usearch" data-usearch placeholder="Search by name, email or organization" value="${esc(userQ)}" aria-label="Search people"><div data-ubody>${peopleBody()}</div></div></div>`}
+document.addEventListener('input',e=>{const s=e.target.closest&&e.target.closest('[data-usearch]');if(!s)return;userQ=s.value;const b=document.querySelector('[data-ubody]');if(b)b.innerHTML=peopleBody()});
+document.addEventListener('change',e=>{const s=e.target.closest&&e.target.closest('[data-urole]');if(!s)return;const u=USERS.find(x=>x.id===s.dataset.urole);const b=s.parentNode.querySelector('[data-urolego]');if(b)b.hidden=!s.value||s.value===(u?.role||'')});
+document.addEventListener('click',async e=>{const t=e.target.closest('[data-urolego]');if(!t)return;const id=t.dataset.urolego,s=document.querySelector(`[data-urole="${CSS.escape(id)}"]`),u=USERS.find(x=>x.id===id),role=s?.value;if(!role)return;
+  const label={organizer:'an Organizer (approved to post)',business:'a Business',family:'a Family / volunteer'}[role];
+  if(!confirm(`Change ${u?.name||u?.email||'this account'} to ${label}?${u?.role==='organizer'&&role!=='organizer'?' They’ll no longer see their organizer dashboard.':''}`))return;
+  t.disabled=true;const {error}=await sb.rpc('admin_set_role',{p_user:id,p_role:role});t.disabled=false;
+  if(error){status(/admin_set_role/.test(error.message||'')?'Run supabase/admin_users.sql in Supabase first.':'Couldn’t change it: '+error.message);return}
+  status(`${u?.name||u?.email} is now ${label}. They’ll see it the next time they open the site.`);loadAll()});
 // ── Sign in ─────────────────────────────────────────────────────────────────
 let myRole=null,myEmail='',myName='',tipShown=false;
 const ROLE_NAMES={organizer:'Organizer',business:'Business',family:'Family / volunteer'};

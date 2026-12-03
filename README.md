@@ -168,6 +168,10 @@ Organizers create their organization's public page from the dashboard (**Create 
 
 Setup: run `supabase/org_pages.sql` after `organizer_approval.sql`.
 
+## People (admin page)
+
+Run `supabase/admin_users.sql` after `organizer_org.sql`. The admin page then has a **People** card listing every account grouped by type (Organizers, Businesses, Families / volunteers, No type chosen yet) with their email, organizations, invite, approval, when they joined and last signed in, and a search box. Use the type menu and **Save** to change an account's type; changing someone to Organizer also approves them and connects any organizer invite for their email.
+
 ## Organizers added with an organization name
 
 Run `supabase/organizer_org.sql` after `multi_org.sql` (and again after re-running `admin_invites.sql`). When an admin adds an organizer and fills in the organization, that organization is created for them, with them as chair, as soon as they sign up. Their dashboard opens straight into it. Running the file also fixes organizers who already signed up from such an invite, and makes the sign-up button in every invite email (organizer, co-organizer, business, family) fill in the email and name for the person.
