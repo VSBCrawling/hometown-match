@@ -18,13 +18,13 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0a5cff">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon.svg?v=202612031532" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon-192.png?v=202612031532">
+<link rel="icon" href="icon.svg?v=202612031540" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png?v=202612031540">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Hometown Match">
 <link rel="preload" as="image" href="main-street.webp" type="image/webp">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Figtree:wght@600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 /* VOICE everyday, civic and warm
    IDEA a community noticeboard: causes and their events on one side, local businesses on the other, a line joining them, and a thank-you wall for those who give
@@ -435,6 +435,25 @@ body.dashpage #orgBar{position:sticky;top:calc(65px + env(safe-area-inset-top,0p
   body.signedin .links{display:none;position:absolute;top:100%;right:max(5vw,16px);left:auto;flex-direction:column;gap:2px;margin:6px 0 0;padding:8px;min-width:220px;background:var(--bg);border:1px solid var(--rule);border-radius:14px;box-shadow:0 18px 40px rgba(11,30,74,.18)}
   body.signedin .nav.open .links{display:flex}body.signedin .links a,body.signedin .links a[href="#board"]{display:block;padding:10px 12px}body.signedin .links .navadmin{display:block}body.signedin .navin{position:relative}}
 @media(max-width:960px){.nav .authbar .note{display:none}.heroin{grid-template-columns:1fr;gap:32px}}
+.tybadge{display:inline-flex;align-items:center;gap:8px;max-width:100%;background:rgba(255,255,255,.92);color:#101828;border:1px solid rgba(255,255,255,.6);border-radius:999px;padding:5px 14px 5px 6px;font-size:14px;font-weight:600;text-decoration:none;margin-bottom:14px;box-shadow:0 2px 8px rgba(16,24,40,.12)}
+.tybadge b{background:#0a5cff;color:#fff;border-radius:999px;padding:2px 10px;font-size:12px;letter-spacing:.04em;text-transform:uppercase;flex:none}
+.tybadge span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tybadge:hover{background:#fff}
+.typromo .wrap{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:clamp(24px,5vw,56px);align-items:center}
+.typromo{background:linear-gradient(135deg,#eef4ff,#fff8ea)!important}
+.tyart{position:relative;height:250px;max-width:380px;width:100%;margin:0 auto}
+.tyart .env{position:absolute;right:0;bottom:8px;width:72%;aspect-ratio:1.55;background:#f3ead8;border-radius:10px;box-shadow:0 14px 32px rgba(16,24,40,.16);transform:rotate(4deg)}
+.tyart .env i{position:absolute;right:12px;top:12px;width:38px;height:46px;background:#0a5cff;border:3px dotted #fff;outline:2px solid #0a5cff}
+.tyart .env em{position:absolute;left:40%;top:46%;font:600 17px/1.2 Caveat,cursive;color:#2b2f3a;font-style:normal}
+.tyart .crd{position:absolute;left:0;top:6px;width:48%;aspect-ratio:.74;background:#fffaf0;border-radius:8px;box-shadow:0 18px 40px rgba(16,24,40,.22);transform:rotate(-5deg);padding:18px 16px}
+.tyart .crd b{display:block;font:800 24px/1 Figtree,Inter,sans-serif;color:#101828;margin-bottom:8px}
+.tyart .crd span{font:600 17px/1.2 Caveat,cursive;color:#1d2a4a}
+.tyart .crd u{position:absolute;right:-10px;top:-10px;width:40px;height:40px;border-radius:50%;background:#f5b301;display:grid;place-items:center;font-size:20px;text-decoration:none}
+.typromo h2{margin:6px 0 10px}
+.typromo .tyl{margin:0 0 14px;padding-left:22px;color:var(--mute)}.typromo .tyl li{margin:4px 0}
+.typromo .row{display:flex;gap:10px;flex-wrap:wrap}
+.typromo .pill{display:inline-block;background:#e8efff;color:#0a5cff;font-weight:700;font-size:13px;border-radius:999px;padding:3px 10px}
+@media(max-width:760px){.typromo .wrap{grid-template-columns:1fr}.tyart .crd b{font-size:20px}.tyart{height:235px;max-width:320px}.tybadge span{white-space:normal}}
 @media(max-width:760px){.how{grid-template-columns:1fr;gap:18px}.postgroup .btn{flex:1 1 auto}}
 @media(max-width:600px){.nav .authbar .btn.primary{display:none}.nav .authbar .rolechip,.nav .authbar .who{display:none}}
 @media(max-width:760px){.nav .authbar .who{max-width:14ch}}
@@ -443,7 +462,7 @@ body.dashpage #orgBar{position:sticky;top:calc(65px + env(safe-area-inset-top,0p
 </head>
 <body>
 <header class="nav"><div class="navin">
-  <a class="logo" href="#top"><img src="icon.svg?v=202612031532" alt="" width="36" height="36"><span>Hometown Match<small>Local fundraising</small></span></a>
+  <a class="logo" href="#top"><img src="icon.svg?v=202612031540" alt="" width="36" height="36"><span>Hometown Match<small>Local fundraising</small></span></a>
   <button type="button" class="menubtn" id="menuBtn" aria-expanded="false" aria-controls="navLinks" aria-label="Menu"><span></span><span></span><span></span></button>
   <nav class="links" id="navLinks" aria-label="Sections"><a href="#fundraisers">Fundraisers</a><a href="#sponsorships">Sponsorships</a><a href="#supporters">Thank-you wall</a><a href="#find">Find</a><a href="#board">Hometown help needed</a><a href="#about">About</a></nav>
   <div class="authbar" id="authbar"></div>
@@ -451,6 +470,7 @@ body.dashpage #orgBar{position:sticky;top:calc(65px + env(safe-area-inset-top,0p
 
 <section class="hero" id="top"><div class="wrap heroin">
   <div class="herotext">
+    <a class="tybadge" href="/thank-you-cards/" data-for="guest organizer"><b>New</b><span>Real thank-you cards for every business that gives</span></a>
     <h1>People helping people through fundraising</h1>
     <p class="lede">Hometown Match connects local charities, schools and teams with the businesses and families who want to help. Post a fundraiser, offer a gift basket, sponsor a season, or sign up to volunteer.</p>
     <div class="cta"><button class="btn primary" data-open="event" data-for="guest organizer">Post a fundraiser</button><a class="btn primary" href="#invites" data-for="business">Your invitations</a><a class="btn primary" href="#volunteering" data-for="family">Your volunteering</a><a class="btn light" href="#fundraisers">See fundraisers</a><a class="btn light" href="#alerts" data-for="guest business">Business? Get alerts</a></div>
@@ -581,6 +601,21 @@ body.dashpage #orgBar{position:sticky;top:calc(65px + env(safe-area-inset-top,0p
   </ol>
 </div></section>
 
+<section class="band typromo" data-for="guest organizer"><div class="wrap">
+  <a class="tyart" href="/thank-you-cards/" aria-label="See how thank-you cards work"><span class="env"><i></i><em>Main Street Bakery<br>12 Main St</em></span><span class="crd"><u>🏆</u><b>Thank you!</b><span>Your gift basket was the first one won all night.</span></span></a>
+  <div>
+    <span class="pill">New for organizers</span>
+    <h2>Thank-you cards that actually arrive</h2>
+    <p class="big" style="margin:0 0 12px">After your fundraiser, every business that gave can get a real card in the mail with your personal message. It's the reason they say yes again next year.</p>
+    <ul class="tyl">
+      <li>Mailing addresses are collected as gifts come in. No hunting them down.</li>
+      <li>Download a ready-made mailing list for every fundraiser today.</li>
+      <li>Coming soon: Hometown Match prints, stamps and mails the cards for you.</li>
+    </ul>
+    <div class="row"><a class="btn primary" href="/thank-you-cards/">See how it works</a><button class="btn outline" data-open="event" data-for="guest">Post a fundraiser</button></div>
+  </div>
+</div></section>
+
 <section class="band alt" id="post"><div class="wrap">
   <div class="sechead"><div><h2 id="findTitle">Find a cause or post your own</h2><p class="sub">Search by name or town, or filter by the kind of help.</p></div></div>
   <div class="tools">
@@ -706,13 +741,13 @@ body.dashpage #orgBar{position:sticky;top:calc(65px + env(safe-area-inset-top,0p
 <div class="overlay" id="bizView" hidden role="dialog" aria-modal="true" aria-labelledby="bizTitle"><div class="sheet" id="bizSheet"></div></div>
 
 <footer class="footer"><div class="wrap footin">
-  <div class="logo"><img src="icon.svg?v=202612031532" alt="" width="36" height="36"><span>Hometown Match<small>Local fundraising</small></span></div>
+  <div class="logo"><img src="icon.svg?v=202612031540" alt="" width="36" height="36"><span>Hometown Match<small>Local fundraising</small></span></div>
   <p>People helping people through fundraising.</p>
   <p class="small">Sponsorships and donations are arranged directly between businesses and organizers. To report a post, use its Report button.</p>
   <p class="small"><a href="/thank-you-cards/" style="color:#c9d4ec">Thank-you cards</a> · <a href="/privacy/" style="color:#c9d4ec">Privacy Policy</a> · <a href="/terms/" style="color:#c9d4ec">Terms of Use</a> · <a href="mailto:hello@hometownmatch.org" style="color:#c9d4ec">hello@hometownmatch.org</a></p>
 </div></footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="config.js?v=202612031532"></script>
-<script src="app.js?v=202612031532"></script>
+<script src="config.js?v=202612031540"></script>
+<script src="app.js?v=202612031540"></script>
 </body>
 </html>
