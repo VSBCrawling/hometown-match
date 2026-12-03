@@ -467,7 +467,7 @@ function renderDash(){
     const total=ps.reduce((s,p)=>s+(+p.amount||0),0),jobs=(l.shifts||[]).reduce((s,j)=>s+(shiftN(l.id,j.id)),0),spots=(l.shifts||[]).reduce((s,j)=>s+(+j.spots||0),0);
     return `<div class="drow"><div class="dtop"><div><h3 class="dtitle">${l.image_url?`<img class="dthumb" src="${esc(l.image_url)}" alt="" loading="lazy">`:''}${esc(l.title)}</h3><div class="dmeta">${countdown(l,true)}${esc(KIND[l.kind]||'')}${l.eventDate?' · '+esc(fmtDate(l.eventDate)):''} · ${esc(l.town)}${l.status==='done'?' · finished':''}</div></div>
       <div class="dstats">${todo?`<span class="dstat" style="background:#fff1d6;color:#8a4b00">${todo} to review</span>`:''}<span class="dstat">${ps.length} pledge${ps.length===1?'':'s'}${total?' · '+money(total):''}</span><span class="dstat">${l.confirmed.length} received</span>${spots?`<span class="dstat">${jobs} of ${spots} volunteer spots</span>`:''}<span class="dstat">${inv.length+EI.filter(e=>e.listing_id===l.id&&!e.claimed_by).length} invited</span></div></div>
-      <div class="dacts"><button type="button" class="btn primary" data-invite="${esc(l.id)}">${openInvite===l.id?'Close':'Invite businesses'}</button><button type="button" class="btn outline" data-edit="${esc(l.id)}">Edit</button>${l.kind==='event'?`<button type="button" class="btn outline" data-copyev="${esc(l.id)}">Copy</button>`:''}<button type="button" class="btn outline" data-qr="${esc(l.id)}">QR code</button><button type="button" class="btn outline" data-dayof="${esc(l.id)}">Day-of sheet</button>${ps.length?`<button type="button" class="btn outline" data-thanks="${esc(l.id)}">${openThanks===l.id?'Close thank-yous':'Thank supporters'}${(()=>{const n=ps.filter(p=>p.state==='received'&&!THX[p.id]).length;return n?` <span class="dstat" style="background:#fff1d6;color:#8a4b00">${n}</span>`:''})()}</button>`:''}<a class="btn outline" href="#l-${esc(l.id)}">View and manage</a></div>
+      <div class="dacts"><button type="button" class="btn primary" data-invite="${esc(l.id)}">${openInvite===l.id?'Close':'Invite businesses'}</button><button type="button" class="btn outline" data-edit="${esc(l.id)}">Edit</button>${l.kind==='event'?`<button type="button" class="btn outline" data-copyev="${esc(l.id)}">Copy</button>`:''}<button type="button" class="btn outline" data-qr="${esc(l.id)}">QR code</button><button type="button" class="btn outline" data-dayof="${esc(l.id)}">Print day-of sheet</button>${ps.length?`<button type="button" class="btn outline" data-thanks="${esc(l.id)}">${openThanks===l.id?'Close thank-yous':'Thank supporters'}${(()=>{const n=ps.filter(p=>p.state==='received'&&!THX[p.id]).length;return n?` <span class="dstat" style="background:#fff1d6;color:#8a4b00">${n}</span>`:''})()}</button>`:''}<a class="btn outline" href="#l-${esc(l.id)}">View and manage</a></div>
       ${openInvite===l.id?invitePanel(l,inv):''}${openThanks===l.id?thanksPanel(l,ps):''}</div>`})+famHtml+teamHtml();
 }
 function invitePanel(l,inv){
@@ -987,9 +987,9 @@ async function daySheet(id){const l=LIST.find(x=>x.id===id);if(!l)return;
   .n{text-align:right;white-space:nowrap}.box{width:34px}.received{color:#0a7a3d;font-weight:700}.pending{color:#8a4b00}
   ul.c{list-style:none;padding:0;margin:0;columns:2}ul.c li{margin:0 0 5px;padding-left:20px;position:relative}ul.c li:before{content:'';position:absolute;left:0;top:1px;width:11px;height:11px;border:1.5px solid #0b1e4a;border-radius:2px}
   .thanks{font-size:13px}.notes{border:1px solid #d5dcea;height:70px;border-radius:4px}.foot{margin-top:10px;font-size:10px;color:#5d6b82;text-align:center}
-  @media screen{body{max-width:8in;margin:20px auto;padding:0 16px}.pb{position:sticky;top:0;background:#fff;padding:8px 0;text-align:right}.pb button{font:600 14px system-ui;padding:8px 16px;border-radius:8px;border:0;background:#0a5cff;color:#fff;cursor:pointer}}
+  @media screen{body{max-width:8in;margin:20px auto;padding:0 16px}.pb{position:sticky;top:0;background:#fff;padding:8px 0;text-align:right}.pb{display:flex;gap:10px;align-items:center;justify-content:flex-end}.pb span{color:#5d6b82;font-size:13px;margin-right:auto}.pb button{font:600 14px system-ui;padding:8px 16px;border-radius:8px;border:0;background:#0a5cff;color:#fff;cursor:pointer}}
   @media print{.pb{display:none}}</style></head><body>
-  <div class="pb"><button onclick="print()">Print</button></div>
+  <div class="pb"><span>To save a PDF, pick <b>Save as PDF</b> as the printer.</span><button onclick="print()">Print or save PDF</button></div>
   <div class="top">${l.image_url?`<img src="${esc(l.image_url)}" alt="">`:''}<div class="i"><div class="org">${esc(l.org)}</div><h1>${esc(l.title)}</h1><div>${when}</div>${l.contact?`<div class="s">Contact: ${esc(l.contact)}</div>`:''}
     <div class="sum"><span><b>${ps.length}</b> ${l.kind==='season'?'sponsors':'pledges'}</span><span><b>${rec}</b> received</span><span><b>${money(total)}</b> pledged value</span>${(l.shifts||[]).length?`<span><b>${rows.signups.filter(x=>x.listing_id===l.id).length}</b> volunteer spots filled</span>`:''}</div></div>${qr?`<div style="text-align:center">${qr}<div class="s">Scan for this page</div></div>`:''}</div>
   <h2>${l.kind==='season'?'Sponsors by level':'Wish list, gifts and sponsors'}</h2>${gifts||'<p class="s">No pledges yet.</p>'}
@@ -997,7 +997,10 @@ async function daySheet(id){const l=LIST.find(x=>x.id===id);if(!l)return;
   ${thanks.length?`<h2>Thank-you list (read aloud)</h2><div class="thanks">${thanks.map(esc).join(' · ')}</div>`:''}
   <h2>Day-of checklist</h2><ul class="c">${checks.map(c=>`<li>${esc(c)}</li>`).join('')}</ul>
   <h2>Notes</h2><div class="notes"></div>
-  <div class="foot">Printed ${esc(new Date().toLocaleString())} from Hometown Match · hometownmatch.org</div></body></html>`);w.document.close()}
+  <div class="foot">Printed ${esc(new Date().toLocaleString())} from Hometown Match · hometownmatch.org</div>
+</body></html>`);w.document.close();
+  // Open the print dialog once images have loaded (or after 3 seconds).
+  const imgs=[...w.document.images],t0=Date.now(),go=()=>{if(w.closed)return;if(imgs.every(i=>i.complete)||Date.now()-t0>3000){w.focus();w.print()}else setTimeout(go,150)};setTimeout(go,300)}
 document.addEventListener('click',e=>{const t=e.target.closest('[data-dayof]');if(t)daySheet(t.dataset.dayof)});
 
 // ── Find local causes and businesses by town or name ────────────────────────
