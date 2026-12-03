@@ -371,7 +371,9 @@ document.addEventListener('input',e=>{if(e.target.classList&&e.target.classList.
 document.addEventListener('submit',async e=>{const f=e.target.closest('[data-jform]');if(!f)return;e.preventDefault();
   const fam=f.elements.family.value.trim(),ph=f.elements.phone.value.trim();if(!fam){f.querySelector('.err').textContent='Add your family name.';return}
   const l=LIST.find(x=>x.id===f.dataset.jform);if(!l)return;
-  try{await q(sb.from('memberships').insert({org_owner:l.uid,family:fam,phone:ph||null}));openJoin=null;await loadAll()}catch(err){fail(err,f.querySelector('.err'))}
+  const jb=f.querySelector('button[type=submit]');if(jb.disabled)return;jb.disabled=true;
+  try{await q(sb.from('memberships').insert({org_owner:l.uid,family:fam,phone:ph||null}));openJoin=null;document.activeElement?.blur?.();await loadAll();status(`Request sent. ${l.org} will approve it, then you can pick a volunteer job.`)}
+  catch(err){jb.disabled=false;if(/duplicate|unique/i.test(err?.message||'')){openJoin=null;document.activeElement?.blur?.();await loadAll();status(`You’ve already asked to join ${l.org}. They’ll approve it, then you can pick a volunteer job.`)}else fail(err,f.querySelector('.err'))}
 });
 document.addEventListener('submit',async e=>{const f=e.target.closest('[data-pform]');if(!f)return;e.preventDefault();
   const g=n=>f.elements[n]?(f.elements[n].type==='checkbox'?f.elements[n].checked:f.elements[n].value.trim()):'';const er=f.querySelector('.err');
@@ -384,7 +386,7 @@ document.addEventListener('submit',async e=>{const f=e.target.closest('[data-pfo
   else if(g('wish')){const it=l.items.find(i=>i.id===g('wish'));if(it)Object.assign(row,{item_id:it.id,item:it.name,cat:it.cat,qty:Math.min(500,Math.max(1,+g('qty')||1))})}
   if(l.kind==='season'){const tt=l.tiers.find(x=>x.id===g('tier'));if(!tt){er.textContent='Choose a level.';return}Object.assign(row,{tier_id:tt.id,tier_name:tt.name,amount:+tt.price||0,cat:'sponsor'})}
   const btn=f.querySelector('button[type=submit]');btn.disabled=true;
-  try{const id=crypto.randomUUID();await q(sb.from('pledges').insert({id,...row}));await q(sb.from('pledge_contacts').insert({pledge_id:id,contact:g('contact')}));openPledge=null;await loadAll()}
+  try{const id=crypto.randomUUID();await q(sb.from('pledges').insert({id,...row}));await q(sb.from('pledge_contacts').insert({pledge_id:id,contact:g('contact')}));openPledge=null;document.activeElement?.blur?.();await loadAll()}
   catch(err){fail(err,er);btn.disabled=false}
 });
 
