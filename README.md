@@ -253,3 +253,13 @@ Fundraisers here collect items (gift baskets, gift cards, food, a venue, cash gi
 ## Organizer dashboard page
 
 Organizers have their own dashboard page at `#dash`, opened from **Dashboard** in the menu, by tapping their name at the top, or with **Open your dashboard** on the home page. Signing in as an organizer lands there. It shows only the organizer's tools: the organization picker at the top (it stays pinned while scrolling on a computer), the organization page card, each fundraiser with all its actions (pledges to accept or decline, invite businesses, add a gift given offline, edit, copy, QR code, print day-of sheet, send thank-yous), families and the organizing team. **← Back to the site** returns to the public page.
+
+## Mailing addresses and thank-you cards
+
+Groundwork for mailed thank-you cards (run `supabase/mailing.sql` after `manual_gifts.sql`).
+
+- Every organization must add a mailing address (on the dashboard) before posting. It is the return address on thank-you cards.
+- A business is asked for its mailing address once, the first time it offers a gift.
+- Offline gifts can carry a mailing address for businesses that aren't on the site yet.
+- Addresses are private: an organization's is seen by its organizers; a business's by the business, the organizers of fundraisers it gave to (through the mailing list) and site admins.
+- On a fundraiser's thank-you panel, organizers can **Download mailing list (CSV)**: every business that gave (not declined), its address, the gift, and the organization's return address. Ready for a mail merge now, and for a print-and-mail partner later (see TODO).

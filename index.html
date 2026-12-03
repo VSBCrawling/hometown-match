@@ -18,8 +18,8 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0a5cff">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon.svg?v=202612031448" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon-192.png?v=202612031448">
+<link rel="icon" href="icon.svg?v=202612031504" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png?v=202612031504">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Hometown Match">
 <link rel="preload" as="image" href="main-street.webp" type="image/webp">
@@ -284,7 +284,7 @@ body.dashpage #dash{min-height:calc(100vh - 70px);padding-top:28px}body.dashpage
 body.dashpage #orgBar{position:sticky;top:calc(65px + env(safe-area-inset-top,0px));z-index:6}@media(max-width:760px){body.dashpage #orgBar{position:static}body.dashpage #orgBar .orgswitch{box-shadow:none}}body.dashpage #orgBar .orgswitch{padding:10px 12px;border:1px solid var(--rule);border-radius:12px;background:var(--bg);box-shadow:0 8px 20px rgba(11,30,74,.10)}
 #dash .sechead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
 .dpl{margin-top:10px;padding:12px 14px;border:1px solid var(--rule);border-radius:12px;background:var(--alt)}
-#board .cols{grid-template-columns:minmax(0,1fr)}#board .list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:16px;align-items:start}#board .list>.empty{grid-column:1/-1}
+.mailcard{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 16px;border:1px solid var(--rule);border-radius:12px;margin-bottom:12px;background:var(--bg)}.mailcard>span{display:flex;flex-direction:column;gap:2px;min-width:0}.mailcard.edit{flex-direction:column;align-items:stretch}.mailcard.need{border-color:#f0b429;background:#fffaeb}.addrf{margin-top:6px}.addrsz{display:grid;grid-template-columns:1fr 1fr;gap:10px}.gaddr summary{cursor:pointer;font-weight:600;font-size:14px;color:#0a5cff;margin:6px 0}#board .cols{grid-template-columns:minmax(0,1fr)}#board .list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:16px;align-items:start}#board .list>.empty{grid-column:1/-1}
 .dashband{padding-block:clamp(28px,4vw,48px)}
 .dash{display:grid;gap:12px}
 .drow{background:var(--bg);border:1px solid var(--rule);border-radius:14px;padding:16px 18px;box-shadow:var(--shadow);display:grid;gap:10px}
@@ -443,7 +443,7 @@ body.dashpage #orgBar{position:sticky;top:calc(65px + env(safe-area-inset-top,0p
 </head>
 <body>
 <header class="nav"><div class="navin">
-  <a class="logo" href="#top"><img src="icon.svg?v=202612031448" alt="" width="36" height="36"><span>Hometown Match<small>Local fundraising</small></span></a>
+  <a class="logo" href="#top"><img src="icon.svg?v=202612031504" alt="" width="36" height="36"><span>Hometown Match<small>Local fundraising</small></span></a>
   <button type="button" class="menubtn" id="menuBtn" aria-expanded="false" aria-controls="navLinks" aria-label="Menu"><span></span><span></span><span></span></button>
   <nav class="links" id="navLinks" aria-label="Sections"><a href="#fundraisers">Fundraisers</a><a href="#sponsorships">Sponsorships</a><a href="#supporters">Thank-you wall</a><a href="#find">Find</a><a href="#board">Hometown help needed</a><a href="#about">About</a></nav>
   <div class="authbar" id="authbar"></div>
@@ -577,7 +577,7 @@ body.dashpage #orgBar{position:sticky;top:calc(65px + env(safe-area-inset-top,0p
   <ol class="how">
     <li><span class="num">1</span><div><h3>Organizers post</h3><p>Fundraisers with a wish list, season sponsor levels, and volunteer jobs for your families.</p></div></li>
     <li><span class="num">2</span><div><h3>Businesses pledge</h3><p>Gift baskets, food, a venue, services or a Gold, Silver or Bronze sponsorship.</p></div></li>
-    <li><span class="num">3</span><div><h3>Everyone is thanked</h3><p>Businesses earn trophies as their giving adds up, with free advertising on the thank-you wall and home page.</p></div></li>
+    <li><span class="num">3</span><div><h3>Everyone is thanked</h3><p>Businesses earn trophies as their giving adds up, with free advertising on the thank-you wall and home page. Organizers send personal thank-you emails in a few taps, and soon real thank-you cards mailed for you.</p></div></li>
   </ol>
 </div></section>
 
@@ -667,7 +667,7 @@ body.dashpage #orgBar{position:sticky;top:calc(65px + env(safe-area-inset-top,0p
     <h2>About Hometown Match</h2>
     <p class="big">Every town has causes that need help and businesses that want to give. Hometown Match brings them together in one place.</p>
     <p>Schools, teams, charities and fundraising groups post what they need, from gift baskets for a bingo night to food vendors for a game day or sponsors for a whole season. Local businesses see exactly what is needed and pledge in a few taps. Families of each organization sign up to volunteer.</p>
-    <p>When a gift is confirmed, the business is thanked on the thank-you wall, so the whole community can see who is giving back.</p>
+    <p>When a gift is confirmed, the business is thanked on the thank-you wall, so the whole community can see who is giving back. Organizers can email every supporter a personal thank-you in one step, download a ready-to-use mailing list for thank-you cards, and soon have Hometown Match print and mail real cards for them.</p>
   </div>
   <div class="soon" id="alerts" data-for="guest business">
     <span class="pill">New</span>
@@ -706,13 +706,13 @@ body.dashpage #orgBar{position:sticky;top:calc(65px + env(safe-area-inset-top,0p
 <div class="overlay" id="bizView" hidden role="dialog" aria-modal="true" aria-labelledby="bizTitle"><div class="sheet" id="bizSheet"></div></div>
 
 <footer class="footer"><div class="wrap footin">
-  <div class="logo"><img src="icon.svg?v=202612031448" alt="" width="36" height="36"><span>Hometown Match<small>Local fundraising</small></span></div>
+  <div class="logo"><img src="icon.svg?v=202612031504" alt="" width="36" height="36"><span>Hometown Match<small>Local fundraising</small></span></div>
   <p>People helping people through fundraising.</p>
   <p class="small">Sponsorships and donations are arranged directly between businesses and organizers. To report a post, use its Report button.</p>
   <p class="small"><a href="/privacy/" style="color:#c9d4ec">Privacy Policy</a> · <a href="/terms/" style="color:#c9d4ec">Terms of Use</a> · <a href="mailto:hello@hometownmatch.org" style="color:#c9d4ec">hello@hometownmatch.org</a></p>
 </div></footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="config.js?v=202612031448"></script>
-<script src="app.js?v=202612031448"></script>
+<script src="config.js?v=202612031504"></script>
+<script src="app.js?v=202612031504"></script>
 </body>
 </html>

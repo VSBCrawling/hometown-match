@@ -93,7 +93,7 @@ function pledgeList(l,ps){
   return `<div class="pl"><b>${ps.length} ${need?'pledge':'request'}${ps.length>1?'s':''}${todo?` · <span style="color:#b25e00">${todo} waiting for your answer</span>`:''}</b>${ps.map(p=>{
     const btn=(k,label,cls='ghost')=>`<button type="button" class="${cls} small" data-${k}="${esc(p.id)}">${label}</button>`;
     const mg=p.manual&&MGM[p.id],mtag=p.manual?` <span class="tag">Added by organizer${mine?(mg?.email?(mg.invited_at?' · invited to join':' · not invited yet'):' · no email'):''}</span>`:'';
-    const acts=mine&&p.manual?(p.state==='received'?btn('unreceive','Undo received'):btn('received','Mark as received','bn'))+(mg&&mg.email&&!mg.invited_at?btn('giftinvite','Email invite to join'):'')+(mg&&!mg.email?btn('giftemail','Add email and invite'):'')+btn('giftlink','Link to a business on the site')+btn('giftrm','Remove')+linkBox(p):mine?(p.state==='pending'?btn('accept','Accept','bn')+btn('declinep','Decline'):p.state==='accepted'?btn('received','Mark as received','bn')+btn('declinep','Decline'):p.state==='received'?btn('unreceive','Undo received'):btn('undodecide','Undo decline'))
+    const acts=mine&&p.manual?(p.state==='received'?btn('unreceive','Undo received'):btn('received','Mark as received','bn'))+(mg&&mg.email&&!mg.invited_at?btn('giftinvite','Email invite to join'):'')+(mg&&!mg.email?btn('giftemail','Add email and invite'):'')+btn('giftlink','Link to a business on the site')+(mg?btn('giftaddr',mg.mail_line1?'Edit mailing address':'Add mailing address'):'')+btn('giftrm','Remove')+linkBox(p)+(mg&&ADDRP.has(p.id)?`<div class="gmatch" style="flex-basis:100%" data-gaddrfor="${esc(p.id)}"><b>Mailing address for ${esc(p.org)}</b>${addrFields(mg.mail_line1?{line1:mg.mail_line1,line2:mg.mail_line2,city:mg.mail_city,state:mg.mail_state,zip:mg.mail_zip}:null,{optional:true})}<div class="row" style="margin:4px 0 0"><button type="button" class="bn small" data-giftaddrsave="${esc(p.id)}">Save address</button><span class="err"></span></div></div>`:''):mine?(p.state==='pending'?btn('accept','Accept','bn')+btn('declinep','Decline'):p.state==='accepted'?btn('received','Mark as received','bn')+btn('declinep','Decline'):p.state==='received'?btn('unreceive','Undo received'):btn('undodecide','Undo decline'))
       :(me&&p.uid===me&&p.state!=='received'?btn('unpledge','Withdraw'):'');
     return `<div><b>${p.uid?`<a class="plink" href="#biz-${esc(p.uid)}">${esc(p.org)}</a>`:esc(p.org)}</b>${p.tierName?' · '+esc(p.tierName)+' level':''}${p.item?' · '+esc(p.item)+(+p.qty>1?' × '+(+p.qty):''):(!p.tierName&&p.cat&&CN[p.cat]?' · '+esc(CN[p.cat]):'')}${+p.amount&&(mine||(me&&p.uid===me))?' · '+money(p.amount):''} ${badge(p)}${mtag}${p.message?'<br>'+esc(p.message):''}<br><span class="note">${p.contact?'Contact: '+esc(p.contact):''}${p.ad&&!p.manual&&p.state!=='received'&&p.state!=='declined'?(p.contact?' · ':'')+'wants to be featured once received':''}</span>
     ${acts?`<div class="mine">${acts}</div>`:''}</div>`}).join('')}</div>`}
@@ -185,7 +185,7 @@ function pledgeForm(l){const need=l.kind!=='offer',cs=catsOf(l),season=l.kind===
   const wl=Array.isArray(l.items)&&l.items.length?l.items:null;
   const pick=l.kind==='event'?(wl?`<label>What you're giving *<select name="wish">${wl.map(it=>`<option value="${esc(it.id)}">${esc(it.name)}</option>`).join('')}<option value="__other">Other</option></select></label><label class="othergift" hidden>What is it? *<input name="other" maxlength="80" placeholder="e.g. Gift card, raffle prize"></label><label>How many<input name="qty" type="number" min="1" max="500" value="1"></label>`:`<label>What you're giving *<select name="cat">${cs.map(k=>`<option value="${k}">${esc(CN[k]||k)}</option>`).join('')}<option value="__other">Other</option></select></label><label class="othergift" hidden>What is it? *<input name="other" maxlength="80" placeholder="e.g. Gift card, raffle prize"></label>`):'';
   const ad=need?`<label class="chk full"><input type="checkbox" name="ad" checked>Feature my business on the thank-you wall once the organizer confirms</label><label>Business tagline<input name="tagline" maxlength="90" placeholder="One line about your business"></label><label>Website (optional)<input name="website" maxlength="120" placeholder="yourbusiness.com" inputmode="url"></label>`:'';
-  return `<form class="panel ${l.kind}" data-pform="${esc(l.id)}" novalidate><div class="grid2"><label>Your ${need?'business':'organization'} *<input name="org" maxlength="80"></label><label>Contact (email or phone) *<input name="contact" maxlength="120"></label>${season?`<label class="full">Sponsor level *<select name="tier">${(l.tiers||[]).map(t=>`<option value="${esc(t.id)}"${t.id===openTier?' selected':''}>${esc(t.name)} (${money(+t.price||0)})</option>`).join('')}</select></label>`:`${pick}<label>${need?'Value of your gift ($, optional, only the organizer sees it)':'Amount requested ($, optional)'}<input name="amount" type="number" min="0" step="1" inputmode="numeric"></label>`}<label class="full">Message<textarea name="message" rows="2" maxlength="600" placeholder="${need?'What you are giving. For a basket: what is in it and its value':'What you would use it for'}"></textarea></label>${ad}</div><div class="row"><button type="submit" class="${need?'bn':'bo'} small">${need?'Send pledge':'Send request'}</button><button type="button" class="ghost small" data-cancelp>Cancel</button><span class="err"></span></div></form>`}
+  return `<form class="panel ${l.kind}" data-pform="${esc(l.id)}" novalidate><div class="grid2"><label>Your ${need?'business':'organization'} *<input name="org" maxlength="80"></label><label>Contact (email or phone) *<input name="contact" maxlength="120"></label>${season?`<label class="full">Sponsor level *<select name="tier">${(l.tiers||[]).map(t=>`<option value="${esc(t.id)}"${t.id===openTier?' selected':''}>${esc(t.name)} (${money(+t.price||0)})</option>`).join('')}</select></label>`:`${pick}<label>${need?'Value of your gift ($, optional, only the organizer sees it)':'Amount requested ($, optional)'}<input name="amount" type="number" min="0" step="1" inputmode="numeric"></label>`}<label class="full">Message<textarea name="message" rows="2" maxlength="600" placeholder="${need?'What you are giving. For a basket: what is in it and its value':'What you would use it for'}"></textarea></label>${need&&myRole==='business'&&MAIL_OK&&!MAIL[me]?`<div class="full"><b style="font-size:14px">Your business mailing address *</b><div class="note2" style="margin:2px 0 6px">So the organization can mail you a thank-you card. It isn’t shown publicly, and we only ask once.</div>${addrFields(null)}</div>`:''}${ad}</div><div class="row"><button type="submit" class="${need?'bn':'bo'} small">${need?'Send pledge':'Send request'}</button><button type="button" class="ghost small" data-cancelp>Cancel</button><span class="err"></span></div></form>`}
 
 const HINTS={event:['Post an event','For a basket bingo, game day, raffle or dinner: list what you need from businesses, add volunteer jobs for your families, and say what businesses get in return.'],need:['Post a need','For charities, schools, clubs and fundraising teams: say what you are raising for.'],offer:['Post an offer','For local businesses: say what you can give.'],season:['Post sponsor levels','For a season or a whole year: set Gold, Silver and Bronze packages, what each one gets, and a sign-up deadline.']};
 let editingId=null,fImgBlob,fImgCurrent=null,fDocs=[],fDocNew=[],fDocTouched=false;
@@ -267,7 +267,7 @@ async function loadAll(){
     try{DEC=Object.fromEntries((await q(sb.from('pledge_decisions').select('pledge_id,status').limit(5000))).map(d=>[d.pledge_id,d.status]))}catch{DEC={}}
     shiftN_=Object.fromEntries(N.map(r=>[r.listing_id+'|'+r.shift_id,+r.n]));
     rebuild();status(signed?'':'Browsing as a guest. Sign in to post, pledge or volunteer.');
-    if(!document.activeElement?.closest?.('[data-pform],[data-jform],[data-giftfor]'))render();
+    if(!document.activeElement?.closest?.('[data-pform],[data-jform],[data-giftfor],[data-mailfor],[data-gaddrfor]'))render();
     try{INV=signed?await q(sb.from('invitations').select('*').limit(2000)):[]}catch{INV=[]}
     try{FI=signed&&myRole==='organizer'?await q(sb.from('family_invites').select('*').limit(2000)):[]}catch{FI=[]}
     try{IS_ADMIN=signed?((await sb.rpc('is_admin')).data===true):false}catch{IS_ADMIN=false}
@@ -283,12 +283,13 @@ async function loadAll(){
     try{ORGS=signed?await q(sb.from('organizations').select('*').eq('created_by',me).order('created_at')):[]}catch{ORGS=[]}
     setTeam();
     try{EI=signed?await q(sb.from('email_invites').select('*').limit(2000)):[]}catch{EI=[]}
+    MAIL_OK=false;try{if(signed){MAIL=Object.fromEntries((await q(sb.from('mailing_addresses').select('*').limit(5000))).map(a=>[a.owner,a]));MAIL_OK=true}else MAIL={}}catch{MAIL={}}
     try{MGM=signed?Object.fromEntries((await q(sb.from('manual_gifts').select('*').limit(5000))).map(g=>[g.pledge_id,g])):{}}catch{MGM={}}
     try{BPF=Object.fromEntries((await q(sb.from('business_profiles').select('*').limit(2000))).map(b=>[b.owner,b]))}catch{BPF={}}
     const firstRole=myRole===null;await loadPrefs();await loadRole();await loadApproval();if(goDash&&myRole){goDash=false;if(myRole==='organizer'&&(!location.hash||location.hash==='#top'))location.hash='#dash'}if(!loadedOnce){loadedOnce=true;routeBiz();routeListing();routeOrg()}
     if(myRole==='business'&&!claimedOnce){claimedOnce=true;try{const g=+(await q(sb.rpc('claim_manual_gifts')))||0;if(g>0){loadAll();status('Welcome! '+g+' gift'+(g>1?'s':'')+' an organizer recorded for your business '+(g>1?'are':'is')+' now in your account and count'+(g>1?'':'s')+' toward your trophy.')}}catch{}try{const n=await q(sb.rpc('claim_email_invites'));if(+n>0){loadAll();status('You have '+n+' new invitation'+(+n>1?'s':'')+' waiting below.')}}catch{}}
     if(myRole==='organizer'&&!claimedOnce){claimedOnce=true;try{const n=await q(sb.rpc('claim_co_organizer'));if(+n>0){loadAll();status('You\u2019ve joined the organizing team. The organization\u2019s fundraisers are now on your dashboard.')}}catch{}}
-    if(myRole==='family'&&!claimedOnce){claimedOnce=true;try{const n=await q(sb.rpc('claim_family_invites'));if(+n>0){loadAll();status('You\u2019ve been added to '+(+n>1?n+' organizations':'your organization')+'. Pick a volunteer job below!')}}catch{}}if(!document.activeElement?.closest?.('[data-pform],[data-jform],[data-invpanel],[data-giftfor]'))render();if(firstRole&&myRole&&signed&&!tipShown){tipShown=true;roleTip()}tryDeep();
+    if(myRole==='family'&&!claimedOnce){claimedOnce=true;try{const n=await q(sb.rpc('claim_family_invites'));if(+n>0){loadAll();status('You\u2019ve been added to '+(+n>1?n+' organizations':'your organization')+'. Pick a volunteer job below!')}}catch{}}if(!document.activeElement?.closest?.('[data-pform],[data-jform],[data-invpanel],[data-giftfor],[data-mailfor],[data-gaddrfor]'))render();if(firstRole&&myRole&&signed&&!tipShown){tipShown=true;roleTip()}tryDeep();
   }catch(err){status('The board could not be loaded: '+(err.message||'unknown error'))}
   finally{loading=null;if(again){again=false;loadAll()}}})();
   return loading;
@@ -333,7 +334,7 @@ document.addEventListener('click',async e=>{
   const t=e.target.closest('button');if(!t)return;
   if(t.id==='signIn'||t.id==='signUp'){openAuth(t.id==='signIn'?'in':'up');return}
   if(t.id==='signOut'){await sb.auth.signOut();return}
-  if(t.dataset.open){if(!me){openAuth();return}if(myRole&&myRole!=='organizer'){status('Only organizer accounts can post fundraisers.');return}if(!canPost()){status(APPROVAL==='declined'?'Your organizer account wasn\u2019t approved. Write to hello@hometownmatch.org if you think this is a mistake.':'Your organizer account is waiting for approval. We\u2019ll email you as soon as you can post.');return}openForm(t.dataset.open);return}
+  if(t.dataset.open){if(!me){openAuth();return}if(myRole&&myRole!=='organizer'){status('Only organizer accounts can post fundraisers.');return}if(!canPost()){status(APPROVAL==='declined'?'Your organizer account wasn\u2019t approved. Write to hello@hometownmatch.org if you think this is a mistake.':'Your organizer account is waiting for approval. We\u2019ll email you as soon as you can post.');return}if(MAIL_OK&&!MAIL[ACT||me]){mailEdit=ACT||me;if(location.hash!=='#dash')location.hash='#dash';render();setTimeout(()=>{const m=document.querySelector('[data-mailfor]');if(m){m.scrollIntoView({block:'center',behavior:'smooth'});m.querySelector('[data-a1]')?.focus({preventScroll:true})}},150);status('First add your organization’s mailing address. It’s needed for thank-you cards.');return}openForm(t.dataset.open);return}
   if(t.dataset.cat){filterCat=filterCat===t.dataset.cat?'':t.dataset.cat;$('cat').value=filterCat;render();return}
   if(t.dataset.pledge){if(!me){openAuth();return}const id=t.dataset.pledge,inCard=!!t.closest('#l-'+CSS.escape(id));openPledge=id;openTier=t.dataset.tier||null;render();
     if(!document.querySelector(`[data-pform="${id}"]`)){filterCat='';$('cat').value='';$('q').value='';render()}
@@ -385,8 +386,9 @@ document.addEventListener('submit',async e=>{const f=e.target.closest('[data-pfo
   if(oth){if(!g('other')){er.textContent='Say what you’re giving.';f.elements.other.focus();return}Object.assign(row,{cat:l.cat&&CN[l.cat]?l.cat:'goods',item:g('other'),item_id:null,qty:Math.min(500,Math.max(1,+g('qty')||1))})}
   else if(g('wish')){const it=l.items.find(i=>i.id===g('wish'));if(it)Object.assign(row,{item_id:it.id,item:it.name,cat:it.cat,qty:Math.min(500,Math.max(1,+g('qty')||1))})}
   if(l.kind==='season'){const tt=l.tiers.find(x=>x.id===g('tier'));if(!tt){er.textContent='Choose a level.';return}Object.assign(row,{tier_id:tt.id,tier_name:tt.name,amount:+tt.price||0,cat:'sponsor'})}
+  const af=f.querySelector('[data-addrf]');let addr=null;if(af){const r=readAddr(af);if(r.err){er.textContent=r.err;return}addr=r.val}
   const btn=f.querySelector('button[type=submit]');btn.disabled=true;
-  try{const id=crypto.randomUUID();await q(sb.from('pledges').insert({id,...row}));await q(sb.from('pledge_contacts').insert({pledge_id:id,contact:g('contact')}));openPledge=null;document.activeElement?.blur?.();await loadAll()}
+  try{if(addr)await saveMail(me,addr);const id=crypto.randomUUID();await q(sb.from('pledges').insert({id,...row}));await q(sb.from('pledge_contacts').insert({pledge_id:id,contact:g('contact')}));openPledge=null;document.activeElement?.blur?.();await loadAll()}
   catch(err){fail(err,er);btn.disabled=false}
 });
 
@@ -626,6 +628,7 @@ function renderProfileCard(){
   const bp=BPF[me];
   $('profileCard').innerHTML=bp?`<div class="pcard"><div class="logoprev">${logoBox(bp,bp.name)}</div><div style="flex:1;min-width:0"><h3 style="margin:0">${esc(bp.name)}</h3><div class="note2">${esc(bp.about?bp.about.slice(0,120)+(bp.about.length>120?'…':''):'Add an “About us” so organizers know you.')}</div></div><div class="dacts"><button type="button" class="btn outline" data-editbp="1">Edit profile</button><a class="btn primary" href="#biz-${esc(me)}">View public profile</a></div></div>`
     :`<div class="dempty"><b>Create your company profile</b><span>Add your logo, story, hours and links. It’s free advertising that organizers and the whole town can see.</span><button class="btn primary" data-editbp="1">Create profile</button></div>`;
+  $('profileCard').insertAdjacentHTML('beforeend',mailCard(me,'biz'));
 }
 function openBpForm(){const bp=BPF[me]||{};
   $('bpName').value=bp.name||myPrefs?.org||'';$('bpTown').value=bp.town||myPrefs?.town||'';$('bpZip').value=bp.zip||'';$('bpAbout').value=bp.about||'';$('bpAddress').value=bp.address||'';$('bpPhone').value=bp.phone||'';
@@ -864,6 +867,7 @@ function renderOrgCard(){
   {const bar=$('orgBar'),ae=document.activeElement;if(!(ae&&bar.contains(ae)&&ae.matches('input')))bar.innerHTML=orgSwitchHtml()}
   box.innerHTML=(p?`<div class="pcard" style="margin-bottom:12px">${collBtn('page')}<div class="logoprev">${p.logo_url?`<img src="${esc(p.logo_url)}" alt="">`:esc(initials(p.name))}</div><div style="flex:1;min-width:0"><h3 style="margin:0">${esc(p.name)}</h3><div class="note2" data-collbody="page"${isColl('page')?' hidden':''}>hometownmatch.org/#org-${esc(p.slug)} · ${(p.levels||[]).length} sponsorship level${(p.levels||[]).length===1?'':'s'}</div></div><div class="dacts" data-collbody="page"${isColl('page')?' hidden':''}><button type="button" class="btn outline" data-editorg="1">Edit page</button><a class="btn outline" href="#org-${esc(p.slug)}">View page</a><button type="button" class="btn primary" data-shareorg="${esc(p.owner)}">Share page</button></div></div>`
     :`<div class="dempty" style="margin-bottom:12px"><b>Create your organization page</b><span>Your own page with a link to share: logo, cover photo, about us, upcoming events, sponsorship levels and the businesses that gave.</span><button class="btn primary" data-editorg="1">Create page</button></div>`);
+  box.insertAdjacentHTML('beforeend',mailCard(ACT||me,'org'));
 }
 function addLevelRow(name='',price='',spots=0,benefits=''){const d=document.createElement('div');d.className='tirow';d.innerHTML=`<input aria-label="Level name" maxlength="30" placeholder="Level name" value="${esc(name)}"><input aria-label="Price" type="number" min="0" step="1" placeholder="Price $" value="${esc(price)}"><input aria-label="Spots" type="number" min="0" max="500" value="${esc(spots)}"><button type="button" class="ghost small" data-rmlevel>Remove</button><textarea aria-label="What this level gets" rows="2" maxlength="400" placeholder="What this level gets">${esc(benefits)}</textarea>`;$('opLevels').appendChild(d)}
 $('opAddLevel').onclick=()=>addLevelRow();
@@ -1157,7 +1161,7 @@ function thanksPanel(l,ps){const rows=ps.filter(p=>p.uid||MGM[p.id]?.email).sort
     <div class="note2" style="margin-bottom:10px">Each business gets this note by email, from ${esc(orgNameFor(l.uid))}, with their gift listed underneath. <b>{business}</b> is replaced with each business’s name, and replies come to you.</div>
     <textarea data-thxmsg rows="9" maxlength="3000" style="width:100%">${esc(thxDraft[l.id]??thanksNote(l))}</textarea>
     <div class="thxlist">${rows.map(p=>{const sent=THX[p.id];return `<label class="chk"><input type="checkbox" value="${esc(p.id)}"${p.state==='received'&&!sent?' checked':''}><span><b>${esc(BPF[p.uid]?.name||p.org)}</b> <span class="note">${p.tierName?esc(p.tierName)+' · ':''}${p.item?esc(p.item)+' · ':''}${+p.amount?money(+p.amount)+' · ':''}${p.state==='received'?'received':'not received yet'}${sent?' · <span class="tag g">Thanked '+esc(ago(sent))+'</span>':''}</span></span></label>`}).join('')}</div>
-    <div class="row" style="margin:10px 0 0"><button type="button" class="btn primary" data-thxsend="${esc(l.id)}">Send thank-yous</button><button type="button" class="btn outline" data-thxreset="${esc(l.id)}">Reset note</button><span class="err" data-thxerr></span></div></div>`}
+    <div class="row" style="margin:10px 0 0"><button type="button" class="btn primary" data-thxsend="${esc(l.id)}">Send thank-yous</button><button type="button" class="btn outline" data-thxreset="${esc(l.id)}">Reset note</button><button type="button" class="btn outline" data-mailcsv="${esc(l.id)}">Download mailing list (CSV)</button><span class="err" data-thxerr></span></div></div>`}
 document.addEventListener('input',e=>{const m=e.target.closest&&e.target.closest('[data-thxmsg]');if(m)thxDraft[m.closest('[data-thxfor]').dataset.thxfor]=m.value});
 document.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;
   if(t.dataset.thanks){openThanks=openThanks===t.dataset.thanks?null:t.dataset.thanks;renderDash();return}
@@ -1217,6 +1221,7 @@ function giftPanel(l){const wl=Array.isArray(l.items)&&l.items.length?l.items:nu
     <div class="full gmatch" data-gmatch hidden></div>
     ${pick}<label class="othergift" data-gotherwrap${showOther?'':' hidden'}>${showOther?'What they gave *':'What is it? *'}<input data-gother maxlength="120" placeholder="e.g. Gift basket, $200 check, pizza for volunteers"></label>
     <label>Value ($, optional, only organizers see it)<input data-gamt type="number" min="0" step="1" inputmode="decimal" placeholder="0"></label></div>
+    <details class="gaddr" data-gaddrwrap><summary>Their mailing address (optional, for a thank-you card)</summary>${addrFields(null,{optional:true})}</details>
     <label class="chk"><input type="checkbox" data-grec checked>Already received (shows on the thank-you wall now)</label>
     <label class="chk" data-ginvwrap><input type="checkbox" data-ginv checked>Email them an invitation to join Hometown Match</label>
     <div class="row" style="margin:8px 0 0"><button type="button" class="btn primary" data-giftsave="${esc(l.id)}">Add gift</button><span class="err" data-gerr></span></div></div>`}
@@ -1238,8 +1243,10 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
     else if(w){const it=l.items.find(i=>i.id===w);if(it)Object.assign(a,{p_gift:it.name,p_item_id:it.id,p_cat:it.cat,p_qty:Math.min(500,Math.max(1,+v('[data-gqty]')||1))})}
     else if(tr){const tt=l.tiers.find(x=>x.id===tr);if(tt)Object.assign(a,{p_tier_id:tt.id,p_tier_name:tt.name,p_cat:'sponsor'})}
     else if(c){Object.assign(a,{p_gift:CN[c]||c,p_cat:c})}
+    let gaddr=null;if(!a.p_business_id){const r=readAddr(p.querySelector('[data-gaddrwrap] [data-addrf]'));if(r.err){er.textContent='Mailing address: '+r.err;p.querySelector('[data-gaddrwrap]').open=true;return}gaddr=r.val}
     t.disabled=true;er.textContent='Saving…';
-    const {error}=await sb.rpc('add_manual_gift',a);t.disabled=false;
+    const {data:newPid,error}=await sb.rpc('add_manual_gift',a);t.disabled=false;
+    if(!error&&gaddr&&newPid){await sb.rpc('set_manual_gift_address',{p_pledge:newPid,p_line1:gaddr.line1,p_line2:gaddr.line2,p_city:gaddr.city,p_state:gaddr.state,p_zip:gaddr.zip})}
     if(error){er.textContent=/add_manual_gift/.test(error.message||'')?'Run supabase/manual_gifts.sql in Supabase first.':error.message;return}
     openGift=null;status(a.p_business_id?`Gift added to ${name}’s account${a.p_received?' and the thank-you wall':''}.`:`${name} added${a.p_received?' to the thank-you wall':''}${email&&a.p_invite?'. If that email is already on Hometown Match the gift goes to that business; otherwise they’re invited to join':''}.`);loadAll();return}
   if(t.dataset.giftinvite){t.disabled=true;const {error}=await sb.rpc('invite_manual_gift',{p_pledge:t.dataset.giftinvite});t.disabled=false;
@@ -1255,9 +1262,9 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
 // Picking a business from the list fills the name and adds the gift to their account.
 document.addEventListener('change',e=>{const s=e.target;if(!s.matches||!s.matches('[data-gpick]'))return;const p=s.closest('[data-giftfor]'),b=giftPickList().find(x=>x.id===s.value);
   const nm=p.querySelector('[data-gname]'),em=p.querySelector('[data-gemail]'),box=p.querySelector('[data-gmatch]');
-  if(b){p.dataset.gbiz=b.id;nm.value=b.name;nm.readOnly=true;em.value='';em.closest('label').hidden=true;box.hidden=false;
+  if(b){p.querySelector('[data-gaddrwrap]').hidden=true;p.dataset.gbiz=b.id;nm.value=b.name;nm.readOnly=true;em.value='';em.closest('label').hidden=true;box.hidden=false;
     box.innerHTML=`<b>✓ The gift will go to ${esc(b.name)}’s account</b><span class="note2">It counts toward their trophy and shows under their business. They’re already on Hometown Match, so no invite is needed.</span>`;p.querySelector('[data-ginvwrap]').hidden=true}
-  else{delete p.dataset.gbiz;nm.value='';nm.readOnly=false;em.closest('label').hidden=false;box.hidden=true;box.innerHTML='';p.querySelector('[data-ginvwrap]').hidden=false;nm.focus()}});
+  else{p.querySelector('[data-gaddrwrap]').hidden=false;delete p.dataset.gbiz;nm.value='';nm.readOnly=false;em.closest('label').hidden=false;box.hidden=true;box.innerHTML='';p.querySelector('[data-ginvwrap]').hidden=false;nm.focus()}});
 
 // ── Matching an offline gift to a business already on the site ──
 let gmTimer=null;const LINKM={};
@@ -1282,6 +1289,47 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
     if(!confirm(`Move this gift to ${r?.name||'this business'}’s account? It will count toward their trophy.`))return;
     const {error}=await sb.rpc('link_manual_gift',{p_pledge:pid,p_business:uid});if(error){alert(error.message);return}
     delete LINKM[pid];status(`Gift moved to ${r?.name||'the business'}.`);loadAll();return}
+});
+
+// ── Mailing addresses (private; for physical thank-you cards) ──
+let MAIL={},MAIL_OK=false,mailEdit=null;const ADDRP=new Set();
+const STATES='AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY'.split(' ');
+const addrLine=a=>a&&a.line1?[a.attn,a.line1,a.line2,`${a.city}, ${a.state} ${a.zip}`].filter(Boolean).join(', '):'';
+function addrFields(a,opt={}){a=a||{};const r=opt.optional?'':' *';
+  return `<div class="grid2 addrf" data-addrf${opt.optional?' data-optional="1"':''}>${opt.attn?`<label class="full">Name on the envelope (optional)<input data-aattn maxlength="100" value="${esc(a.attn||'')}" placeholder="e.g. Attn: PTA Treasurer"></label>`:''}
+    <label class="full">Street address${r}<input data-a1 maxlength="100" autocomplete="address-line1" value="${esc(a.line1||'')}" placeholder="e.g. 123 Main Street or PO Box 45"></label>
+    <label class="full">Apt, suite or unit (optional)<input data-a2 maxlength="100" autocomplete="address-line2" value="${esc(a.line2||'')}"></label>
+    <label>Town or city${r}<input data-acity maxlength="60" autocomplete="address-level2" value="${esc(a.city||'')}"></label>
+    <div class="addrsz"><label>State${r}<select data-ast autocomplete="address-level1">${STATES.map(s=>`<option${(a.state||'PA')===s?' selected':''}>${s}</option>`).join('')}</select></label><label>ZIP code${r}<input data-azip maxlength="10" inputmode="numeric" autocomplete="postal-code" value="${esc(a.zip||'')}"></label></div></div>`}
+function readAddr(box){const v=k=>box.querySelector(k)?.value?.trim()||'',o={attn:v('[data-aattn]')||null,line1:v('[data-a1]'),line2:v('[data-a2]')||null,city:v('[data-acity]'),state:v('[data-ast]').toUpperCase(),zip:v('[data-azip]')};
+  if(box.dataset.optional&&!o.line1&&!o.city&&!o.zip)return {val:null};
+  if(!o.line1||!o.city)return {err:'Add the street address and town.'};
+  if(!/^[A-Z]{2}$/.test(o.state))return {err:'Pick the state.'};
+  if(!/^\d{5}(-\d{4})?$/.test(o.zip))return {err:'Check the ZIP code (5 digits).'};
+  return {val:o}}
+function mailCard(owner,kind){if(!MAIL_OK||!owner)return '';const a=MAIL[owner],ed=mailEdit===owner||!a;
+  if(!ed)return `<div class="mailcard"><span><b>Mailing address</b><span class="note2">${esc(addrLine(a))}</span></span><button type="button" class="btn outline small" data-mailedit="${esc(owner)}">Edit</button></div>`;
+  const intro=kind==='org'?'Required. It’s the return address on thank-you cards and where Hometown Match can mail you. Only your organizing team sees it.':'Required to pledge. Organizations you give to use it to mail you a thank-you card. It isn’t shown on your public profile.';
+  return `<div class="mailcard edit${a?'':' need'}" data-mailfor="${esc(owner)}"><b>${a?'Edit mailing address':kind==='org'?'Add your organization’s mailing address':'Add your business mailing address'}</b><span class="note2">${intro}</span>${addrFields(a,{attn:true})}
+    <div class="row" style="margin:6px 0 0"><button type="button" class="btn primary" data-mailsave="${esc(owner)}">Save address</button>${a?'<button type="button" class="btn outline" data-mailcancel="1">Cancel</button>':''}<span class="err" data-mailerr></span></div></div>`}
+async function saveMail(owner,val){const row={owner,...val,updated_at:new Date().toISOString()};await q(sb.from('mailing_addresses').upsert(row,{onConflict:'owner'}));MAIL[owner]=row}
+document.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.mailedit){mailEdit=t.dataset.mailedit;render();return}
+  if(t.dataset.mailcancel){mailEdit=null;render();return}
+  if(t.dataset.mailsave){const box=t.closest('[data-mailfor]'),er=box.querySelector('[data-mailerr]'),r=readAddr(box.querySelector('[data-addrf]'));if(r.err){er.textContent=r.err;return}
+    t.disabled=true;er.textContent='Saving…';try{await saveMail(t.dataset.mailsave,r.val);mailEdit=null;document.activeElement?.blur?.();render();status('Mailing address saved.')}catch(err){t.disabled=false;er.textContent='Could not save: '+(err.message||'')}return}
+  if(t.dataset.giftaddr){const id=t.dataset.giftaddr;ADDRP.has(id)?ADDRP.delete(id):ADDRP.add(id);render();return}
+  if(t.dataset.giftaddrsave){const id=t.dataset.giftaddrsave,box=t.closest('[data-gaddrfor]'),er=box.querySelector('.err'),r=readAddr(box.querySelector('[data-addrf]'));if(r.err){er.textContent=r.err;return}
+    const v=r.val||{};const {error}=await sb.rpc('set_manual_gift_address',{p_pledge:id,p_line1:v.line1||null,p_line2:v.line2||null,p_city:v.city||null,p_state:v.state||null,p_zip:v.zip||null});
+    if(error){er.textContent=/set_manual_gift_address/.test(error.message||'')?'Run supabase/mailing.sql in Supabase first.':error.message;return}
+    ADDRP.delete(id);status('Mailing address saved.');loadAll();return}
+  if(t.dataset.mailcsv){const l=LIST.find(x=>x.id===t.dataset.mailcsv);t.disabled=true;const {data,error}=await sb.rpc('thank_you_mailing_list',{p_listing:t.dataset.mailcsv});t.disabled=false;
+    if(error){status(/thank_you_mailing_list/.test(error.message||'')?'Run supabase/mailing.sql in Supabase first.':'Could not make the list: '+error.message);return}
+    const rows=data||[],cell=v=>{v=v==null?'':String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+    const head=['Business','Attention','Address 1','Address 2','City','State','ZIP','Gift','Received','From','From address 1','From address 2','From city','From state','From ZIP'];
+    const csv=[head,...rows.map(r=>[r.business,r.attn,r.line1,r.line2,r.city,r.state,r.zip,r.gift,r.received?'yes':'no',r.from_org,r.from_line1,r.from_line2,r.from_city,r.from_state,r.from_zip])].map(x=>x.map(cell).join(',')).join('\r\n');
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+csv],{type:'text/csv'}));a.download='thank-you-mailing-list-'+slugify(l?.title||'fundraiser')+'.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);
+    const miss=rows.filter(r=>!r.line1).length;status(`Mailing list downloaded: ${rows.length} business${rows.length===1?'':'es'}${miss?`, ${miss} still missing a mailing address`:''}.`);return}
 });
 
 // ── Sign in ─────────────────────────────────────────────────────────────────
