@@ -456,6 +456,7 @@ $('roleForm').addEventListener('submit',async e=>{e.preventDefault();
   catch(err){$('rErr').textContent='Could not save: '+(err.message||'')}
 });
 function roleTip(){
+  if(myRole==='business'&&myPrefs)return;if(myRole==='organizer'&&LIST.some(l=>MANAGE.has(l.uid)))return;if(myRole==='family'&&(rows.memberships||[]).some(m=>m.member===me))return;
   if(myRole==='business')status('Welcome! Turn on alerts on your page to hear about fundraisers that need what you give.');
   else if(myRole==='organizer')status('Welcome! Tap "Post a fundraiser" to share your first event and wish list.');
   else if(myRole==='family')status('Welcome! Open your organization’s fundraiser and tap "I’m a family member: ask to join" to volunteer.');
@@ -656,7 +657,7 @@ function showBiz(uid){
 }
 function closeBiz(){$('bizView').hidden=true;document.body.style.overflow='';if(/^#biz-/.test(location.hash))history.replaceState(null,'',location.pathname+location.search)}
 function routeBiz(){const su=location.hash.match(/^#signup-(business|family|organizer)$/);if(su){history.replaceState(null,'',location.pathname+location.search);if(!me){openAuth('up');const r=document.querySelector(`input[name=aRole][value=${su[1]}]`);if(r)r.checked=true}else if(su[1]==='family')location.hash='#volunteering';return}const m=location.hash.match(/^#biz-([\w-]{1,64})$/);if(m)showBiz(m[1])}
-window.addEventListener('hashchange',routeBiz);
+window.addEventListener('hashchange',()=>{if(!/^#biz-/.test(location.hash)&&!$('bizView').hidden)closeBiz();routeBiz()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('bizView').hidden)closeBiz()});
 $('bizView').addEventListener('click',e=>{if(e.target===$('bizView'))closeBiz()});
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
@@ -896,7 +897,7 @@ function showOrg(owner){const p=ORGP[owner];if(!p)return;
 }
 function closeOrg(){$('orgView').hidden=true;document.body.style.overflow='';if(/^#org-/.test(location.hash))history.replaceState(null,'',location.pathname+location.search)}
 function routeOrg(){const m=location.hash.match(/^#org-([a-z0-9-]{3,50})$/);if(!m)return;const p=Object.values(ORGP).find(o=>o.slug===m[1]);if(p)showOrg(p.owner)}
-window.addEventListener('hashchange',routeOrg);
+window.addEventListener('hashchange',()=>{if(!/^#org-/.test(location.hash)&&!$('orgView').hidden)closeOrg();routeOrg()});
 {const _rr4=renderRole;renderRole=function(){_rr4();renderOrgCard()}}
 $('orgView').addEventListener('click',e=>{if(e.target===$('orgView'))closeOrg()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('orgView').hidden)closeOrg()});
