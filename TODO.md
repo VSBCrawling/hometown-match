@@ -9,6 +9,7 @@
 - [ ] Text (SMS) alerts for businesses (built, switched off until Brevo SMS sender registration).
 - [ ] Supabase Pro plan once real groups use the site (no pausing, daily backups).
 - [ ] App Store app (iPhone, and Android later): wrap the site in a native app (e.g. Capacitor) with push notifications for pledges, alerts and volunteer reminders. Needs an Apple Developer account ($99/year), app icons and screenshots, and App Store review.
+- [ ] Organization roles: one admin per organization who controls everything (settings, organization page, the team, removing posts, handing over the admin role), with co-chairs as helpers who run fundraisers, pledges, gifts and families but can't change the organization or its team. Today the chair is effectively the admin and co-organizers can do almost everything.
 - [ ] Admin powers: post in any organization, and create an organization for someone else and make them its chair.
 - [ ] Event photos (ON HOLD, privacy): a gallery after the event. Before building: most photos would show children, so it needs a parent photo-consent step, organizer-only uploads with review before anything is public, no names or tags on kids, location data stripped from photos, an option to keep galleries visible only to the organization's families, and a quick way to take a photo down on request.
 - [ ] Have a lawyer review the Privacy Policy and Terms of Use; add the legal operator name and governing state.
