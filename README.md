@@ -249,3 +249,7 @@ Fundraisers here collect items (gift baskets, gift cards, food, a venue, cash gi
 - The home page shows **Gifts pledged so far** (a count).
 - Trophies are earned by the number of confirmed gifts: Helping Hand (1), Good Neighbor (3+), Champion (6+), Hometown Hero (10+).
 - A gift's value is optional. Only the fundraiser's organizers (and the business itself) see it. Sponsorship package prices still show, since that's what a business is choosing.
+
+## Organizer dashboard page
+
+Organizers have their own dashboard page at `#dash`, opened from **Dashboard** in the menu, by tapping their name at the top, or with **Open your dashboard** on the home page. Signing in as an organizer lands there. It shows only the organizer's tools: the organization picker at the top (it stays pinned while scrolling on a computer), the organization page card, each fundraiser with all its actions (pledges to accept or decline, invite businesses, add a gift given offline, edit, copy, QR code, print day-of sheet, send thank-yous), families and the organizing team. **← Back to the site** returns to the public page.
