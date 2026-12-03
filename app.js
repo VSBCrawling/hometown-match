@@ -98,9 +98,10 @@ function pledgeList(l,ps){
   const todo=mine?ps.filter(p=>p.state==='pending').length:0;
   return `<div class="pl"><b>${ps.length} ${need?'pledge':'request'}${ps.length>1?'s':''}${todo?` · <span style="color:#b25e00">${todo} waiting for your answer</span>`:''}</b>${ps.map(p=>{
     const btn=(k,label,cls='ghost')=>`<button type="button" class="${cls} small" data-${k}="${esc(p.id)}">${label}</button>`;
-    const acts=mine?(p.state==='pending'?btn('accept','Accept','bn')+btn('declinep','Decline'):p.state==='accepted'?btn('received','Mark as received','bn')+btn('declinep','Decline'):p.state==='received'?btn('unreceive','Undo received'):btn('undodecide','Undo decline'))
+    const mg=p.manual&&MGM[p.id],mtag=p.manual?` <span class="tag">Added by organizer${mine?(mg?.email?(mg.invited_at?' · invited to join':' · not invited yet'):' · no email'):''}</span>`:'';
+    const acts=mine&&p.manual?(p.state==='received'?btn('unreceive','Undo received'):btn('received','Mark as received','bn'))+(mg&&mg.email&&!mg.invited_at?btn('giftinvite','Email invite to join'):'')+(mg&&!mg.email?btn('giftemail','Add email and invite'):'')+btn('giftrm','Remove'):mine?(p.state==='pending'?btn('accept','Accept','bn')+btn('declinep','Decline'):p.state==='accepted'?btn('received','Mark as received','bn')+btn('declinep','Decline'):p.state==='received'?btn('unreceive','Undo received'):btn('undodecide','Undo decline'))
       :(me&&p.uid===me&&p.state!=='received'?btn('unpledge','Withdraw'):'');
-    return `<div><b>${p.uid?`<a class="plink" href="#biz-${esc(p.uid)}">${esc(p.org)}</a>`:esc(p.org)}</b>${p.tierName?' · '+esc(p.tierName)+' level':''}${p.item?' · '+esc(p.item)+(+p.qty>1?' × '+(+p.qty):''):(!p.tierName&&p.cat&&CN[p.cat]?' · '+esc(CN[p.cat]):'')}${+p.amount?' · '+money(p.amount):''} ${badge(p)}${p.message?'<br>'+esc(p.message):''}<br><span class="note">${p.contact?'Contact: '+esc(p.contact):''}${p.ad&&p.state!=='received'&&p.state!=='declined'?(p.contact?' · ':'')+'wants to be featured once received':''}</span>
+    return `<div><b>${p.uid?`<a class="plink" href="#biz-${esc(p.uid)}">${esc(p.org)}</a>`:esc(p.org)}</b>${p.tierName?' · '+esc(p.tierName)+' level':''}${p.item?' · '+esc(p.item)+(+p.qty>1?' × '+(+p.qty):''):(!p.tierName&&p.cat&&CN[p.cat]?' · '+esc(CN[p.cat]):'')}${+p.amount?' · '+money(p.amount):''} ${badge(p)}${mtag}${p.message?'<br>'+esc(p.message):''}<br><span class="note">${p.contact?'Contact: '+esc(p.contact):''}${p.ad&&!p.manual&&p.state!=='received'&&p.state!=='declined'?(p.contact?' · ':'')+'wants to be featured once received':''}</span>
     ${acts?`<div class="mine">${acts}</div>`:''}</div>`}).join('')}</div>`}
 
 function ownerBtns(l){const mine=isMine(l),done=l.status==='done';
@@ -242,7 +243,7 @@ let rows={listings:[],pledges:[],confirmations:[],contacts:[],memberships:[],sig
 function rebuild(){
   const conf=new Set(rows.confirmations.map(c=>c.pledge_id));
   const contacts=Object.fromEntries(rows.contacts.map(c=>[c.pledge_id,c.contact]));
-  PL=rows.pledges.map(p=>({...p,state:conf.has(p.id)?'received':(DEC[p.id]||'pending'),uid:p.owner,listingId:p.listing_id,itemId:p.item_id,tierId:p.tier_id,tierName:p.tier_name,contact:contacts[p.id]||'',createdAt:Date.parse(p.created_at)}));
+  PL=rows.pledges.map(p=>({...p,state:conf.has(p.id)?'received':(DEC[p.id]||'pending'),uid:p.manual?'':p.owner,listingId:p.listing_id,itemId:p.item_id,tierId:p.tier_id,tierName:p.tier_name,contact:contacts[p.id]||'',createdAt:Date.parse(p.created_at)}));
   LIST=rows.listings.filter(r=>r.kind!=='offer').map(r=>({...r,uid:r.owner,eventDate:r.event_date||'',date:r.date||'',time:r.time||'',venue:r.venue||'',perks:r.perks||'',season:r.season||'',createdAt:Date.parse(r.created_at),
     items:Array.isArray(r.items)?r.items:[],shifts:Array.isArray(r.shifts)?r.shifts:[],tiers:Array.isArray(r.tiers)?r.tiers:[],
     confirmed:PL.filter(p=>p.listingId===r.id&&conf.has(p.id)).map(p=>p.id)}));
@@ -286,9 +287,10 @@ async function loadAll(){
     try{ORGS=signed?await q(sb.from('organizations').select('*').eq('created_by',me).order('created_at')):[]}catch{ORGS=[]}
     setTeam();
     try{EI=signed?await q(sb.from('email_invites').select('*').limit(2000)):[]}catch{EI=[]}
+    try{MGM=signed?Object.fromEntries((await q(sb.from('manual_gifts').select('*').limit(5000))).map(g=>[g.pledge_id,g])):{}}catch{MGM={}}
     try{BPF=Object.fromEntries((await q(sb.from('business_profiles').select('*').limit(2000))).map(b=>[b.owner,b]))}catch{BPF={}}
     const firstRole=myRole===null;await loadPrefs();await loadRole();await loadApproval();if(!loadedOnce){loadedOnce=true;routeBiz();routeListing();routeOrg()}
-    if(myRole==='business'&&!claimedOnce){claimedOnce=true;try{const n=await q(sb.rpc('claim_email_invites'));if(+n>0){loadAll();status('You have '+n+' new invitation'+(+n>1?'s':'')+' waiting below.')}}catch{}}
+    if(myRole==='business'&&!claimedOnce){claimedOnce=true;try{const g=+(await q(sb.rpc('claim_manual_gifts')))||0;if(g>0){loadAll();status('Welcome! '+g+' gift'+(g>1?'s':'')+' an organizer recorded for your business '+(g>1?'are':'is')+' now in your account and count'+(g>1?'':'s')+' toward your trophy.')}}catch{}try{const n=await q(sb.rpc('claim_email_invites'));if(+n>0){loadAll();status('You have '+n+' new invitation'+(+n>1?'s':'')+' waiting below.')}}catch{}}
     if(myRole==='organizer'&&!claimedOnce){claimedOnce=true;try{const n=await q(sb.rpc('claim_co_organizer'));if(+n>0){loadAll();status('You\u2019ve joined the organizing team. The organization\u2019s fundraisers are now on your dashboard.')}}catch{}}
     if(myRole==='family'&&!claimedOnce){claimedOnce=true;try{const n=await q(sb.rpc('claim_family_invites'));if(+n>0){loadAll();status('You\u2019ve been added to '+(+n>1?n+' organizations':'your organization')+'. Pick a volunteer job below!')}}catch{}}if(!document.activeElement?.closest?.('[data-pform],[data-jform],[data-invpanel]'))render();if(firstRole&&myRole&&signed&&!tipShown){tipShown=true;roleTip()}tryDeep();
   }catch(err){status('The board could not be loaded: '+(err.message||'unknown error'))}
@@ -464,7 +466,7 @@ function roleTip(){
 }
 
 // ── Role views ──────────────────────────────────────────────────────────────
-let INV=[],EI=[],FI=[],DIR=null,openInvite=null,claimedOnce=false,THX={},openThanks=null,SUMOFF=null;
+let INV=[],EI=[],FI=[],MGM={},openGift=null,DIR=null,openInvite=null,claimedOnce=false,THX={},openThanks=null,SUMOFF=null;
 const canPledge=()=>!me||myRole==='business';
 const viewRole=()=>me&&myRole?myRole:'guest';
 function applyRole(){const r=viewRole();document.body.dataset.role=r;
@@ -492,8 +494,8 @@ function renderDash(){
     const total=ps.reduce((s,p)=>s+(+p.amount||0),0),jobs=(l.shifts||[]).reduce((s,j)=>s+(shiftN(l.id,j.id)),0),spots=(l.shifts||[]).reduce((s,j)=>s+(+j.spots||0),0);
     return `<div class="drow"><div class="dtop"><div><h3 class="dtitle">${l.image_url?`<img class="dthumb" src="${esc(l.image_url)}" alt="" loading="lazy">`:''}${esc(l.title)}</h3><div class="dmeta">${countdown(l,true)}${esc(KIND[l.kind]||'')}${l.eventDate?' · '+esc(fmtDate(l.eventDate)):''} · ${esc(l.town)}${l.status==='done'?' · finished':''}</div></div>
       <div class="dstats">${todo?`<span class="dstat" style="background:#fff1d6;color:#8a4b00">${todo} to review</span>`:''}<span class="dstat">${ps.length} pledge${ps.length===1?'':'s'}${total?' · '+money(total):''}</span><span class="dstat">${l.confirmed.length} received</span>${spots?`<span class="dstat">${jobs} of ${spots} volunteer spots</span>`:''}<span class="dstat">${inv.length+EI.filter(e=>e.listing_id===l.id&&!e.claimed_by).length} invited</span></div></div>
-      <div class="dacts"><button type="button" class="btn primary" data-invite="${esc(l.id)}">${openInvite===l.id?'Close':'Invite businesses'}</button><button type="button" class="btn outline" data-edit="${esc(l.id)}">Edit</button>${l.kind==='event'?`<button type="button" class="btn outline" data-copyev="${esc(l.id)}">Copy</button>`:''}<button type="button" class="btn outline" data-qr="${esc(l.id)}">QR code</button><button type="button" class="btn outline" data-dayof="${esc(l.id)}">Print day-of sheet</button>${ps.length?`<button type="button" class="btn outline" data-thanks="${esc(l.id)}">${openThanks===l.id?'Close thank-yous':'Thank supporters'}${(()=>{const n=ps.filter(p=>p.state==='received'&&!THX[p.id]).length;return n?` <span class="dstat" style="background:#fff1d6;color:#8a4b00">${n}</span>`:''})()}</button>`:''}<a class="btn outline" href="#l-${esc(l.id)}">View and manage</a></div>
-      ${openInvite===l.id?invitePanel(l,inv):''}${openThanks===l.id?thanksPanel(l,ps):''}</div>`})+famHtml+teamHtml();
+      <div class="dacts"><button type="button" class="btn primary" data-invite="${esc(l.id)}">${openInvite===l.id?'Close':'Invite businesses'}</button><button type="button" class="btn outline" data-giftopen="${esc(l.id)}">${openGift===l.id?'Close':'Add a gift given offline'}</button><button type="button" class="btn outline" data-edit="${esc(l.id)}">Edit</button>${l.kind==='event'?`<button type="button" class="btn outline" data-copyev="${esc(l.id)}">Copy</button>`:''}<button type="button" class="btn outline" data-qr="${esc(l.id)}">QR code</button><button type="button" class="btn outline" data-dayof="${esc(l.id)}">Print day-of sheet</button>${ps.length?`<button type="button" class="btn outline" data-thanks="${esc(l.id)}">${openThanks===l.id?'Close thank-yous':'Thank supporters'}${(()=>{const n=ps.filter(p=>p.state==='received'&&!THX[p.id]).length;return n?` <span class="dstat" style="background:#fff1d6;color:#8a4b00">${n}</span>`:''})()}</button>`:''}<a class="btn outline" href="#l-${esc(l.id)}">View and manage</a></div>
+      ${openInvite===l.id?invitePanel(l,inv):''}${openGift===l.id?giftPanel(l):''}${openThanks===l.id?thanksPanel(l,ps):''}</div>`})+famHtml+teamHtml();
 }
 function invitePanel(l,inv){
   const eis=EI.filter(e=>e.listing_id===l.id);
@@ -573,9 +575,10 @@ const TROPHIES=[
   {key:'helper',name:'Helping Hand',min:0,color:'#b8733a',perk:'Your name on the supporters wall'}];
 const trophyFor=t=>TROPHIES.find(x=>t>=x.min);
 const cup=(c,s=22)=>`<svg class="trophy" width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v3h3a3 3 0 0 1-3 4.5A5 5 0 0 1 13 14v3h3v3H8v-3h3v-3a5 5 0 0 1-4-3.5A3 3 0 0 1 4 6h3z" fill="${c}"/><path d="M7 7.5H5.5A1.5 1.5 0 0 0 7 9.2zM17 7.5h1.5A1.5 1.5 0 0 1 17 9.2z" fill="#fff" opacity=".5"/></svg>`;
+const gkey=p=>p.uid||'m:'+String(p.org||'').trim().toLowerCase();
 function givers(){
   const conf=PL.filter(p=>LIST.find(l=>l.id===p.listingId)?.confirmed.includes(p.id));
-  const by={};for(const p of conf){const g=by[p.uid]??={uid:p.uid,total:0,causes:new Set(),last:null,ad:null};
+  const by={};for(const p of conf){const g=by[gkey(p)]??={uid:p.uid,total:0,causes:new Set(),last:null,ad:null};
     g.total+=(+p.amount||0);g.causes.add(p.listingId);if(!g.last||p.createdAt>g.last.createdAt)g.last=p;if(p.ad&&(!g.ad||p.createdAt>g.ad.createdAt))g.ad=p}
   return Object.values(by).map(g=>({...g,org:(g.ad||g.last).org,tagline:g.ad?.tagline||'',website:g.ad?safeUrl(g.ad.website):'',featured:!!g.ad,trophy:trophyFor(g.total),n:g.causes.size}))
     .sort((a,b)=>b.total-a.total);
@@ -585,12 +588,12 @@ function renderTrophies(){
   $('trophyLegend').innerHTML=TROPHIES.map(t=>`<div class="lg">${cup(t.color,28)}<div><b>${t.name}</b><small>${t.min?money(t.min)+'+ given':'Any confirmed gift'} · ${t.perk}</small></div></div>`).join('');
   const G=givers(),shown=G.filter(g=>g.featured);
   $('wall').innerHTML=shown.length?shown.map(g=>{const t=g.trophy,big=t.key!=='helper';
-    const bp=BPF[g.uid];return `<div class="ad t-${t.key}">${bp?.logo_url&&big?`<img class="adlogo" src="${esc(bp.logo_url)}" alt="">`:''}<span class="tier">${cup(t.color,18)}${t.name}</span><h3><a class="plink" href="#biz-${esc(g.uid)}">${esc(bp?.name||g.org)}</a></h3>${big&&g.tagline?`<p>${esc(g.tagline)}</p>`:''}${big&&g.website?`<a href="${esc(g.website)}" target="_blank" rel="noopener noreferrer">${esc(g.website.replace(/^https:\/\/(www\.)?/,'').replace(/\/$/,''))}</a>`:''}<span class="note">Has given ${money(g.total)} to ${g.n} local cause${g.n===1?'':'s'}</span></div>`}).join('')
+    const bp=BPF[g.uid];return `<div class="ad t-${t.key}">${bp?.logo_url&&big?`<img class="adlogo" src="${esc(bp.logo_url)}" alt="">`:''}<span class="tier">${cup(t.color,18)}${t.name}</span><h3>${g.uid?`<a class="plink" href="#biz-${esc(g.uid)}">${esc(bp?.name||g.org)}</a>`:esc(g.org)}</h3>${big&&g.tagline?`<p>${esc(g.tagline)}</p>`:''}${big&&g.website?`<a href="${esc(g.website)}" target="_blank" rel="noopener noreferrer">${esc(g.website.replace(/^https:\/\/(www\.)?/,'').replace(/\/$/,''))}</a>`:''}<span class="note">Has given ${money(g.total)} to ${g.n} local cause${g.n===1?'':'s'}</span></div>`}).join('')
     :'<div class="empty full">No supporters yet. When an organizer confirms a gift, the business appears here and starts earning trophies.</div>';
   const top=shown.filter(g=>g.trophy.key==='hero'||g.trophy.key==='champion').slice(0,6);
   $('featured').hidden=!top.length;
   $('featuredList').innerHTML=top.map(g=>{const bp=BPF[g.uid];const inner=`${bp?.logo_url?`<img class="adlogo" src="${esc(bp.logo_url)}" alt="">`:cup(g.trophy.color,34)}<span><b>${esc(bp?.name||g.org)}</b><small>${g.trophy.name} · ${money(g.total)} given</small>${g.tagline?`<small>${esc(g.tagline)}</small>`:''}</span>`;
-    return `<a class="fcard" href="#biz-${esc(g.uid)}">${inner}</a>`}).join('');
+    return g.uid?`<a class="fcard" href="#biz-${esc(g.uid)}">${inner}</a>`:`<div class="fcard">${inner}</div>`}).join('');
   // business: your giving
   if(viewRole()==='business'){const me_g=G.find(g=>g.uid===me)||{total:0,n:0};const t=trophyFor(me_g.total),i=TROPHIES.indexOf(t),next=i>0?TROPHIES[i-1]:null;
     const pending=PL.filter(p=>p.uid===me&&!LIST.find(l=>l.id===p.listingId)?.confirmed.includes(p.id)).reduce((s,p)=>s+(+p.amount||0),0);
@@ -884,7 +887,7 @@ $('opForm').addEventListener('submit',async e=>{e.preventDefault();const v=id=>$
 function showOrg(owner){const p=ORGP[owner];if(!p)return;
   const ls=LIST.filter(l=>l.uid===owner),up=ls.filter(l=>l.status!=='done'&&l.kind!=='event'||(l.kind==='event'&&l.status!=='done'&&(l.eventDate||'')>=today)),past=ls.filter(l=>l.kind==='event'&&(l.status==='done'||(l.eventDate||'')<today));
   const ids=new Set(ls.map(l=>l.id)),gv=givers(),sup={};
-  for(const pl of PL)if(ids.has(pl.listingId)&&pl.state==='received'){const s=sup[pl.uid]??={uid:pl.uid,org:BPF[pl.uid]?.name||pl.org,total:0};s.total+=(+pl.amount||0)}
+  for(const pl of PL)if(ids.has(pl.listingId)&&pl.state==='received'){const s=sup[gkey(pl)]??={uid:pl.uid,org:BPF[pl.uid]?.name||pl.org,total:0};s.total+=(+pl.amount||0)}
   const sups=Object.values(sup).sort((a,b)=>b.total-a.total);
   const link=(u,t)=>u?`<a class="btn outline small" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${t}</a>`:'';
   const card=l=>`<a class="ocard" href="#l-${esc(l.id)}" data-closeorg>${l.image_url?`<img class="dthumb" src="${esc(l.image_url)}" alt="">`:''}<span><b>${esc(l.title)}</b><small>${esc(KIND[l.kind]||'')}${l.eventDate?' · '+esc(fmtDate(l.eventDate)):''}${l.town?' · '+esc(l.town):''}</small></span></a>`;
@@ -897,7 +900,7 @@ function showOrg(owner){const p=ORGP[owner];if(!p)return;
     <div class="osec"><h3>Upcoming</h3>${up.length?`<div class="ocards">${up.map(card).join('')}</div>`:'<p class="note2" style="margin:0">No upcoming fundraisers right now. Check back soon!</p>'}</div>
     ${(p.levels||[]).length?`<div class="osec"><h3>Sponsorship levels</h3><div class="olevels">${p.levels.map(t=>{const lv=/gold|platinum/i.test(t.name)?'gold':/silver/i.test(t.name)?'silver':/bronze/i.test(t.name)?'bronze':'';return `<div class="tc ${lv}"><h4>${esc(t.name)}</h4><div class="price">${money(+t.price||0)}</div>${t.benefits?`<p>${esc(t.benefits)}</p>`:''}${+t.spots?`<span class="note2">${+t.spots} spot${+t.spots===1?'':'s'}</span>`:''}</div>`}).join('')}</div>
       <p class="note2" style="margin:10px 0 0">${season?`<a href="#l-${esc(season.id)}" data-closeorg>Become a sponsor for ${esc(season.title)}</a>`:p.contact_email?`Interested? <a href="mailto:${esc(p.contact_email)}">Email us</a> to become a sponsor.`:'Interested? Contact us to become a sponsor.'}</p></div>`:''}
-    ${sups.length?`<div class="osec"><h3>Thank you to our supporters</h3><div class="osup">${sups.map(s=>{const g=gv.find(x=>x.uid===s.uid);return `<a href="#biz-${esc(s.uid)}" data-closeorg>${g?cup(g.trophy.color,16):''}${esc(s.org)}</a>`}).join('')}</div></div>`:''}
+    ${sups.length?`<div class="osec"><h3>Thank you to our supporters</h3><div class="osup">${sups.map(s=>{const g=gv.find(x=>s.uid?x.uid===s.uid:!x.uid&&x.org.trim().toLowerCase()===s.org.trim().toLowerCase());const in_=`${g?cup(g.trophy.color,16):''}${esc(s.org)}`;return s.uid?`<a href="#biz-${esc(s.uid)}" data-closeorg>${in_}</a>`:`<span>${in_}</span>`}).join('')}</div></div>`:''}
     ${joinBox}
     ${past.length?`<div class="osec"><h3>Past fundraisers</h3><div class="ocards">${past.map(card).join('')}</div></div>`:''}
   </div>`;
@@ -1135,7 +1138,7 @@ document.addEventListener('change',e=>{const s=e.target;if(!s.matches||!s.matche
 const thxDraft={};
 function thanksNote(l){const org=orgNameFor(l.uid);
   return `Dear {business},\n\nThank you so much for supporting ${l.title}. Gifts from local businesses like yours make this possible, and our whole community is grateful.\n\nWe’re proud to have you as part of ${org}’s success, and we hope to see you at the next one!\n\nWith thanks,\n${org}`}
-function thanksPanel(l,ps){const rows=ps.filter(p=>p.uid).sort((a,b)=>(a.state==='received'?0:1)-(b.state==='received'?0:1)),ago=d=>new Date(d).toLocaleDateString();
+function thanksPanel(l,ps){const rows=ps.filter(p=>p.uid||MGM[p.id]?.email).sort((a,b)=>(a.state==='received'?0:1)-(b.state==='received'?0:1)),ago=d=>new Date(d).toLocaleDateString();
   if(!rows.length)return '<div class="invpanel"><div class="note2">No pledges yet. Thank-yous can go out once businesses pledge.</div></div>';
   return `<div class="invpanel thxpanel" data-thxfor="${esc(l.id)}"><h4 style="margin:0 0 6px">Thank your supporters</h4>
     <div class="note2" style="margin-bottom:10px">Each business gets this note by email, from ${esc(orgNameFor(l.uid))}, with their gift listed underneath. <b>{business}</b> is replaced with each business’s name, and replies come to you.</div>
@@ -1184,6 +1187,51 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-urol
   t.disabled=true;const {error}=await sb.rpc('admin_set_role',{p_user:id,p_role:role});t.disabled=false;
   if(error){status(/admin_set_role/.test(error.message||'')?'Run supabase/admin_users.sql in Supabase first.':'Couldn’t change it: '+error.message);return}
   status(`${u?.name||u?.email} is now ${label}. They’ll see it the next time they open the site.`);loadAll()});
+// ── Gifts given offline (entered by the organizer) ──
+function giftPanel(l){const wl=Array.isArray(l.items)&&l.items.length?l.items:null,season=l.kind==='season',cs=catsOf(l);
+  const pick=season&&(l.tiers||[]).length?`<label>Sponsor level<select data-gtier>${l.tiers.map(t=>`<option value="${esc(t.id)}" data-price="${+t.price||0}">${esc(t.name)} (${money(+t.price||0)})</option>`).join('')}<option value="__other">Something else</option></select></label>`
+    :wl?`<label>What they gave *<select data-gwish>${wl.map(it=>`<option value="${esc(it.id)}">${esc(it.name)}</option>`).join('')}<option value="__other">Other</option></select></label><label>How many<input data-gqty type="number" min="1" max="500" value="1"></label>`
+    :`<label>What they gave *<select data-gcat>${cs.map(k=>`<option value="${k}">${esc(CN[k]||k)}</option>`).join('')}<option value="__other">Other</option></select></label>`;
+  const showOther=!(season&&(l.tiers||[]).length)&&!wl&&!cs.length;
+  return `<div class="invpanel" data-giftfor="${esc(l.id)}"><h4 style="margin:0 0 4px">Add a gift given offline</h4>
+    <div class="note2" style="margin-bottom:8px">For sponsors who gave in person, by check or cash, or dropped something off. It counts toward this fundraiser and the wish list just like an online pledge, and the business shows on the supporters wall. Add their email to invite them to join: when they sign up with it, the gift moves to their account and counts toward their trophy.</div>
+    <div class="grid2"><label>Business name *<input data-gname maxlength="80" placeholder="e.g. Main Street Bakery"></label><label>Their email (to invite them)<input data-gemail type="email" maxlength="120" placeholder="owner@business.com"></label>
+    ${pick}<label class="othergift" data-gotherwrap${showOther?'':' hidden'}>${showOther?'What they gave *':'What is it? *'}<input data-gother maxlength="120" placeholder="e.g. Gift basket, $200 check, pizza for volunteers"></label>
+    <label>Cash amount or value ($)<input data-gamt type="number" min="0" step="1" inputmode="decimal" placeholder="0"></label></div>
+    <label class="chk"><input type="checkbox" data-grec checked>Already received (shows on the supporters wall now)</label>
+    <label class="chk"><input type="checkbox" data-ginv checked>Email them an invitation to join Hometown Match</label>
+    <div class="row" style="margin:8px 0 0"><button type="button" class="btn primary" data-giftsave="${esc(l.id)}">Add gift</button><span class="err" data-gerr></span></div></div>`}
+document.addEventListener('change',e=>{const s=e.target.closest&&e.target.closest('[data-gwish],[data-gcat],[data-gtier]');if(!s)return;const p=s.closest('[data-giftfor]');
+  p.querySelector('[data-gotherwrap]').hidden=s.value!=='__other';
+  if(s.matches('[data-gtier]')){const o=s.selectedOptions[0],a=p.querySelector('[data-gamt]');if(o&&o.dataset.price&&!a.dataset.touched)a.value=o.dataset.price}});
+document.addEventListener('input',e=>{if(e.target.matches&&e.target.matches('[data-gamt]'))e.target.dataset.touched='1'});
+document.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.giftopen){openGift=openGift===t.dataset.giftopen?null:t.dataset.giftopen;renderDash();
+    if(openGift){const p=document.querySelector(`[data-giftfor="${CSS.escape(openGift)}"]`);const s=p?.querySelector('[data-gtier]');if(s)s.dispatchEvent(new Event('change',{bubbles:true}));p?.querySelector('[data-gname]')?.focus()}return}
+  if(t.dataset.giftsave){const p=t.closest('[data-giftfor]'),er=p.querySelector('[data-gerr]'),l=LIST.find(x=>x.id===t.dataset.giftsave);if(!l)return;
+    const v=k=>p.querySelector(k)?.value?.trim()||'',name=v('[data-gname]'),email=v('[data-gemail]'),other=v('[data-gother]'),amt=Math.max(0,+v('[data-gamt]')||0);
+    const a={p_listing:l.id,p_business:name,p_gift:null,p_amount:amt,p_email:email||null,p_received:p.querySelector('[data-grec]').checked,p_invite:p.querySelector('[data-ginv]').checked,p_cat:null,p_item_id:null,p_qty:1,p_tier_id:null,p_tier_name:null};
+    if(!name){er.textContent='Add the business name.';return}
+    if(email&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){er.textContent='Check the email address.';return}
+    const w=v('[data-gwish]'),c=v('[data-gcat]'),tr=v('[data-gtier]'),oth=!p.querySelector('[data-gotherwrap]').hidden;
+    if(oth){if(!other){er.textContent='Say what they gave.';p.querySelector('[data-gother]').focus();return}Object.assign(a,{p_gift:other,p_cat:l.cat&&CN[l.cat]?l.cat:'goods',p_qty:Math.min(500,Math.max(1,+v('[data-gqty]')||1))})}
+    else if(w){const it=l.items.find(i=>i.id===w);if(it)Object.assign(a,{p_gift:it.name,p_item_id:it.id,p_cat:it.cat,p_qty:Math.min(500,Math.max(1,+v('[data-gqty]')||1))})}
+    else if(tr){const tt=l.tiers.find(x=>x.id===tr);if(tt)Object.assign(a,{p_tier_id:tt.id,p_tier_name:tt.name,p_cat:'sponsor'})}
+    else if(c){Object.assign(a,{p_gift:CN[c]||c,p_cat:c})}
+    t.disabled=true;er.textContent='Saving…';
+    const {error}=await sb.rpc('add_manual_gift',a);t.disabled=false;
+    if(error){er.textContent=/add_manual_gift/.test(error.message||'')?'Run supabase/manual_gifts.sql in Supabase first.':error.message;return}
+    openGift=null;status(`${name} added${a.p_received?' to the supporters wall':''}${email&&a.p_invite?' and invited to join':''}.`);loadAll();return}
+  if(t.dataset.giftinvite){t.disabled=true;const {error}=await sb.rpc('invite_manual_gift',{p_pledge:t.dataset.giftinvite});t.disabled=false;
+    if(error){alert(error.message);return}status('Invitation emailed.');loadAll();return}
+  if(t.dataset.giftemail){const em=(prompt('Their email address (we’ll email them an invitation to join):')||'').trim();if(!em)return;
+    if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){alert('That email doesn’t look right.');return}
+    const {error}=await sb.rpc('set_manual_gift_email',{p_pledge:t.dataset.giftemail,p_email:em,p_invite:true});
+    if(error){alert(error.message);return}status('Invitation emailed to '+em+'.');loadAll();return}
+  if(t.dataset.giftrm){if(t.dataset.sure!=='1'){t.dataset.sure='1';t.textContent='Tap again to remove';return}
+    const {error}=await sb.from('pledges').delete().eq('id',t.dataset.giftrm);if(error){alert(error.message);return}loadAll();return}
+});
+
 // ── Sign in ─────────────────────────────────────────────────────────────────
 let myRole=null,myEmail='',myName='',tipShown=false;
 const ROLE_NAMES={organizer:'Organizer',business:'Business',family:'Family / volunteer'};

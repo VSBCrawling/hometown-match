@@ -232,3 +232,9 @@ Setup: run `supabase/zip_codes.sql` (any time after `org_pages.sql`) to add the 
 | Confirm signup | Confirm your Hometown Match email | `confirm-signup.html` |
 | Change email address | Confirm your new email for Hometown Match | `change-email.html` |
 | Magic link | Your Hometown Match sign-in link | `magic-link.html` |
+
+## Gifts given offline
+
+Run `supabase/manual_gifts.sql` after `thank_yous.sql` and `organizer_org.sql`. Each fundraiser on the organizer dashboard then has an **Add a gift given offline** button for sponsors who gave in person, by check or cash, or dropped something off. The organizer picks what they gave from the same choices as the pledge form (a wish-list item such as gift baskets with how many, a category, a sponsor level, or Other), adds the value, and can tick **Already received** so the business shows on the supporters wall right away.
+
+Add the business's email to send them an invitation to join. When they sign up (or sign in) as a business with that email, the gift moves into their account and counts toward their trophy. On the fundraiser's page these gifts are marked "Added by organizer" with **Email invite to join**, **Add email and invite** and **Remove** buttons. Thank-you emails for them go to the email the organizer entered.
