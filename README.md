@@ -239,7 +239,7 @@ Run `supabase/manual_gifts.sql` after `thank_yous.sql` and `organizer_org.sql`. 
 
 Add the business's email to send them an invitation to join. When they sign up (or sign in) as a business with that email, the gift moves into their account and counts toward their trophy. On the fundraiser's page these gifts are marked "Added by organizer" with **Email invite to join**, **Add email and invite** and **Remove** buttons. Thank-you emails for them go to the email the organizer entered.
 
-If the business is already on Hometown Match, the form spots it as you type the name or email ("Already on Hometown Match?") and adds the gift straight to their account, so the business doesn't appear twice. A gift whose email matches a business account goes to that account automatically. For gifts entered before this, use **Link to a business on the site** on the fundraiser's page to move the gift into the right account.
+The form starts with **Pick a business already on Hometown Match**, a list of every business on the site: choose one and the gift goes straight into their account (no invite needed). If you type a name instead and the business is already on Hometown Match, the form also spots it as you type the name or email ("Already on Hometown Match?") and adds the gift straight to their account, so the business doesn't appear twice. A gift whose email matches a business account goes to that account automatically. For gifts entered before this, use **Link to a business on the site** on the fundraiser's page to move the gift into the right account.
 
 ## Gifts, not dollars
 

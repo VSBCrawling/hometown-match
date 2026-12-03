@@ -1185,6 +1185,10 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-urol
   if(error){status(/admin_set_role/.test(error.message||'')?'Run supabase/admin_users.sql in Supabase first.':'Couldn’t change it: '+error.message);return}
   status(`${u?.name||u?.email} is now ${label}. They’ll see it the next time they open the site.`);loadAll()});
 // ── Gifts given offline (entered by the organizer) ──
+function giftPickList(){const m=new Map();for(const d of DIR||[])m.set(d.id,{id:d.id,name:BPF[d.id]?.name||d.org,town:BPF[d.id]?.town||d.town||''});
+  for(const g of givers())if(g.uid&&!m.has(g.uid))m.set(g.uid,{id:g.uid,name:BPF[g.uid]?.name||g.org,town:BPF[g.uid]?.town||''});
+  return [...m.values()].filter(b=>b.name).sort((a,b)=>a.name.localeCompare(b.name))}
+function giftPickOpts(){const L=giftPickList();return `<option value="">${DIR===null?'Loading businesses…':L.length?'New business, or not on the site yet (type it below)':'No businesses on the site yet (type it below)'}</option>${L.map(b=>`<option value="${esc(b.id)}">${esc(b.name)}${b.town?' · '+esc(b.town):''}</option>`).join('')}`}
 function giftPanel(l){const wl=Array.isArray(l.items)&&l.items.length?l.items:null,season=l.kind==='season',cs=catsOf(l);
   const pick=season&&(l.tiers||[]).length?`<label>Sponsor level<select data-gtier>${l.tiers.map(t=>`<option value="${esc(t.id)}" data-price="${+t.price||0}">${esc(t.name)} (${money(+t.price||0)})</option>`).join('')}<option value="__other">Something else</option></select></label>`
     :wl?`<label>What they gave *<select data-gwish>${wl.map(it=>`<option value="${esc(it.id)}">${esc(it.name)}</option>`).join('')}<option value="__other">Other</option></select></label><label>How many<input data-gqty type="number" min="1" max="500" value="1"></label>`
@@ -1192,6 +1196,7 @@ function giftPanel(l){const wl=Array.isArray(l.items)&&l.items.length?l.items:nu
   const showOther=!(season&&(l.tiers||[]).length)&&!wl&&!cs.length;
   return `<div class="invpanel" data-giftfor="${esc(l.id)}"><h4 style="margin:0 0 4px">Add a gift given offline</h4>
     <div class="note2" style="margin-bottom:8px">For sponsors who gave in person, by check or cash, or dropped something off. It counts toward this fundraiser and the wish list just like an online pledge, and the business shows on the thank-you wall. Add their email to invite them to join: when they sign up with it, the gift moves to their account and counts toward their trophy.</div>
+    <label class="full">Pick a business already on Hometown Match<select data-gpick>${giftPickOpts()}</select></label>
     <div class="grid2"><label>Business name *<input data-gname maxlength="80" placeholder="e.g. Main Street Bakery"></label><label>Their email (to invite them)<input data-gemail type="email" maxlength="120" placeholder="owner@business.com"></label>
     <div class="full gmatch" data-gmatch hidden></div>
     ${pick}<label class="othergift" data-gotherwrap${showOther?'':' hidden'}>${showOther?'What they gave *':'What is it? *'}<input data-gother maxlength="120" placeholder="e.g. Gift basket, $200 check, pizza for volunteers"></label>
@@ -1205,7 +1210,8 @@ document.addEventListener('change',e=>{const s=e.target.closest&&e.target.closes
 document.addEventListener('input',e=>{if(e.target.matches&&e.target.matches('[data-gamt]'))e.target.dataset.touched='1'});
 document.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;
   if(t.dataset.giftopen){const wh=t.dataset.giftwhere||'dash';openGift=openGift===t.dataset.giftopen&&giftWhere===wh?null:t.dataset.giftopen;giftWhere=wh;wh==='page'?render():renderDash();
-    if(openGift){const p=document.querySelector(`[data-giftfor="${CSS.escape(openGift)}"]`);const s=p?.querySelector('[data-gtier]');if(s)s.dispatchEvent(new Event('change',{bubbles:true}));p?.querySelector('[data-gname]')?.focus()}return}
+    if(openGift){const p=document.querySelector(`[data-giftfor="${CSS.escape(openGift)}"]`);const s=p?.querySelector('[data-gtier]');if(s)s.dispatchEvent(new Event('change',{bubbles:true}));p?.querySelector('[data-gname]')?.focus();
+      if(DIR===null){try{DIR=await q(sb.rpc('business_directory'))}catch{DIR=[]}const pk=document.querySelector(`[data-giftfor="${CSS.escape(openGift)}"] [data-gpick]`);if(pk&&!pk.value)pk.innerHTML=giftPickOpts()}}return}
   if(t.dataset.giftsave){const p=t.closest('[data-giftfor]'),er=p.querySelector('[data-gerr]'),l=LIST.find(x=>x.id===t.dataset.giftsave);if(!l)return;
     const v=k=>p.querySelector(k)?.value?.trim()||'',name=v('[data-gname]'),email=v('[data-gemail]'),other=v('[data-gother]'),amt=Math.max(0,+v('[data-gamt]')||0);
     const a={p_listing:l.id,p_business:name,p_gift:null,p_amount:amt,p_email:email||null,p_received:p.querySelector('[data-grec]').checked,p_invite:p.querySelector('[data-ginv]').checked,p_cat:null,p_item_id:null,p_qty:1,p_tier_id:null,p_tier_name:null,p_business_id:p.dataset.gbiz||null};
@@ -1229,6 +1235,13 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
   if(t.dataset.giftrm){if(t.dataset.sure!=='1'){t.dataset.sure='1';t.textContent='Tap again to remove';return}
     const {error}=await sb.from('pledges').delete().eq('id',t.dataset.giftrm);if(error){alert(error.message);return}loadAll();return}
 });
+
+// Picking a business from the list fills the name and adds the gift to their account.
+document.addEventListener('change',e=>{const s=e.target;if(!s.matches||!s.matches('[data-gpick]'))return;const p=s.closest('[data-giftfor]'),b=giftPickList().find(x=>x.id===s.value);
+  const nm=p.querySelector('[data-gname]'),em=p.querySelector('[data-gemail]'),box=p.querySelector('[data-gmatch]');
+  if(b){p.dataset.gbiz=b.id;nm.value=b.name;nm.readOnly=true;em.value='';em.closest('label').hidden=true;box.hidden=false;
+    box.innerHTML=`<b>✓ The gift will go to ${esc(b.name)}’s account</b><span class="note2">It counts toward their trophy and shows under their business. They’re already on Hometown Match, so no invite is needed.</span>`;p.querySelector('[data-ginvwrap]').hidden=true}
+  else{delete p.dataset.gbiz;nm.value='';nm.readOnly=false;em.closest('label').hidden=false;box.hidden=true;box.innerHTML='';p.querySelector('[data-ginvwrap]').hidden=false;nm.focus()}});
 
 // ── Matching an offline gift to a business already on the site ──
 let gmTimer=null;const LINKM={};
