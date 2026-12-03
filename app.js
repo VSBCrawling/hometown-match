@@ -105,7 +105,7 @@ function pledgeList(l,ps){
     ${acts?`<div class="mine">${acts}</div>`:''}</div>`}).join('')}</div>`}
 
 function ownerBtns(l){const mine=isMine(l),done=l.status==='done';
-  return `<div class="mine">${mine&&!done&&l.kind!=='offer'?`<button type="button" class="bn small" data-goinvite="${esc(l.id)}">Invite businesses</button>`:''}<button type="button" class="ghost small" data-share="${esc(l.id)}">Share</button><button type="button" class="ghost small" data-qr="${esc(l.id)}">QR code</button>${mine?`<button type="button" class="bn small" data-edit="${esc(l.id)}">Edit</button><button type="button" class="ghost small" data-done="${esc(l.id)}">${done?'Reopen':l.kind==='event'||l.kind==='season'?'Mark finished':'Mark fulfilled'}</button><button type="button" class="ghost small" data-del="${esc(l.id)}">Remove</button>`:canWrite?`<button type="button" class="ghost small" data-report="${esc(l.id)}">Report</button>`:''}</div>`}
+  return `<div class="mine">${mine&&!done&&l.kind!=='offer'?`<button type="button" class="bn small" data-goinvite="${esc(l.id)}">Invite businesses</button><button type="button" class="ghost small" data-giftopen="${esc(l.id)}" data-giftwhere="page">${openGift===l.id&&giftWhere==='page'?'Close':'Add a gift given offline'}</button>`:''}<button type="button" class="ghost small" data-share="${esc(l.id)}">Share</button><button type="button" class="ghost small" data-qr="${esc(l.id)}">QR code</button>${mine?`<button type="button" class="bn small" data-edit="${esc(l.id)}">Edit</button><button type="button" class="ghost small" data-done="${esc(l.id)}">${done?'Reopen':l.kind==='event'||l.kind==='season'?'Mark finished':'Mark fulfilled'}</button><button type="button" class="ghost small" data-del="${esc(l.id)}">Remove</button>`:canWrite?`<button type="button" class="ghost small" data-report="${esc(l.id)}">Report</button>`:''}</div>${mine&&openGift===l.id&&giftWhere==='page'?giftPanel(l):''}`}
 
 function progress(l,ps){const wl=Array.isArray(l.items)&&l.items.length?l.items:null;
   if(wl){const need=wl.reduce((s,it)=>s+Math.max(1,+it.qty||1),0),have=wl.reduce((s,it)=>s+Math.min(Math.max(1,+it.qty||1),ps.filter(p=>p.itemId===it.id).reduce((a,p)=>a+Math.max(1,+p.qty||1),0)),0),extra=ps.filter(p=>!p.itemId).length;
@@ -273,7 +273,7 @@ async function loadAll(){
     try{DEC=Object.fromEntries((await q(sb.from('pledge_decisions').select('pledge_id,status').limit(5000))).map(d=>[d.pledge_id,d.status]))}catch{DEC={}}
     shiftN_=Object.fromEntries(N.map(r=>[r.listing_id+'|'+r.shift_id,+r.n]));
     rebuild();status(signed?'':'Browsing as a guest. Sign in to post, pledge or volunteer.');
-    if(!document.activeElement?.closest?.('[data-pform],[data-jform]'))render();
+    if(!document.activeElement?.closest?.('[data-pform],[data-jform],[data-giftfor]'))render();
     try{INV=signed?await q(sb.from('invitations').select('*').limit(2000)):[]}catch{INV=[]}
     try{FI=signed&&myRole==='organizer'?await q(sb.from('family_invites').select('*').limit(2000)):[]}catch{FI=[]}
     try{IS_ADMIN=signed?((await sb.rpc('is_admin')).data===true):false}catch{IS_ADMIN=false}
@@ -294,7 +294,7 @@ async function loadAll(){
     const firstRole=myRole===null;await loadPrefs();await loadRole();await loadApproval();if(!loadedOnce){loadedOnce=true;routeBiz();routeListing();routeOrg()}
     if(myRole==='business'&&!claimedOnce){claimedOnce=true;try{const g=+(await q(sb.rpc('claim_manual_gifts')))||0;if(g>0){loadAll();status('Welcome! '+g+' gift'+(g>1?'s':'')+' an organizer recorded for your business '+(g>1?'are':'is')+' now in your account and count'+(g>1?'':'s')+' toward your trophy.')}}catch{}try{const n=await q(sb.rpc('claim_email_invites'));if(+n>0){loadAll();status('You have '+n+' new invitation'+(+n>1?'s':'')+' waiting below.')}}catch{}}
     if(myRole==='organizer'&&!claimedOnce){claimedOnce=true;try{const n=await q(sb.rpc('claim_co_organizer'));if(+n>0){loadAll();status('You\u2019ve joined the organizing team. The organization\u2019s fundraisers are now on your dashboard.')}}catch{}}
-    if(myRole==='family'&&!claimedOnce){claimedOnce=true;try{const n=await q(sb.rpc('claim_family_invites'));if(+n>0){loadAll();status('You\u2019ve been added to '+(+n>1?n+' organizations':'your organization')+'. Pick a volunteer job below!')}}catch{}}if(!document.activeElement?.closest?.('[data-pform],[data-jform],[data-invpanel]'))render();if(firstRole&&myRole&&signed&&!tipShown){tipShown=true;roleTip()}tryDeep();
+    if(myRole==='family'&&!claimedOnce){claimedOnce=true;try{const n=await q(sb.rpc('claim_family_invites'));if(+n>0){loadAll();status('You\u2019ve been added to '+(+n>1?n+' organizations':'your organization')+'. Pick a volunteer job below!')}}catch{}}if(!document.activeElement?.closest?.('[data-pform],[data-jform],[data-invpanel],[data-giftfor]'))render();if(firstRole&&myRole&&signed&&!tipShown){tipShown=true;roleTip()}tryDeep();
   }catch(err){status('The board could not be loaded: '+(err.message||'unknown error'))}
   finally{loading=null;if(again){again=false;loadAll()}}})();
   return loading;
@@ -468,7 +468,7 @@ function roleTip(){
 }
 
 // ── Role views ──────────────────────────────────────────────────────────────
-let INV=[],EI=[],FI=[],MGM={},openGift=null,DIR=null,openInvite=null,claimedOnce=false,THX={},openThanks=null,SUMOFF=null;
+let INV=[],EI=[],FI=[],MGM={},openGift=null,giftWhere='dash',DIR=null,openInvite=null,claimedOnce=false,THX={},openThanks=null,SUMOFF=null;
 const canPledge=()=>!me||myRole==='business';
 const viewRole=()=>me&&myRole?myRole:'guest';
 function applyRole(){const r=viewRole();document.body.dataset.role=r;
@@ -497,7 +497,7 @@ function renderDash(){
     return `<div class="drow"><div class="dtop"><div><h3 class="dtitle">${l.image_url?`<img class="dthumb" src="${esc(l.image_url)}" alt="" loading="lazy">`:''}${esc(l.title)}</h3><div class="dmeta">${countdown(l,true)}${esc(KIND[l.kind]||'')}${l.eventDate?' · '+esc(fmtDate(l.eventDate)):''} · ${esc(l.town)}${l.status==='done'?' · finished':''}</div></div>
       <div class="dstats">${todo?`<span class="dstat" style="background:#fff1d6;color:#8a4b00">${todo} to review</span>`:''}<span class="dstat">${ps.length} pledge${ps.length===1?'':'s'}</span><span class="dstat">${l.confirmed.length} received</span>${spots?`<span class="dstat">${jobs} of ${spots} volunteer spots</span>`:''}<span class="dstat">${inv.length+EI.filter(e=>e.listing_id===l.id&&!e.claimed_by).length} invited</span></div></div>
       <div class="dacts"><button type="button" class="btn primary" data-invite="${esc(l.id)}">${openInvite===l.id?'Close':'Invite businesses'}</button><button type="button" class="btn outline" data-giftopen="${esc(l.id)}">${openGift===l.id?'Close':'Add a gift given offline'}</button><button type="button" class="btn outline" data-edit="${esc(l.id)}">Edit</button>${l.kind==='event'?`<button type="button" class="btn outline" data-copyev="${esc(l.id)}">Copy</button>`:''}<button type="button" class="btn outline" data-qr="${esc(l.id)}">QR code</button><button type="button" class="btn outline" data-dayof="${esc(l.id)}">Print day-of sheet</button>${ps.length?`<button type="button" class="btn outline" data-thanks="${esc(l.id)}">${openThanks===l.id?'Close thank-yous':'Send thank-yous'}${(()=>{const n=ps.filter(p=>p.state==='received'&&!THX[p.id]).length;return n?` <span class="dstat" style="background:#fff1d6;color:#8a4b00">${n}</span>`:''})()}</button>`:''}<a class="btn outline" href="#l-${esc(l.id)}">View and manage</a></div>
-      ${openInvite===l.id?invitePanel(l,inv):''}${openGift===l.id?giftPanel(l):''}${openThanks===l.id?thanksPanel(l,ps):''}</div>`})+famHtml+teamHtml();
+      ${openInvite===l.id?invitePanel(l,inv):''}${openGift===l.id&&giftWhere==='dash'?giftPanel(l):''}${openThanks===l.id?thanksPanel(l,ps):''}</div>`})+famHtml+teamHtml();
 }
 function invitePanel(l,inv){
   const eis=EI.filter(e=>e.listing_id===l.id);
@@ -1209,7 +1209,7 @@ document.addEventListener('change',e=>{const s=e.target.closest&&e.target.closes
   if(s.matches('[data-gtier]')){const o=s.selectedOptions[0],a=p.querySelector('[data-gamt]');if(o&&o.dataset.price&&!a.dataset.touched)a.value=o.dataset.price}});
 document.addEventListener('input',e=>{if(e.target.matches&&e.target.matches('[data-gamt]'))e.target.dataset.touched='1'});
 document.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;
-  if(t.dataset.giftopen){openGift=openGift===t.dataset.giftopen?null:t.dataset.giftopen;renderDash();
+  if(t.dataset.giftopen){const wh=t.dataset.giftwhere||'dash';openGift=openGift===t.dataset.giftopen&&giftWhere===wh?null:t.dataset.giftopen;giftWhere=wh;wh==='page'?render():renderDash();
     if(openGift){const p=document.querySelector(`[data-giftfor="${CSS.escape(openGift)}"]`);const s=p?.querySelector('[data-gtier]');if(s)s.dispatchEvent(new Event('change',{bubbles:true}));p?.querySelector('[data-gname]')?.focus()}return}
   if(t.dataset.giftsave){const p=t.closest('[data-giftfor]'),er=p.querySelector('[data-gerr]'),l=LIST.find(x=>x.id===t.dataset.giftsave);if(!l)return;
     const v=k=>p.querySelector(k)?.value?.trim()||'',name=v('[data-gname]'),email=v('[data-gemail]'),other=v('[data-gother]'),amt=Math.max(0,+v('[data-gamt]')||0);
@@ -1238,7 +1238,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
 // ── Sign in ─────────────────────────────────────────────────────────────────
 let myRole=null,myEmail='',myName='',tipShown=false;
 const ROLE_NAMES={organizer:'Organizer',business:'Business',family:'Family / volunteer'};
-function renderAuth(email){if(email!==undefined)myEmail=email;email=myEmail;try{renderRole()}catch{}
+function renderAuth(email){if(email!==undefined)myEmail=email;email=myEmail;document.body.classList.toggle('signedin',!!me);try{renderRole()}catch{}
   $('authbar').innerHTML=me?`${IS_ADMIN?`<a class="rolechip admin" href="#admin" title="Open the admin page${myRole?' (you are also '+esc(ROLE_NAMES[myRole]||'')+')':''}">Admin</a>`:myRole?`<span class="rolechip">${esc(ROLE_NAMES[myRole]||'')}</span>`:''}<span class="who" id="whoName" title="Signed in as ${esc(email||'')}">${esc(whoName())}</span><button type="button" class="btn outline" id="signOut">Sign out</button>`
     :`<button type="button" class="btn outline" id="signIn">Sign in</button><button type="button" class="btn primary" id="signUp">Join free</button>`;
 }
