@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>For Local Businesses · Hometown Match</title>
+<meta name="description" content="Local schools, teams and charities post exactly what they need. Help in one tap, get free advertising on the thank-you wall, earn trophies and get a real thank-you card. Free for businesses.">
+<meta property="og:title" content="Help your hometown, and get thanked for it · Hometown Match">
+<meta property="og:description" content="See what local schools and teams need, help in one tap, and get free advertising on the thank-you wall. Free for businesses.">
+<meta property="og:image" content="https://hometownmatch.org/share.jpg?v=2">
+<meta property="og:url" content="https://hometownmatch.org/for-businesses/">
+<meta name="theme-color" content="#0a5cff">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@700;800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#fff;--alt:#f6f8fb;--ink:#101828;--mute:#5d6b82;--rule:#e4e8ef;--blue:#0a5cff;--blue2:#e8f0ff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 Inter,system-ui,-apple-system,sans-serif}
+a{color:var(--blue)}
+header{border-bottom:1px solid var(--rule);padding:14px max(5vw,16px);display:flex;align-items:center;justify-content:space-between;gap:12px}
+header a.home{display:inline-flex;align-items:center;gap:10px;color:var(--ink);text-decoration:none;font:800 19px Figtree,Inter,sans-serif}
+header img{border-radius:9px;box-shadow:0 0 0 1px var(--rule)}
+.wrap{max-width:1080px;margin:0 auto;padding:0 max(5vw,16px)}
+h1,h2,h3{font-family:Figtree,Inter,sans-serif;letter-spacing:-.02em}
+h1{font-weight:800;font-size:clamp(36px,6vw,56px);line-height:1.05;margin:0 0 16px}
+h2{font-weight:800;font-size:clamp(28px,4vw,38px);line-height:1.15;margin:0 0 12px}
+h3{font-weight:700;font-size:20px;line-height:1.3;margin:0 0 6px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:12px;font:700 16px Inter,sans-serif;text-decoration:none;border:2px solid var(--blue)}
+.btn.primary{background:var(--blue);color:#fff}.btn.outline{background:#fff;color:var(--blue)}
+.btn.sm{min-height:40px;padding:0 16px;font-size:15px}
+.pill{display:inline-block;background:var(--blue2);color:var(--blue);font:700 13px Inter,sans-serif;letter-spacing:.04em;text-transform:uppercase;border-radius:999px;padding:5px 12px;margin-bottom:14px}
+.hero{padding:56px 0 64px;background:linear-gradient(180deg,var(--blue2),#fff 85%)}
+.herogrid{display:grid;grid-template-columns:1.1fr .9fr;gap:48px;align-items:center}
+.lead{font-size:20px;color:#344054;margin:0 0 24px;max-width:34em}
+.ctas{display:flex;gap:12px;flex-wrap:wrap}
+.free{margin-top:14px;color:var(--mute);font-size:15px}
+/* The alert illustration */
+.phone{max-width:360px;margin:0 auto;background:#fff;border:1px solid var(--rule);border-radius:22px;box-shadow:0 22px 48px rgba(16,24,40,.16);padding:18px}
+.mail{border:1px solid var(--rule);border-radius:14px;padding:14px}
+.mail small{color:var(--mute);font-size:13px}
+.mail b{display:block;font:700 17px/1.3 Figtree,Inter,sans-serif;margin:4px 0 6px}
+.mail p{margin:0 0 12px;font-size:15px;color:#344054}
+.mail .yes{display:block;text-align:center;background:var(--blue);color:#fff;border-radius:10px;padding:10px;font-weight:700;font-size:15px}
+.trophy{display:flex;align-items:center;gap:12px;margin-top:14px;background:#fff8e6;border-radius:14px;padding:12px 14px}
+.trophy .t{width:42px;height:42px;border-radius:50%;background:#d99a00;display:grid;place-items:center;font-size:22px;flex:none}
+.trophy span{font-size:14px;color:#5d4500}.trophy b{display:block;color:#101828;font-size:15px}
+section.band{padding:64px 0}
+section.alt{background:var(--alt)}
+.center{text-align:center;max-width:720px;margin:0 auto 36px}
+.center p{color:var(--mute);font-size:18px;margin:0}
+.why{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.tile{background:#fff;border:1px solid var(--rule);border-radius:16px;padding:24px}
+.tile .ic{width:44px;height:44px;border-radius:12px;background:var(--blue2);display:grid;place-items:center;font-size:22px;margin-bottom:12px}
+.tile p{margin:0;color:#344054}
+.steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:24px;counter-reset:s}
+.steps li{counter-increment:s;position:relative;padding-top:56px}
+.steps li::before{content:counter(s);position:absolute;left:0;top:0;width:42px;height:42px;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center;font:800 19px Figtree}
+.steps p{margin:0;color:#344054}
+.trophies{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.tr{background:#fff;border:1px solid var(--rule);border-radius:16px;padding:20px;text-align:center}
+.tr .m{width:56px;height:56px;border-radius:50%;margin:0 auto 10px;display:grid;place-items:center;font-size:26px;color:#fff}
+.tr b{display:block;font:800 18px Figtree,Inter,sans-serif}
+.tr small{display:block;color:var(--mute);font-size:14px;margin:2px 0 8px}
+.tr p{margin:0;font-size:15px;color:#344054}
+.promise{max-width:760px;margin:0 auto;display:grid;gap:12px}
+.promise div{display:flex;gap:12px;align-items:flex-start;background:#fff;border:1px solid var(--rule);border-radius:14px;padding:14px 16px}
+.promise i{font-style:normal;font-size:20px;line-height:1.4}
+.promise p{margin:0;color:#344054}
+.faq{max-width:760px;margin:0 auto}
+.faq details{border-bottom:1px solid var(--rule);padding:16px 0}
+.faq summary{cursor:pointer;font:700 18px Figtree,Inter,sans-serif;list-style:none;display:flex;justify-content:space-between;gap:12px}
+.faq summary::after{content:"+";color:var(--blue);font-size:24px;line-height:1}
+.faq details[open] summary::after{content:"–"}
+.faq p{margin:10px 0 0;color:#344054}
+.final{background:var(--blue);color:#fff;text-align:center}
+.final h2{color:#fff}.final p{color:#dbe6ff;font-size:18px;margin:0 auto 24px;max-width:36em}
+.final .btn.primary{background:#fff;color:var(--blue);border-color:#fff}
+.final .btn.outline{background:transparent;color:#fff;border-color:#fff}
+.final .ctas{justify-content:center}
+footer{border-top:1px solid var(--rule);color:var(--mute);font-size:14px;padding:20px max(5vw,16px);text-align:center}
+@media(max-width:900px){
+  .herogrid{grid-template-columns:1fr;gap:32px}
+  .why,.steps{grid-template-columns:1fr}
+  .trophies{grid-template-columns:1fr 1fr}
+}
+@media(max-width:520px){
+  .hero{padding:36px 0 44px}
+  section.band{padding:48px 0}
+  .trophies{gap:10px}.tr{padding:14px}
+  header .btn{display:none}
+}
+</style>
+</head>
+<body>
+<header><a class="home" href="/"><img src="/icon.svg" alt="" width="32" height="32">Hometown Match</a><a class="btn primary sm" href="/#signup-business">Join free</a></header>
+
+<section class="hero"><div class="wrap herogrid">
+  <div>
+    <span class="pill">For local businesses</span>
+    <h1>Help your hometown, and get thanked for it.</h1>
+    <p class="lead">Local schools, teams and charities post exactly what they need, from gift baskets for bingo night to a season sponsor. You choose what to give, help in one tap, and your business gets free advertising for every gift.</p>
+    <div class="ctas"><a class="btn primary" href="/#signup-business">Join free as a business</a><a class="btn outline" href="/#fundraisers">See local fundraisers</a></div>
+    <p class="free">Free for businesses. No fees, ever, to give or be thanked.</p>
+  </div>
+  <div aria-hidden="true">
+    <div class="phone">
+      <div class="mail">
+        <small>Hometown Match · just now</small>
+        <b>Warwick Elementary needs gift baskets for Family Bingo</b>
+        <p>Fri, Feb 19 · Warwick. They're looking for 20 gift baskets for prizes. Your usual gift: a basket of baked goods and a $25 gift card.</p>
+        <span class="yes">Yes, I'll help</span>
+      </div>
+      <div class="trophy"><span class="t">🏆</span><span><b>You earned Good Neighbor!</b>3 gifts to local causes. Your ad is now on the thank-you wall.</span></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <div class="center"><h2>Why local businesses join</h2><p>You already say yes to the school and the team. Hometown Match makes it easier, and makes sure the whole town sees it.</p></div>
+  <div class="why">
+    <div class="tile"><div class="ic">📣</div><h3>Free advertising</h3><p>Every gift puts your business on the thank-you wall, with your logo, tagline and website as your giving grows. Top supporters are featured on the home page.</p></div>
+    <div class="tile"><div class="ic">📬</div><h3>Requests come to you</h3><p>Tell us your town and what you like to give. When a matching fundraiser is posted, you get one email, and you can say yes in one tap.</p></div>
+    <div class="tile"><div class="ic">💌</div><h3>A real thank-you</h3><p>Organizers send you a personal thank-you email, and can have a real thank-you card mailed to you. Perfect for the counter.</p></div>
+  </div>
+</div></section>
+
+<section class="band alt"><div class="wrap">
+  <div class="center"><h2>How it works</h2><p>Three steps. About five minutes to set up.</p></div>
+  <ol class="steps">
+    <li><h3>Create your free account</h3><p>Add your town, what you like to give (gift baskets, food, a venue, services, sponsorships) and your usual gift. Add your logo for the thank-you wall.</p></li>
+    <li><h3>Say yes when it fits</h3><p>Get an email when a local cause needs what you give, or browse fundraisers anytime. Your offer is filled in with your usual gift. Check it and send.</p></li>
+    <li><h3>Get thanked</h3><p>The organizer confirms your gift, your business goes on the thank-you wall, and you earn trophies as your giving adds up.</p></li>
+  </ol>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <div class="center"><h2>Trophies and free ads</h2><p>The more you give, the bigger your spot. Counted by gifts, not dollars, so every business can be a Hometown Hero.</p></div>
+  <div class="trophies">
+    <div class="tr"><div class="m" style="background:#b8733a">🤝</div><b>Helping Hand</b><small>1 gift</small><p>Your name on the thank-you wall</p></div>
+    <div class="tr"><div class="m" style="background:#8a96a8">🏡</div><b>Good Neighbor</b><small>3+ gifts</small><p>An ad with your tagline and website</p></div>
+    <div class="tr"><div class="m" style="background:#d99a00">🏆</div><b>Champion</b><small>6+ gifts</small><p>Featured on the home page, with a large ad</p></div>
+    <div class="tr"><div class="m" style="background:#0a5cff">⭐</div><b>Hometown Hero</b><small>10+ gifts</small><p>First spot on the home page and the biggest ad</p></div>
+  </div>
+</div></section>
+
+<section class="band alt"><div class="wrap">
+  <div class="center"><h2>Our promise to businesses</h2></div>
+  <div class="promise">
+    <div><i>✅</i><p><b>You're always in control.</b> You choose what to give and when. There's never an obligation to say yes.</p></div>
+    <div><i>🔒</i><p><b>Your gift values stay private.</b> The public sees your business and what you gave, never dollar amounts.</p></div>
+    <div><i>📭</i><p><b>No spam.</b> You only hear about fundraisers that match what you said you give, and you can turn alerts off anytime.</p></div>
+    <div><i>🆓</i><p><b>Free.</b> No fees to join, give or be thanked.</p></div>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <div class="center"><h2>Questions</h2></div>
+  <div class="faq">
+    <details><summary>Who posts the fundraisers?</summary><p>Local schools, PTOs, sports teams, fire companies, churches and charities. Organizers are approved by Hometown Match before they can post.</p></details>
+    <details><summary>What kinds of gifts can I give?</summary><p>Anything that helps: gift baskets and prizes, gift cards, food and drinks, a venue, services, cash, or a Gold, Silver or Bronze sponsorship. Each fundraiser lists exactly what it needs.</p></details>
+    <details><summary>A school already asked me in person. Can I still use it?</summary><p>Yes. The organizer can record your gift, even one given outside the site, and you'll get an invite to claim it. It counts toward your trophies.</p></details>
+    <details><summary>Can organizations contact me?</summary><p>Only if you let them. You can choose to be listed so local organizers can find you and invite you to fundraisers that fit, or stay unlisted and just browse.</p></details>
+    <details><summary>How much does it cost?</summary><p>Nothing. Joining, giving and being thanked are free for businesses.</p></details>
+  </div>
+</div></section>
+
+<section class="band final"><div class="wrap">
+  <h2>Be the business your town thanks.</h2>
+  <p>Join free, tell us what you like to give, and we'll let you know when a local cause needs it.</p>
+  <div class="ctas"><a class="btn primary" href="/#signup-business">Join free as a business</a><a class="btn outline" href="mailto:hello@hometownmatch.org?subject=Businesses">Ask us a question</a></div>
+</div></section>
+
+<footer><a href="/">Home</a> · <a href="/thank-you-cards/">Thank-you cards</a> · <a href="/for-businesses/flyer/">Printable flyer</a> · <a href="/privacy/">Privacy Policy</a> · <a href="/terms/">Terms of Use</a> · <a href="mailto:hello@hometownmatch.org">hello@hometownmatch.org</a></footer>
+</body>
+</html>

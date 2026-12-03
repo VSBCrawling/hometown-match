@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Business Flyer · Hometown Match</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@700;800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--ink:#101828;--mute:#5d6b82;--rule:#e4e8ef;--blue:#0a5cff;--blue2:#e8f0ff}
+*{box-sizing:border-box}
+body{margin:0;background:#eef1f5;color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,sans-serif}
+.tools{max-width:8.5in;margin:16px auto;padding:14px 16px;background:#fff;border:1px solid var(--rule);border-radius:14px;display:flex;gap:10px;flex-wrap:wrap;align-items:end}
+.tools label{flex:1 1 240px;font-size:14px;font-weight:600}
+.tools input{display:block;width:100%;margin-top:4px;font:16px Inter,sans-serif;padding:10px 12px;border:1px solid var(--rule);border-radius:10px}
+.tools button{font:700 16px Inter,sans-serif;background:var(--blue);color:#fff;border:0;border-radius:10px;padding:12px 20px;cursor:pointer}
+.tools p{flex-basis:100%;margin:0;color:var(--mute);font-size:14px}
+.tools a{color:var(--blue)}
+/* The sheet: US Letter */
+.sheet{width:8.5in;min-height:11in;margin:0 auto 24px;background:#fff;box-shadow:0 10px 30px rgba(16,24,40,.12);padding:.6in .65in;display:flex;flex-direction:column}
+.top{display:flex;align-items:center;gap:12px}
+.top img{width:52px;height:52px;border-radius:12px;box-shadow:0 0 0 1px var(--rule)}
+.top b{font:800 24px Figtree,Inter,sans-serif;display:block;line-height:1.1}
+.top span{color:var(--mute);font-size:14px}
+.from{margin:.35in 0 0;font:700 18px Figtree,Inter,sans-serif;color:var(--blue)}
+.from:empty{display:none}
+h1{font:800 46px/1.05 Figtree,Inter,sans-serif;letter-spacing:-.02em;margin:.15in 0 .12in}
+.lead{font-size:19px;color:#344054;margin:0 0 .3in;max-width:6.4in}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.card{border:1.5px solid var(--rule);border-radius:16px;padding:16px 18px}
+.card .ic{font-size:26px;line-height:1}
+.card h3{font:700 18px Figtree,Inter,sans-serif;margin:8px 0 4px}
+.card p{margin:0;font-size:15px;color:#344054}
+.bottom{margin-top:auto;display:flex;gap:.35in;align-items:center;background:var(--blue2);border-radius:20px;padding:.3in .35in}
+#qr{width:1.9in;height:1.9in;flex:none;background:#fff;border-radius:12px;padding:.1in;display:grid;place-items:center}
+#qr svg{width:100%;height:100%}
+.bottom h2{font:800 28px/1.1 Figtree,Inter,sans-serif;margin:0 0 8px}
+.bottom p{margin:0 0 6px;font-size:16px;color:#344054}
+.bottom .url{font:700 20px Figtree,Inter,sans-serif;color:var(--blue)}
+.foot{margin-top:.18in;text-align:center;color:var(--mute);font-size:13px}
+@media screen and (max-width:8.7in){
+  .sheet{width:auto;min-height:0;margin:0 12px 24px;padding:24px 20px}
+  .tools{margin:12px}
+  h1{font-size:34px}.grid{grid-template-columns:1fr}
+  .bottom{flex-direction:column;align-items:flex-start;margin-top:24px}
+}
+@media print{
+  @page{size:letter;margin:0}
+  body{background:#fff}
+  .tools{display:none}
+  .sheet{box-shadow:none;margin:0;width:8.5in;height:11in}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+<div class="tools">
+  <label>Your organization's name (optional)
+    <input id="org" maxlength="60" placeholder="e.g. Warwick Elementary PTO"></label>
+  <button type="button" onclick="window.print()">Print flyer</button>
+  <p>Hand it to a business owner, leave it at the counter, or pin it on a community board. The QR code opens our page for businesses. <a href="/for-businesses/">See that page</a></p>
+</div>
+
+<div class="sheet">
+  <div class="top"><img src="/icon.svg" alt=""><div><b>Hometown Match</b><span>Local fundraising</span></div></div>
+  <p class="from" id="fromLine"></p>
+  <h1>Help your hometown, and get thanked for it.</h1>
+  <p class="lead">Local schools, teams and charities post exactly what they need. You choose what to give, say yes in one tap, and your business gets free advertising for every gift.</p>
+  <div class="grid">
+    <div class="card"><div class="ic">📬</div><h3>Requests come to you</h3><p>Pick your town and what you like to give. Get one email when a local cause needs it.</p></div>
+    <div class="card"><div class="ic">📣</div><h3>Free advertising</h3><p>Your business on the thank-you wall, with your logo and website as your giving grows.</p></div>
+    <div class="card"><div class="ic">🏆</div><h3>Earn trophies</h3><p>From Helping Hand to Hometown Hero. Top supporters are featured on the home page.</p></div>
+    <div class="card"><div class="ic">💌</div><h3>A real thank-you</h3><p>Personal thank-you emails, and real thank-you cards in the mail.</p></div>
+  </div>
+  <div class="bottom">
+    <div id="qr"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 29 29" shape-rendering="crispEdges" role="img" aria-label="QR code for hometownmatch.org/for-businesses"><path fill="#101828" d="M0 0h1v1h-1zM1 0h1v1h-1zM2 0h1v1h-1zM3 0h1v1h-1zM4 0h1v1h-1zM5 0h1v1h-1zM6 0h1v1h-1zM9 0h1v1h-1zM12 0h1v1h-1zM15 0h1v1h-1zM17 0h1v1h-1zM18 0h1v1h-1zM19 0h1v1h-1zM22 0h1v1h-1zM23 0h1v1h-1zM24 0h1v1h-1zM25 0h1v1h-1zM26 0h1v1h-1zM27 0h1v1h-1zM28 0h1v1h-1zM0 1h1v1h-1zM6 1h1v1h-1zM8 1h1v1h-1zM12 1h1v1h-1zM15 1h1v1h-1zM16 1h1v1h-1zM18 1h1v1h-1zM19 1h1v1h-1zM22 1h1v1h-1zM28 1h1v1h-1zM0 2h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM6 2h1v1h-1zM11 2h1v1h-1zM19 2h1v1h-1zM22 2h1v1h-1zM24 2h1v1h-1zM25 2h1v1h-1zM26 2h1v1h-1zM28 2h1v1h-1zM0 3h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM6 3h1v1h-1zM9 3h1v1h-1zM11 3h1v1h-1zM12 3h1v1h-1zM14 3h1v1h-1zM15 3h1v1h-1zM18 3h1v1h-1zM22 3h1v1h-1zM24 3h1v1h-1zM25 3h1v1h-1zM26 3h1v1h-1zM28 3h1v1h-1zM0 4h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM6 4h1v1h-1zM8 4h1v1h-1zM10 4h1v1h-1zM12 4h1v1h-1zM15 4h1v1h-1zM19 4h1v1h-1zM20 4h1v1h-1zM22 4h1v1h-1zM24 4h1v1h-1zM25 4h1v1h-1zM26 4h1v1h-1zM28 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM9 5h1v1h-1zM10 5h1v1h-1zM11 5h1v1h-1zM12 5h1v1h-1zM15 5h1v1h-1zM19 5h1v1h-1zM22 5h1v1h-1zM28 5h1v1h-1zM0 6h1v1h-1zM1 6h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h1v1h-1zM16 6h1v1h-1zM18 6h1v1h-1zM20 6h1v1h-1zM22 6h1v1h-1zM23 6h1v1h-1zM24 6h1v1h-1zM25 6h1v1h-1zM26 6h1v1h-1zM27 6h1v1h-1zM28 6h1v1h-1zM10 7h1v1h-1zM11 7h1v1h-1zM13 7h1v1h-1zM14 7h1v1h-1zM16 7h1v1h-1zM17 7h1v1h-1zM19 7h1v1h-1zM0 8h1v1h-1zM2 8h1v1h-1zM4 8h1v1h-1zM6 8h1v1h-1zM10 8h1v1h-1zM12 8h1v1h-1zM13 8h1v1h-1zM15 8h1v1h-1zM16 8h1v1h-1zM17 8h1v1h-1zM19 8h1v1h-1zM20 8h1v1h-1zM24 8h1v1h-1zM27 8h1v1h-1zM0 9h1v1h-1zM1 9h1v1h-1zM2 9h1v1h-1zM3 9h1v1h-1zM4 9h1v1h-1zM5 9h1v1h-1zM7 9h1v1h-1zM8 9h1v1h-1zM9 9h1v1h-1zM10 9h1v1h-1zM12 9h1v1h-1zM13 9h1v1h-1zM16 9h1v1h-1zM17 9h1v1h-1zM20 9h1v1h-1zM22 9h1v1h-1zM25 9h1v1h-1zM28 9h1v1h-1zM0 10h1v1h-1zM1 10h1v1h-1zM6 10h1v1h-1zM7 10h1v1h-1zM9 10h1v1h-1zM11 10h1v1h-1zM17 10h1v1h-1zM21 10h1v1h-1zM22 10h1v1h-1zM23 10h1v1h-1zM24 10h1v1h-1zM26 10h1v1h-1zM27 10h1v1h-1zM28 10h1v1h-1zM0 11h1v1h-1zM2 11h1v1h-1zM3 11h1v1h-1zM4 11h1v1h-1zM7 11h1v1h-1zM13 11h1v1h-1zM14 11h1v1h-1zM15 11h1v1h-1zM17 11h1v1h-1zM18 11h1v1h-1zM21 11h1v1h-1zM27 11h1v1h-1zM1 12h1v1h-1zM4 12h1v1h-1zM6 12h1v1h-1zM7 12h1v1h-1zM8 12h1v1h-1zM9 12h1v1h-1zM10 12h1v1h-1zM13 12h1v1h-1zM15 12h1v1h-1zM16 12h1v1h-1zM17 12h1v1h-1zM18 12h1v1h-1zM20 12h1v1h-1zM21 12h1v1h-1zM22 12h1v1h-1zM25 12h1v1h-1zM27 12h1v1h-1zM28 12h1v1h-1zM1 13h1v1h-1zM2 13h1v1h-1zM3 13h1v1h-1zM4 13h1v1h-1zM5 13h1v1h-1zM8 13h1v1h-1zM10 13h1v1h-1zM11 13h1v1h-1zM13 13h1v1h-1zM14 13h1v1h-1zM16 13h1v1h-1zM20 13h1v1h-1zM21 13h1v1h-1zM22 13h1v1h-1zM25 13h1v1h-1zM28 13h1v1h-1zM3 14h1v1h-1zM6 14h1v1h-1zM7 14h1v1h-1zM9 14h1v1h-1zM11 14h1v1h-1zM12 14h1v1h-1zM13 14h1v1h-1zM14 14h1v1h-1zM17 14h1v1h-1zM20 14h1v1h-1zM21 14h1v1h-1zM23 14h1v1h-1zM24 14h1v1h-1zM25 14h1v1h-1zM27 14h1v1h-1zM28 14h1v1h-1zM0 15h1v1h-1zM1 15h1v1h-1zM3 15h1v1h-1zM5 15h1v1h-1zM8 15h1v1h-1zM9 15h1v1h-1zM10 15h1v1h-1zM12 15h1v1h-1zM13 15h1v1h-1zM14 15h1v1h-1zM17 15h1v1h-1zM18 15h1v1h-1zM19 15h1v1h-1zM20 15h1v1h-1zM22 15h1v1h-1zM24 15h1v1h-1zM25 15h1v1h-1zM27 15h1v1h-1zM2 16h1v1h-1zM4 16h1v1h-1zM6 16h1v1h-1zM7 16h1v1h-1zM12 16h1v1h-1zM13 16h1v1h-1zM14 16h1v1h-1zM17 16h1v1h-1zM21 16h1v1h-1zM22 16h1v1h-1zM25 16h1v1h-1zM27 16h1v1h-1zM28 16h1v1h-1zM4 17h1v1h-1zM5 17h1v1h-1zM8 17h1v1h-1zM10 17h1v1h-1zM11 17h1v1h-1zM16 17h1v1h-1zM17 17h1v1h-1zM20 17h1v1h-1zM22 17h1v1h-1zM25 17h1v1h-1zM26 17h1v1h-1zM28 17h1v1h-1zM0 18h1v1h-1zM4 18h1v1h-1zM5 18h1v1h-1zM6 18h1v1h-1zM9 18h1v1h-1zM12 18h1v1h-1zM13 18h1v1h-1zM17 18h1v1h-1zM21 18h1v1h-1zM22 18h1v1h-1zM23 18h1v1h-1zM27 18h1v1h-1zM28 18h1v1h-1zM1 19h1v1h-1zM5 19h1v1h-1zM9 19h1v1h-1zM10 19h1v1h-1zM11 19h1v1h-1zM13 19h1v1h-1zM14 19h1v1h-1zM15 19h1v1h-1zM16 19h1v1h-1zM17 19h1v1h-1zM19 19h1v1h-1zM22 19h1v1h-1zM24 19h1v1h-1zM25 19h1v1h-1zM27 19h1v1h-1zM0 20h1v1h-1zM4 20h1v1h-1zM6 20h1v1h-1zM8 20h1v1h-1zM9 20h1v1h-1zM10 20h1v1h-1zM11 20h1v1h-1zM14 20h1v1h-1zM17 20h1v1h-1zM20 20h1v1h-1zM21 20h1v1h-1zM22 20h1v1h-1zM23 20h1v1h-1zM24 20h1v1h-1zM8 21h1v1h-1zM12 21h1v1h-1zM16 21h1v1h-1zM19 21h1v1h-1zM20 21h1v1h-1zM24 21h1v1h-1zM26 21h1v1h-1zM27 21h1v1h-1zM28 21h1v1h-1zM0 22h1v1h-1zM1 22h1v1h-1zM2 22h1v1h-1zM3 22h1v1h-1zM4 22h1v1h-1zM5 22h1v1h-1zM6 22h1v1h-1zM9 22h1v1h-1zM11 22h1v1h-1zM12 22h1v1h-1zM13 22h1v1h-1zM16 22h1v1h-1zM17 22h1v1h-1zM19 22h1v1h-1zM20 22h1v1h-1zM22 22h1v1h-1zM24 22h1v1h-1zM25 22h1v1h-1zM27 22h1v1h-1zM28 22h1v1h-1zM0 23h1v1h-1zM6 23h1v1h-1zM10 23h1v1h-1zM17 23h1v1h-1zM18 23h1v1h-1zM20 23h1v1h-1zM24 23h1v1h-1zM25 23h1v1h-1zM0 24h1v1h-1zM2 24h1v1h-1zM3 24h1v1h-1zM4 24h1v1h-1zM6 24h1v1h-1zM8 24h1v1h-1zM10 24h1v1h-1zM11 24h1v1h-1zM12 24h1v1h-1zM16 24h1v1h-1zM17 24h1v1h-1zM20 24h1v1h-1zM21 24h1v1h-1zM22 24h1v1h-1zM23 24h1v1h-1zM24 24h1v1h-1zM0 25h1v1h-1zM2 25h1v1h-1zM3 25h1v1h-1zM4 25h1v1h-1zM6 25h1v1h-1zM9 25h1v1h-1zM11 25h1v1h-1zM13 25h1v1h-1zM16 25h1v1h-1zM17 25h1v1h-1zM18 25h1v1h-1zM23 25h1v1h-1zM24 25h1v1h-1zM26 25h1v1h-1zM27 25h1v1h-1zM28 25h1v1h-1zM0 26h1v1h-1zM2 26h1v1h-1zM3 26h1v1h-1zM4 26h1v1h-1zM6 26h1v1h-1zM8 26h1v1h-1zM9 26h1v1h-1zM10 26h1v1h-1zM11 26h1v1h-1zM13 26h1v1h-1zM14 26h1v1h-1zM17 26h1v1h-1zM18 26h1v1h-1zM19 26h1v1h-1zM23 26h1v1h-1zM24 26h1v1h-1zM25 26h1v1h-1zM28 26h1v1h-1zM0 27h1v1h-1zM6 27h1v1h-1zM11 27h1v1h-1zM13 27h1v1h-1zM14 27h1v1h-1zM15 27h1v1h-1zM16 27h1v1h-1zM17 27h1v1h-1zM19 27h1v1h-1zM20 27h1v1h-1zM22 27h1v1h-1zM23 27h1v1h-1zM27 27h1v1h-1zM0 28h1v1h-1zM1 28h1v1h-1zM2 28h1v1h-1zM3 28h1v1h-1zM4 28h1v1h-1zM5 28h1v1h-1zM6 28h1v1h-1zM8 28h1v1h-1zM9 28h1v1h-1zM10 28h1v1h-1zM11 28h1v1h-1zM12 28h1v1h-1zM13 28h1v1h-1zM15 28h1v1h-1zM16 28h1v1h-1zM17 28h1v1h-1zM18 28h1v1h-1zM19 28h1v1h-1zM20 28h1v1h-1zM27 28h1v1h-1zM28 28h1v1h-1z"/></svg></div>
+    <div>
+      <h2>Join free in 5 minutes</h2>
+      <p>Scan the code with your phone's camera, or visit:</p>
+      <p class="url">hometownmatch.org/for-businesses</p>
+      <p>Free for businesses. No fees to give or be thanked.</p>
+    </div>
+  </div>
+  <p class="foot">Questions? hello@hometownmatch.org</p>
+</div>
+
+<script>
+(function(){
+  var inp=document.getElementById('org'),line=document.getElementById('fromLine');
+  function set(v){v=(v||'').trim().slice(0,60);line.textContent=v?v+' invites you to join us on Hometown Match':'';}
+  var p=new URLSearchParams(location.search).get('org');
+  if(p){inp.value=p;}
+  set(inp.value);
+  inp.addEventListener('input',function(){set(inp.value);});
+})();
+</script>
+</body>
+</html>

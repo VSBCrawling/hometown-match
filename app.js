@@ -517,7 +517,8 @@ function invitePanel(l,inv){
     ${eis.length?`<div class="note2">${eis.map(e=>`${esc(e.business_name)} (${esc(e.email)}) · ${e.claimed_by?'joined ✓':'invited, not joined yet'}`).join('<br>')}</div>`:''}
     <div class="grid2"><label>Business name<input data-einame maxlength="80" placeholder="e.g. Main Street Bakery"></label><label>Their email<input data-eiemail type="email" maxlength="120" placeholder="owner@business.com"></label>
     <label class="full">Personal note (optional)<input data-einote maxlength="300" placeholder="e.g. We would love to have you as a sponsor this year!"></label></div>
-    <div class="row" style="margin:0"><button type="button" class="btn outline" data-sendemail="${esc(l.id)}">Email invitation</button><span class="err" data-eierr></span></div></div>`;
+    <div class="row" style="margin:0"><button type="button" class="btn outline" data-sendemail="${esc(l.id)}">Email invitation</button><span class="err" data-eierr></span></div>
+    <div class="note2" style="margin-top:10px">Visiting businesses in person? <a href="/for-businesses/flyer/?org=${encodeURIComponent(orgNameFor(l.uid))}" target="_blank">Print a flyer with your name on it</a> · <a href="/for-businesses/" target="_blank">Why businesses join</a></div></div>`;
   if(DIR===null)return '<div class="invpanel"><span class="note2">Loading local businesses…</span></div>';
   if(!DIR.length)return '<div class="invpanel"><span class="note2">No businesses have joined yet. Invite one by email below.</span>'+emailForm+'</div>';
   const invited=new Set(inv.map(i=>i.business)),pledged=new Set(PL.filter(p=>p.listingId===l.id).map(p=>p.uid));

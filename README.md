@@ -286,3 +286,8 @@ Run `supabase/card_orders.sql` after `mailing.sql`.
 - Organizers: when they're approved (replaces the old "You're approved" email). Invited organizers are approved automatically.
 - Accounts that existed when it was installed are marked as already welcomed.
 - The wording is in `welcome_html()`. To check changes, run `select public.preview_welcome_emails();` to email the site admins a preview of all three.
+
+## For businesses page and flyer
+
+- `/for-businesses/` explains why businesses join (free ads, alerts, trophies, thank-you cards). Linked from the home page footer, the business alerts box and the invite panel.
+- `/for-businesses/flyer/` is a printable one-page Letter flyer with a QR code to `/for-businesses/`. Add `?org=Name` (or type a name on the page) to print "Name invites you to join us on Hometown Match". The invite panel links to it with the organization's name filled in. The QR code is built into the page, so it prints without loading anything else.
