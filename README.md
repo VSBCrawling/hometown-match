@@ -277,3 +277,12 @@ Run `supabase/card_orders.sql` after `mailing.sql`.
 - The order is saved in `card_orders` and emailed to site admins; the organizer gets a confirmation email.
 - Fulfilment is by hand for now: send a Square payment link, download the mailing list (CSV), send it to the print-and-mail company, then set the order's `status` to `invoiced`, `paid` and `mailed` (the organizer sees it on the panel).
 - One open order per fundraiser.
+
+## Welcome emails
+
+`supabase/welcome.sql` (run after `organizer_approval.sql` and `lock_email_functions.sql`) sends each person a "getting started" email for their role, once:
+
+- Businesses and families: when their email is confirmed and they have a role.
+- Organizers: when they're approved (replaces the old "You're approved" email). Invited organizers are approved automatically.
+- Accounts that existed when it was installed are marked as already welcomed.
+- The wording is in `welcome_html()`. To check changes, run `select public.preview_welcome_emails();` to email the site admins a preview of all three.
