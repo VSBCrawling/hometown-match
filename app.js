@@ -1161,7 +1161,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-pend
   t.disabled=true;const {error}=await sb.rpc('admin_remove_pending',{p_kind:kind,p_id:id});
   if(error){t.disabled=false;status(/admin_remove_pending/.test(error.message||'')?'Run supabase/pending_cleanup.sql in Supabase first.':'Couldn’t remove it: '+error.message);return}
   PEND=PEND.filter(x=>x.id!==id);OINV=OINV.filter(x=>x.id!==id);renderAdmin();status('Removed.');loadAll()});
-// ── Admin: People list, grouped by account type ──────────────────────────────
+// ── Admin: Hometown users list, grouped by account type ──────────────────────────────
 const USER_GROUPS=[['organizer','Organizers'],['business','Businesses'],['family','Families / volunteers'],['','No type chosen yet']];
 function userRows(list){const d=x=>x?new Date(x).toLocaleDateString():'never';
   return list.map(u=>`<div class="req urow"><div class="umain"><b>${esc(u.name||u.email)}</b>${u.is_admin?' <span class="rolechip admin">Admin</span>':''}${u.role==='organizer'&&u.approval&&u.approval!=='approved'?` <span class="tag ${u.approval==='declined'?'x':'amb'}">${u.approval==='declined'?'Declined':'Waiting for approval'}</span>`:''}${u.confirmed===false?' <span class="tag amb">Email not confirmed</span>':''}
@@ -1173,9 +1173,9 @@ function peopleBody(){const q=userQ.trim().toLowerCase(),hit=u=>!q||[u.email,u.n
     return `<details class="pendgrp"${q||rs.length<=8?' open':''}><summary><b>${esc(t)}</b> <span class="dstat">${rs.length}</span></summary>${userRows(rs)}</details>`}).join('');
   return g||`<div class="note2">${q?'No one matches “'+esc(userQ)+'”.':'No accounts yet.'}</div>`}
 function peopleCard(){const k='adm:people',n=r=>USERS.filter(u=>(u.role||'')===r).length;
-  return `<div class="drow"><div class="dtop">${collBtn(k)}<div><h3>People</h3><div class="dmeta">Every account on Hometown Match, by type. Change someone’s type if they picked the wrong one when signing up.</div></div><span class="dstat">${USERS.length} accounts</span></div>
+  return `<div class="drow"><div class="dtop">${collBtn(k)}<div><h3>Hometown users</h3><div class="dmeta">Every account on Hometown Match, by type. Change someone’s type if they picked the wrong one when signing up.</div></div><span class="dstat">${USERS.length} accounts</span></div>
     <div data-collbody="${k}"${isColl(k)?' hidden':''}><div class="ustats">${[['organizer','organizer','organizers'],['business','business','businesses'],['family','family','families']].map(([r,s,pl])=>`<span class="dstat">${n(r)} ${n(r)===1?s:pl}</span>`).join('')}</div>
-    <input type="search" class="usearch" data-usearch placeholder="Search by name, email or organization" value="${esc(userQ)}" aria-label="Search people"><div data-ubody>${peopleBody()}</div></div></div>`}
+    <input type="search" class="usearch" data-usearch placeholder="Search by name, email or organization" value="${esc(userQ)}" aria-label="Search users"><div data-ubody>${peopleBody()}</div></div></div>`}
 document.addEventListener('input',e=>{const s=e.target.closest&&e.target.closest('[data-usearch]');if(!s)return;userQ=s.value;const b=document.querySelector('[data-ubody]');if(b)b.innerHTML=peopleBody()});
 document.addEventListener('change',e=>{const s=e.target.closest&&e.target.closest('[data-urole]');if(!s)return;const u=USERS.find(x=>x.id===s.dataset.urole);const b=s.parentNode.querySelector('[data-urolego]');if(b)b.hidden=!s.value||s.value===(u?.role||'')});
 document.addEventListener('click',async e=>{const t=e.target.closest('[data-urolego]');if(!t)return;const id=t.dataset.urolego,s=document.querySelector(`[data-urole="${CSS.escape(id)}"]`),u=USERS.find(x=>x.id===id),role=s?.value;if(!role)return;
