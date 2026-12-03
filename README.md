@@ -189,3 +189,14 @@ The **Find** section lets anyone search organizations and businesses by town or 
 Typing a 5-digit ZIP in **Find** shows organizations and businesses within 5, 10, 25 or 50 miles, nearest first. Each one is placed by the ZIP on its organization page or company profile, or else by its town name. ZIP locations come from `zips.txt` (built from the `zipcodes` npm package, BSD license; data from federalgovernmentzipcodes.us), loaded only when someone searches by ZIP.
 
 Setup: run `supabase/zip_codes.sql` (any time after `org_pages.sql`) to add the ZIP field.
+
+## Branded sign-in emails
+
+`supabase/email-templates/` holds Hometown Match versions of the emails Supabase sends. In Supabase › **Authentication › Emails › Templates**, open each one, set the subject, paste the file's contents into the message body, and save:
+
+| Template | Subject | File |
+|---|---|---|
+| Reset password | Reset your Hometown Match password | `reset-password.html` |
+| Confirm signup | Confirm your Hometown Match email | `confirm-signup.html` |
+| Change email address | Confirm your new email for Hometown Match | `change-email.html` |
+| Magic link | Your Hometown Match sign-in link | `magic-link.html` |

@@ -6,11 +6,11 @@
 ## Ideas and later
 - [ ] True multi-organization accounts (one login chairing several organizations, each with its own families and co-organizers).
 - [ ] Text (SMS) alerts for businesses (built, switched off until Brevo SMS sender registration).
-- [ ] Branded password reset email template.
 - [ ] Supabase Pro plan once real groups use the site (no pausing, daily backups).
 - [ ] Have a lawyer review the Privacy Policy and Terms of Use; add the legal operator name and governing state.
 
 ## Done
+- [x] Branded emails for password reset, sign-up confirmation, email change and sign-in link (supabase/email-templates).
 - [x] Search by ZIP code with distance (5, 10, 25 or 50 miles): uses the ZIP on organization pages and company profiles, or the town name.
 - [x] Find section: search organizations and businesses by town or name, filter by type (and, for organizers, by what businesses give).
 - [x] One-page day-of-event sheet: details, QR code, gifts and sponsors with status and contacts, volunteer jobs with families and phones, thank-you list, checklist and notes.
