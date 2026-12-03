@@ -186,14 +186,14 @@ function card(l){
 
 function pledgeForm(l){const need=l.kind!=='offer',cs=catsOf(l),season=l.kind==='season';
   const wl=Array.isArray(l.items)&&l.items.length?l.items:null;
-  const pick=l.kind==='event'?(wl?`<label>What you're giving *<select name="wish">${wl.map(it=>`<option value="${esc(it.id)}">${esc(it.name)}</option>`).join('')}</select></label><label>How many<input name="qty" type="number" min="1" max="500" value="1"></label>`:`<label>What you're giving *<select name="cat">${cs.map(k=>`<option value="${k}">${esc(CN[k]||k)}</option>`).join('')}</select></label>`):'';
+  const pick=l.kind==='event'?(wl?`<label>What you're giving *<select name="wish">${wl.map(it=>`<option value="${esc(it.id)}">${esc(it.name)}</option>`).join('')}<option value="__other">Other</option></select></label><label class="othergift" hidden>What is it? *<input name="other" maxlength="80" placeholder="e.g. Gift card, raffle prize"></label><label>How many<input name="qty" type="number" min="1" max="500" value="1"></label>`:`<label>What you're giving *<select name="cat">${cs.map(k=>`<option value="${k}">${esc(CN[k]||k)}</option>`).join('')}<option value="__other">Other</option></select></label><label class="othergift" hidden>What is it? *<input name="other" maxlength="80" placeholder="e.g. Gift card, raffle prize"></label>`):'';
   const ad=need?`<label class="chk full"><input type="checkbox" name="ad" checked>Feature my business on the supporters wall once the organizer confirms</label><label>Business tagline<input name="tagline" maxlength="90" placeholder="One line about your business"></label><label>Website (optional)<input name="website" maxlength="120" placeholder="yourbusiness.com" inputmode="url"></label>`:'';
   return `<form class="panel ${l.kind}" data-pform="${esc(l.id)}" novalidate><div class="grid2"><label>Your ${need?'business':'organization'} *<input name="org" maxlength="80"></label><label>Contact (email or phone) *<input name="contact" maxlength="120"></label>${season?`<label class="full">Sponsor level *<select name="tier">${(l.tiers||[]).map(t=>`<option value="${esc(t.id)}"${t.id===openTier?' selected':''}>${esc(t.name)} (${money(+t.price||0)})</option>`).join('')}</select></label>`:`${pick}<label>${need?'Cash amount or value of what you give ($)':'Amount requested ($, optional)'}<input name="amount" type="number" min="0" step="1" inputmode="numeric"></label>`}<label class="full">Message<textarea name="message" rows="2" maxlength="600" placeholder="${need?'What you are giving. For a basket: what is in it and its value':'What you would use it for'}"></textarea></label>${ad}</div><div class="row"><button type="submit" class="${need?'bn':'bo'} small">${need?'Send pledge':'Send request'}</button><button type="button" class="ghost small" data-cancelp>Cancel</button><span class="err"></span></div></form>`}
 
 const HINTS={event:['Post an event','For a basket bingo, game day, raffle or dinner: list what you need from businesses, add volunteer jobs for your families, and say what supporters get in return.'],need:['Post a need','For charities, schools, clubs and fundraising teams: say what you are raising for.'],offer:['Post an offer','For local businesses: say what you can give.'],season:['Post sponsor levels','For a season or a whole year: set Gold, Silver and Bronze packages, what each one gets, and a sign-up deadline.']};
 let editingId=null,fImgBlob,fImgCurrent=null;
 function showFImg(u){$('fImgPrev').innerHTML=u?`<img src="${esc(u)}" alt="">`:'';}
-function openForm(kind){editingId=null;fImgBlob=undefined;fImgCurrent=null;showFImg(null);setTimeout(()=>{if(editingId)return;const last=LIST.filter(isMine).sort((a,b)=>b.createdAt-a.createdAt)[0];if(last&&!$('fOrg').value){$('fOrg').value=last.org;$('fTown').value=$('fTown').value||last.town;$('fContact').value=$('fContact').value||last.contact}$('fOrg').dispatchEvent(new Event('change'))},0);$('fSubmit').textContent='Post';formKind=kind;const f=$('form');f.hidden=false;f.className='panel '+kind;
+function openForm(kind){editingId=null;fImgBlob=undefined;fImgCurrent=null;showFImg(null);setTimeout(()=>{if(editingId)return;const last=LIST.filter(l=>l.uid===(ACT||me)).sort((a,b)=>b.createdAt-a.createdAt)[0];if(last&&!$('fOrg').value){$('fOrg').value=last.org;$('fTown').value=$('fTown').value||last.town;$('fContact').value=$('fContact').value||last.contact}else if(!$('fOrg').value&&ACT&&ACT!==me){$('fOrg').value=orgNameFor(ACT);$('fTown').value=$('fTown').value||ORGP[ACT]?.town||''}$('fOrg').dispatchEvent(new Event('change'))},0);$('fSubmit').textContent='Post';formKind=kind;const f=$('form');f.hidden=false;f.className='panel '+kind;
   [$('formTitle').textContent,$('formHint').textContent]=HINTS[kind];
   f.querySelectorAll('[data-only]').forEach(el=>el.hidden=!el.dataset.only.split(' ').includes(kind));
   $('fTitleLabel').textContent=kind==='event'?'Event name *':kind==='season'?'Program name *':'Headline *';
@@ -263,6 +263,7 @@ async function loadAll(){
     try{PEND=IS_ADMIN?await q(sb.rpc('admin_pending_invites')):[]}catch{PEND=[]}
     try{ORGP=Object.fromEntries((await q(sb.from('org_profiles').select('*').limit(1000))).map(o=>[o.owner,o]))}catch{ORGP={}}
     try{TEAM=signed?await q(sb.from('co_organizers').select('*').limit(500)):[]}catch{TEAM=[]}
+    try{ORGS=signed?await q(sb.from('organizations').select('*').eq('created_by',me).order('created_at')):[]}catch{ORGS=[]}
     setTeam();
     try{EI=signed?await q(sb.from('email_invites').select('*').limit(2000)):[]}catch{EI=[]}
     try{BPF=Object.fromEntries((await q(sb.from('business_profiles').select('*').limit(2000))).map(b=>[b.owner,b]))}catch{BPF={}}
@@ -324,7 +325,7 @@ document.addEventListener('click',async e=>{
     act(async()=>{await q(sb.from('reports').insert({listing_id:t.dataset.report,reason:(why.trim()||'No reason given').slice(0,500)}));status('Thanks. The Hometown Match team will review this post.')})};return}
   if(t.dataset.decline&&t.dataset.sure!=='1'){t.dataset.sure='1';t.textContent=t.textContent==='Remove'?'Tap again to remove':'Tap again to decline';return}
   if(t.dataset.approve||t.dataset.decline){const u=t.dataset.approve||t.dataset.decline;
-    act(()=>q(sb.from('memberships').update({status:t.dataset.approve?'approved':'declined'}).in('org_owner',[...MANAGE]).eq('member',u)));return}
+    act(()=>q(sb.from('memberships').update({status:t.dataset.approve?'approved':'declined'}).eq('org_owner',ACT||me).eq('member',u)));return}
   if(t.dataset.sign){const l=LIST.find(x=>x.id===t.dataset.eid);if(!l)return;
     act(()=>q(sb.from('signups').insert({listing_id:l.id,shift_id:t.dataset.sign,family:famName(me,l.uid)})));return}
   if(t.dataset.unsign){act(()=>q(sb.from('signups').delete().eq('listing_id',t.dataset.eid).eq('shift_id',t.dataset.unsign).eq('member',me)));return}
@@ -350,7 +351,9 @@ document.addEventListener('submit',async e=>{const f=e.target.closest('[data-pfo
   if(g('website')&&!safeUrl(g('website'))){er.textContent='Check the website address.';return}
   const l=LIST.find(x=>x.id===f.dataset.pform);if(!l)return;
   const row={listing_id:l.id,org:g('org'),amount:Math.max(0,+g('amount')||0),message:g('message'),ad:!!g('ad'),tagline:g('tagline')||null,website:safeUrl(g('website'))||null,cat:g('cat')||l.cat};
-  if(g('wish')){const it=l.items.find(i=>i.id===g('wish'));if(it)Object.assign(row,{item_id:it.id,item:it.name,cat:it.cat,qty:Math.min(500,Math.max(1,+g('qty')||1))})}
+  const oth=g('wish')==='__other'||g('cat')==='__other';
+  if(oth){if(!g('other')){er.textContent='Say what you’re giving.';f.elements.other.focus();return}Object.assign(row,{cat:l.cat&&CN[l.cat]?l.cat:'goods',item:g('other'),item_id:null,qty:Math.min(500,Math.max(1,+g('qty')||1))})}
+  else if(g('wish')){const it=l.items.find(i=>i.id===g('wish'));if(it)Object.assign(row,{item_id:it.id,item:it.name,cat:it.cat,qty:Math.min(500,Math.max(1,+g('qty')||1))})}
   if(l.kind==='season'){const tt=l.tiers.find(x=>x.id===g('tier'));if(!tt){er.textContent='Choose a level.';return}Object.assign(row,{tier_id:tt.id,tier_name:tt.name,amount:+tt.price||0,cat:'sponsor'})}
   const btn=f.querySelector('button[type=submit]');btn.disabled=true;
   try{const id=crypto.randomUUID();await q(sb.from('pledges').insert({id,...row}));await q(sb.from('pledge_contacts').insert({pledge_id:id,contact:g('contact')}));openPledge=null;await loadAll()}
@@ -443,18 +446,18 @@ const fmtDate=d=>d?new Date(d+'T12:00').toLocaleDateString(undefined,{weekday:'s
 const KIND={event:'Fundraiser',season:'Season sponsorship',need:'Need',offer:'Offer'};
 function renderDash(){
   if(viewRole()!=='organizer'){$('dashList').innerHTML='';return}
-  const fm=rows.memberships.filter(m=>MANAGE.has(m.org_owner)),fp=fm.filter(m=>m.status==='pending'),fa=fm.filter(m=>m.status==='approved'),fd=fm.filter(m=>m.status==='declined');
+  const FIa=FI.filter(f=>f.org_owner===(ACT||me)),fm=rows.memberships.filter(m=>m.org_owner===(ACT||me)),fp=fm.filter(m=>m.status==='pending'),fa=fm.filter(m=>m.status==='approved'),fd=fm.filter(m=>m.status==='declined');
   const famHtml=`<div class="drow" id="families"><div class="dtop"><div><h3>Families</h3><div class="dmeta">Approve the families who belong to your organization so they can sign up for volunteer jobs.</div></div>${fp.length?`<span class="dstat" style="background:#fff1d6;color:#8a4b00">${fp.length} waiting</span>`:''}</div>
     ${fp.map(m=>`<div class="req"><b>${esc(m.family)}</b>${m.phone?`<span class="note">${esc(m.phone)}</span>`:''}<span class="tag amb">Asking to join</span><button type="button" class="bn small" data-approve="${esc(m.member)}">Approve</button><button type="button" class="ghost small" data-decline="${esc(m.member)}">Decline</button></div>`).join('')}
     ${fa.length?`<div class="note2"><b>Approved (${fa.length}):</b></div>${fa.map(m=>`<div class="req"><b>${esc(m.family)}</b>${m.phone?`<span class="note">${esc(m.phone)}</span>`:''}<button type="button" class="ghost small" data-decline="${esc(m.member)}">Remove</button></div>`).join('')}`:''}
     ${fd.length?`<details><summary class="note2">Declined (${fd.length})</summary>${fd.map(m=>`<div class="req"><b>${esc(m.family)}</b><button type="button" class="ghost small" data-approve="${esc(m.member)}">Approve instead</button></div>`).join('')}</details>`:''}
-    ${!fm.length&&!FI.length?'<div class="note2">No families yet. Invite them by email below, or share your fundraiser link and ask them to tap “I’m a family member: ask to join”.</div>':''}
+    ${!fm.length&&!FIa.length?'<div class="note2">No families yet. Invite them by email below, or share your fundraiser link and ask them to tap “I’m a family member: ask to join”.</div>':''}
     <div class="invmail" id="famInvite"><b>Invite a family by email</b><span class="note2">Invited families are approved automatically when they join with that email.</span>
-      ${FI.length?`<div class="note2">${FI.map(f=>`${esc(f.family_name)} (${esc(f.email)}) · ${f.claimed_by?'joined ✓':'invited, not joined yet'}`).join('<br>')}</div>`:''}
+      ${FIa.length?`<div class="note2">${FIa.map(f=>`${esc(f.family_name)} (${esc(f.email)}) · ${f.claimed_by?'joined ✓':'invited, not joined yet'}`).join('<br>')}</div>`:''}
       <div class="grid2"><label>Family name<input data-finame maxlength="60" placeholder="e.g. The Garcia family"></label><label>Their email<input data-fiemail type="email" maxlength="120" placeholder="parent@example.com"></label>
       <label class="full">Personal note (optional)<input data-finote maxlength="300" placeholder="e.g. We'd love your help at Basket Bingo!"></label></div>
       <div class="row" style="margin:0"><button type="button" class="btn outline" data-sendfam="1">Email invitation</button><span class="err" data-fierr></span></div></div></div>`;
-  const mine=LIST.filter(l=>isMine(l)&&l.kind!=='offer').sort((a,b)=>(a.status==='done')-(b.status==='done')||String(a.eventDate||a.date||'9').localeCompare(String(b.eventDate||b.date||'9')));
+  const mine=LIST.filter(l=>l.uid===(ACT||me)&&l.kind!=='offer').sort((a,b)=>(a.status==='done')-(b.status==='done')||String(a.eventDate||a.date||'9').localeCompare(String(b.eventDate||b.date||'9')));
   if(!mine.length){$('dashList').innerHTML='<div class="dempty"><b>You haven’t posted anything yet.</b><span>Post your first fundraiser with a wish list and volunteer jobs.</span><button class="btn primary" data-open="event">Post a fundraiser</button></div>'.replace('<div class="dempty">',approvalNote()+'<div class="dempty">')+famHtml+teamHtml();return}
   const fams=(orgs[me]?.members||[]).length;
   $('dashList').innerHTML=approvalNote()+groupByOrg(mine,l=>{const all=PL.filter(p=>p.listingId===l.id),ps=all.filter(p=>p.state!=='declined'),todo=all.filter(p=>p.state==='pending').length,inv=INV.filter(i=>i.listing_id===l.id);
@@ -657,11 +660,34 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t||
   const l=LIST.find(x=>x.id===t.dataset.edit);if(l&&isMine(l))editListing(l)});
 
 // ── Co-organizers (the chair adds them) ─────────────────────────────────────
-let TEAM=[],MANAGE=new Set(),ACT=null;
-function setTeam(){const chairs=TEAM.filter(t=>t.member===me).map(t=>t.chair);MANAGE=new Set(me?[me,...chairs]:[]);ACT=chairs[0]||me}
+let TEAM=[],ORGS=[],MANAGE=new Set(),ACT=null;
+function setTeam(){const chairs=TEAM.filter(t=>t.member===me).map(t=>t.chair);MANAGE=new Set(me?[me,...ORGS.map(o=>o.id),...chairs]:[]);
+  let saved=null;try{saved=localStorage.getItem('hm-act-'+me)}catch{}
+  const ownUsed=LIST.some(l=>l.uid===me)||!!ORGP[me]||!!(TEAM.some(t=>t.chair===me));
+  ACT=saved&&MANAGE.has(saved)?saved:(ownUsed||!(ORGS.length||chairs.length)?me:(ORGS[0]?.id||chairs[0]))}
+const amChair=o=>o===me||ORGS.some(x=>x.id===o);
+function orgNameFor(o){return ORGP[o]?.name||ORGS.find(x=>x.id===o)?.name||LIST.filter(l=>l.uid===o).sort((a,b)=>b.createdAt-a.createdAt)[0]?.org||(o===me?'Your organization':'Organization')}
+function orgChoices(){const out=[me,...ORGS.map(o=>o.id),...TEAM.filter(t=>t.member===me).map(t=>t.chair)];return [...new Set(out)].map(id=>({id,name:orgNameFor(id),co:!amChair(id)}))}
+function setAct(o){ACT=o;try{localStorage.setItem('hm-act-'+me,o)}catch{}openInvite=null;render();renderAuth()}
+function orgSwitchHtml(){const ch=orgChoices();
+  return `<div class="orgswitch"><label><span>Organization</span><select data-actsel aria-label="Switch organization">${ch.map(c=>`<option value="${esc(c.id)}"${c.id===ACT?' selected':''}>${esc(c.name)}${c.co?' (co-organizer)':''}</option>`).join('')}</select></label>
+    ${APPROVAL===null||APPROVAL==='approved'?`<button type="button" class="btn outline" data-neworg>+ New organization</button>`:''}
+    <div class="neworg" hidden><label>Name of the new organization<input data-neworgname maxlength="80" placeholder="e.g. Warrington Fire Company"></label><button type="button" class="btn primary" data-neworggo>Create</button><button type="button" class="btn outline" data-neworgcancel>Cancel</button><span class="err" data-neworgerr></span></div></div>`}
+document.addEventListener('change',e=>{if(e.target.matches&&e.target.matches('[data-actsel]'))setAct(e.target.value)});
+document.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.neworg!==undefined&&t.hasAttribute('data-neworg')){const w=t.closest('.orgswitch').querySelector('.neworg');w.hidden=false;w.querySelector('input').focus();return}
+  if(t.hasAttribute('data-neworgcancel')){t.closest('.neworg').hidden=true;return}
+  if(t.hasAttribute('data-neworggo')){const w=t.closest('.neworg'),name=w.querySelector('input').value.trim(),er=w.querySelector('[data-neworgerr]');
+    if(!name){er.textContent='Type the organization’s name.';return}
+    if(orgChoices().some(c=>c.name.toLowerCase()===name.toLowerCase())){er.textContent='You already have an organization with that name.';return}
+    t.disabled=true;er.textContent='';
+    const {data,error}=await sb.from('organizations').insert({name,created_by:me}).select().single();t.disabled=false;
+    if(error){er.textContent=/organizations/.test(error.message||'')&&/exist|find/i.test(error.message||'')?'Run supabase/multi_org.sql in Supabase first.':/row-level/.test(error.message||'')?'Your organizer account needs to be approved first (or you have 10 organizations already).':'Couldn’t create it: '+error.message;return}
+    ORGS.push(data);setTeam();setAct(data.id);status('Created '+name+'. Make its page or post its first fundraiser.');return}
+});
 const orgNameOf=uid=>(LIST.filter(l=>l.uid===uid).sort((a,b)=>b.createdAt-a.createdAt)[0]?.org)||'the organization';
 function teamHtml(){
-  const asCo=TEAM.filter(t=>t.member===me&&t.chair!==me),mine=TEAM.filter(t=>t.chair===me);
+  const o=ACT||me,asCo=amChair(o)?[]:TEAM.filter(t=>t.member===me&&t.chair===o),mine=TEAM.filter(t=>t.chair===o);
   if(asCo.length)return `<div class="drow"><div class="dtop"><div><h3>Organizing team</h3><div class="dmeta">You’re a co-organizer for ${asCo.map(t=>esc(orgNameOf(t.chair))).join(', ')}. You can manage its fundraisers, pledges and families. Only the chair can change the team.</div></div></div>
     <div class="dacts">${asCo.map(t=>`<button type="button" class="btn outline" data-leaveco="${esc(t.id)}">Leave ${esc(orgNameOf(t.chair))}</button>`).join('')}</div></div>`;
   return `<div class="drow" id="team"><div class="dtop"><div><h3>Co-organizers</h3><div class="dmeta">As chair, you can add people to help run your fundraisers. Co-organizers can post and edit fundraisers, accept pledges, approve families and invite businesses, but can’t change the team.</div></div></div>
@@ -673,7 +699,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
   if(t.dataset.addco){const p=$('coForm'),er=p.querySelector('[data-coerr]'),name=p.querySelector('[data-coname]').value.trim(),email=p.querySelector('[data-coemail]').value.trim();
     if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){er.textContent='Add a valid email.';return}
     t.disabled=true;er.textContent='Sending…';
-    try{await q(sb.from('co_organizers').insert({email,name:name||null}));await loadAll();status('Co-organizer invitation emailed to '+(name||email)+'.')}
+    try{await q(sb.from('co_organizers').insert({chair:ACT||me,email,name:name||null}));await loadAll();status('Co-organizer invitation emailed to '+(name||email)+'.')}
     catch(err){er.textContent=/duplicate|unique/i.test(err.message||'')?'That email is already on your team.':/row-level/i.test(err.message||'')?'Only the chair can add co-organizers.':'Could not add: '+(err.message||'');t.disabled=false}return}
   if(t.dataset.rmco||t.dataset.leaveco){if(t.dataset.sure!=='1'){t.dataset.sure='1';t.textContent=t.dataset.rmco?'Tap again to remove':'Tap again to leave';return}
     act(()=>q(sb.from('co_organizers').delete().eq('id',t.dataset.rmco||t.dataset.leaveco)))}
@@ -769,8 +795,8 @@ function orgLink(l){const p=ORGP[l.uid];return p?`<a class="plink" href="#org-${
 function renderOrgCard(){
   const box=$('orgCard');if(viewRole()!=='organizer'){box.innerHTML='';return}
   const p=ORGP[ACT||me];
-  box.innerHTML=p?`<div class="pcard" style="margin-bottom:12px">${collBtn('page')}<div class="logoprev">${p.logo_url?`<img src="${esc(p.logo_url)}" alt="">`:esc(initials(p.name))}</div><div style="flex:1;min-width:0"><h3 style="margin:0">${esc(p.name)}</h3><div class="note2" data-collbody="page"${isColl('page')?' hidden':''}>hometownmatch.org/#org-${esc(p.slug)} · ${(p.levels||[]).length} sponsorship level${(p.levels||[]).length===1?'':'s'}</div></div><div class="dacts" data-collbody="page"${isColl('page')?' hidden':''}><button type="button" class="btn outline" data-editorg="1">Edit page</button><a class="btn outline" href="#org-${esc(p.slug)}">View page</a><button type="button" class="btn primary" data-shareorg="${esc(p.owner)}">Share page</button></div></div>`
-    :`<div class="dempty" style="margin-bottom:12px"><b>Create your organization page</b><span>Your own page with a link to share: logo, cover photo, about us, upcoming events, sponsorship levels and supporters.</span><button class="btn primary" data-editorg="1">Create page</button></div>`;
+  box.innerHTML=orgSwitchHtml()+(p?`<div class="pcard" style="margin-bottom:12px">${collBtn('page')}<div class="logoprev">${p.logo_url?`<img src="${esc(p.logo_url)}" alt="">`:esc(initials(p.name))}</div><div style="flex:1;min-width:0"><h3 style="margin:0">${esc(p.name)}</h3><div class="note2" data-collbody="page"${isColl('page')?' hidden':''}>hometownmatch.org/#org-${esc(p.slug)} · ${(p.levels||[]).length} sponsorship level${(p.levels||[]).length===1?'':'s'}</div></div><div class="dacts" data-collbody="page"${isColl('page')?' hidden':''}><button type="button" class="btn outline" data-editorg="1">Edit page</button><a class="btn outline" href="#org-${esc(p.slug)}">View page</a><button type="button" class="btn primary" data-shareorg="${esc(p.owner)}">Share page</button></div></div>`
+    :`<div class="dempty" style="margin-bottom:12px"><b>Create your organization page</b><span>Your own page with a link to share: logo, cover photo, about us, upcoming events, sponsorship levels and supporters.</span><button class="btn primary" data-editorg="1">Create page</button></div>`);
 }
 function addLevelRow(name='',price='',spots=0,benefits=''){const d=document.createElement('div');d.className='tirow';d.innerHTML=`<input aria-label="Level name" maxlength="30" placeholder="Level name" value="${esc(name)}"><input aria-label="Price" type="number" min="0" step="1" placeholder="Price $" value="${esc(price)}"><input aria-label="Spots" type="number" min="0" max="500" value="${esc(spots)}"><button type="button" class="ghost small" data-rmlevel>Remove</button><textarea aria-label="What this level gets" rows="2" maxlength="400" placeholder="What this level gets">${esc(benefits)}</textarea>`;$('opLevels').appendChild(d)}
 $('opAddLevel').onclick=()=>addLevelRow();
@@ -1043,12 +1069,14 @@ document.addEventListener('change',e=>{const t=e.target;if(t.matches&&t.matches(
 // Show who you are (company, organization or family) instead of your email in the top bar.
 function whoName(){if(!me)return '';try{
   if(myRole==='business')return BPF[me]?.name||myPrefs?.org||PL.filter(p=>p.uid===me).sort((a,b)=>b.createdAt-a.createdAt)[0]?.org||myName||'Your business';
-  if(myRole==='organizer'){const o=ACT||me;return ORGP[o]?.name||LIST.filter(l=>l.uid===o).sort((a,b)=>b.createdAt-a.createdAt)[0]?.org||'Your organization'}
+  if(myRole==='organizer')return orgNameFor(ACT||me);
   if(myRole==='family'){const j=(joins[me]||[]).find(x=>x.status==='approved')||(joins[me]||[])[0];return j?.family||'Your family'}
   }catch{}return 'My account'}
 {const _rrW=renderRole;renderRole=function(){_rrW();const el=$('whoName');if(el)el.textContent=whoName()}}
 $('menuBtn').onclick=e=>{e.stopPropagation();const n=document.querySelector('.nav'),o=!n.classList.contains('open');n.classList.toggle('open',o);$('menuBtn').setAttribute('aria-expanded',String(o))};
 document.addEventListener('click',e=>{const n=document.querySelector('.nav');if(n.classList.contains('open')&&(!e.target.closest('#navLinks')||e.target.closest('a'))){n.classList.remove('open');$('menuBtn').setAttribute('aria-expanded','false')}});
+document.addEventListener('change',e=>{const s=e.target;if(!s.matches||!s.matches('[data-pform] select[name=wish],[data-pform] select[name=cat]'))return;
+  const box=s.closest('form').querySelector('.othergift');if(!box)return;box.hidden=s.value!=='__other';if(!box.hidden)box.querySelector('input').focus()});
 // ── Sign in ─────────────────────────────────────────────────────────────────
 let myRole=null,myEmail='',myName='',tipShown=false;
 const ROLE_NAMES={organizer:'Organizer',business:'Business',family:'Family / volunteer'};

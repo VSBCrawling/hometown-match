@@ -176,6 +176,10 @@ In **Admin › Add an organizer**, admins enter a person's name, email, organiza
 
 Setup: run `supabase/admin_invites.sql` after `org_pages.sql` (and again after re-running `organizer_approval.sql`).
 
+## Running more than one organization
+
+Run `supabase/multi_org.sql` last (and again after re-running any earlier file). An approved organizer can then click **+ New organization** above their dashboard and switch between organizations with the **Organization** menu. Each organization has its own fundraisers, page, families and co-organizers. Co-organizers see the organizations they help with in the same menu. Up to 10 organizations per login.
+
 ## Day-of-event sheet
 
 On the dashboard, **Day-of sheet** opens a one-page printout for the event: details and a QR code, every gift and sponsor with what they're giving, contact and status (with a "Here" checkbox), volunteer jobs with the families signed up and their phone numbers, a thank-you list to read aloud, a checklist and space for notes.
