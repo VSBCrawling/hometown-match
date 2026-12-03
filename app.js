@@ -1314,7 +1314,7 @@ function mailCard(owner,kind){if(!MAIL_OK||!owner)return '';const a=MAIL[owner],
   const intro=kind==='org'?'Required. It’s the return address on thank-you cards and where Hometown Match can mail you. Only your organizing team sees it.':'Required to pledge. Organizations you give to use it to mail you a thank-you card. It isn’t shown on your public profile.';
   return `<div class="mailcard edit${a?'':' need'}" data-mailfor="${esc(owner)}"><b>${a?'Edit mailing address':kind==='org'?'Add your organization’s mailing address':'Add your business mailing address'}</b><span class="note2">${intro}</span>${addrFields(a,{attn:true})}
     <div class="row" style="margin:6px 0 0"><button type="button" class="btn primary" data-mailsave="${esc(owner)}">Save address</button>${a?'<button type="button" class="btn outline" data-mailcancel="1">Cancel</button>':''}<span class="err" data-mailerr></span></div></div>`}
-async function saveMail(owner,val){const row={owner,...val,updated_at:new Date().toISOString()};await q(sb.from('mailing_addresses').upsert(row,{onConflict:'owner'}));MAIL[owner]=row}
+async function saveMail(owner,val){delete ADRAFT['mailfor:'+owner];const row={owner,...val,updated_at:new Date().toISOString()};await q(sb.from('mailing_addresses').upsert(row,{onConflict:'owner'}));MAIL[owner]=row}
 document.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;
   if(t.dataset.mailedit){mailEdit=t.dataset.mailedit;render();return}
   if(t.dataset.mailcancel){mailEdit=null;render();return}
@@ -1368,6 +1368,21 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
     if(error){t.disabled=false;er.textContent=/request_mailed_cards/.test(error.message||'')?'Run supabase/card_orders.sql in Supabase first.':error.message;return}
     CRQ=null;delete crqDraft[id];document.activeElement?.blur?.();await loadAll();status('Card order sent! We’ll email you a payment link shortly.');return}
 });
+
+// Keep what people type in address forms when the page redraws (e.g. after switching apps), until it's saved or closed.
+const ADRAFT={},ADF=['data-aattn','data-a1','data-a2','data-acity','data-ast','data-azip'];
+function addrKey(box){const c=box.closest('[data-mailfor],[data-gaddrfor],[data-giftfor],[data-pform]');if(!c)return null;
+  for(const k of ['mailfor','gaddrfor','giftfor','pform'])if(c.dataset[k]!==undefined)return k+':'+c.dataset[k];return null}
+function saveAddrDraft(e){const box=e.target.closest&&e.target.closest('[data-addrf]');if(!box)return;const k=addrKey(box);if(!k)return;
+  const d={};for(const f of ADF){const el=box.querySelector('['+f+']');if(el)d[f]=el.value}ADRAFT[k]=d}
+document.addEventListener('input',saveAddrDraft);document.addEventListener('change',saveAddrDraft);
+function restoreAddrDrafts(){const seen=new Set();
+  document.querySelectorAll('[data-addrf]').forEach(box=>{const k=addrKey(box);if(!k)return;seen.add(k);const d=ADRAFT[k];if(!d)return;
+    for(const f of ADF){const el=box.querySelector('['+f+']');if(el&&d[f]!==undefined&&el!==document.activeElement)el.value=d[f]}
+    if(Object.entries(d).some(([f,v])=>v&&f!=='data-ast')){const w=box.closest('details');if(w)w.open=true}});
+  for(const k of Object.keys(ADRAFT))if(!seen.has(k))delete ADRAFT[k]}
+{const _r=render;render=function(){_r.apply(this,arguments);try{restoreAddrDrafts()}catch{}}}
+{const _d=renderDash;renderDash=function(){_d.apply(this,arguments);try{restoreAddrDrafts()}catch{}}}
 
 // Links from other pages: /#signin opens sign-in, /#join opens sign-up (when signed out).
 function routeAuth(){const h=location.hash;if(h!=='#signin'&&h!=='#join')return;history.replaceState(null,'',location.pathname+location.search);if(!me)setTimeout(()=>openAuth(h==='#signin'?'in':'up'),0)}
