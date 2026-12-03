@@ -530,9 +530,19 @@ function invitePanel(l,inv){
     <label>Personal note (optional)<input maxlength="300" data-invnote placeholder="e.g. Your baskets were a hit last year!"></label>
     <div class="row" style="margin:0"><button type="button" class="btn primary" data-sendinv="${esc(l.id)}">Send invites</button><span class="err" data-inverr></span></div>${emailForm}</div>`;
 }
+// Badges count only what the person hasn't looked at yet. Seeing the list (on screen for a moment) clears it.
+function viewedGet(k){try{return JSON.parse(localStorage.getItem('hm-'+k+'-viewed-'+me)||'[]')}catch{return []}}
+function viewedAdd(k,ids){if(!me||!ids.length)return;const cur=viewedGet(k);const nx=[...new Set(cur.concat(ids))].slice(-500);try{localStorage.setItem('hm-'+k+'-viewed-'+me,JSON.stringify(nx))}catch{}}
+function markViewed(which){if(!me)return;
+  if(which==='inv'&&viewRole()==='business'){viewedAdd('inv',openInvites().map(x=>x.i.id));invBadge()}
+  if(which==='vol'&&viewRole()==='family'){viewedAdd('vol',openVol().evs.map(l=>l.id));volBadge()}}
+{const seenT={};const io='IntersectionObserver' in window?new IntersectionObserver(es=>es.forEach(e=>{const k=e.target.id==='inviteList'?'inv':'vol';
+  clearTimeout(seenT[k]);if(e.isIntersecting&&e.target.offsetHeight>0)seenT[k]=setTimeout(()=>markViewed(k),1200)}),{threshold:0.25}):null;
+  const watch=()=>{['inviteList','volList'].forEach(id=>{const el=$(id);if(el&&io&&!el.dataset.watched){el.dataset.watched='1';io.observe(el)}})};
+  watch();setTimeout(watch,1500)}
 function openInvites(){if(!me)return [];return INV.filter(i=>i.business===me&&!i.declined_at).map(i=>({i,l:LIST.find(x=>x.id===i.listing_id)})).filter(x=>x.l&&x.l.status!=='done'&&(!x.l.eventDate||x.l.eventDate>=today)&&!PL.some(p=>p.listingId===x.l.id&&p.uid===me))}
 let invNoticed=false;
-function invBadge(){const biz=!!me&&viewRole()==='business',open=biz?openInvites():[],n=open.length,b=n?` <span class="invn">${n}</span>`:'';
+function invBadge(){const biz=!!me&&viewRole()==='business',open=biz?openInvites():[],vw=viewedGet('inv'),n=open.filter(x=>!vw.includes(x.i.id)).length,b=n?` <span class="invn">${n}</span>`:'';
   document.querySelectorAll('a[href="#invites"][data-for="business"]').forEach(a=>a.innerHTML='Your invitations'+b);
   let nl=document.getElementById('navInv');if(biz&&!nl){$('navLinks').insertAdjacentHTML('afterbegin','<a href="#invites" id="navInv" class="navdash">Invitations</a>');nl=document.getElementById('navInv')}
   if(nl){nl.hidden=!biz;nl.innerHTML='Invitations'+b}
@@ -562,7 +572,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
 function openVol(){if(!me)return {evs:[],appr:[]};const appr=rows.memberships.filter(m=>m.member===me&&m.status==='approved');const owners=appr.map(m=>m.org_owner),mine=signups[me]||[];
   return {appr,evs:LIST.filter(l=>owners.includes(l.uid)&&l.kind==='event'&&l.status!=='done'&&(l.eventDate||'')>=today&&(l.shifts||[]).length&&!mine.some(s=>s.eventId===l.id))}}
 let volNoticed=false;
-function volBadge(){const fam=!!me&&viewRole()==='family',o=fam?openVol():{evs:[],appr:[]},n=o.evs.length,b=n?` <span class="invn">${n}</span>`:'';
+function volBadge(){const fam=!!me&&viewRole()==='family',o=fam?openVol():{evs:[],appr:[]},vw=viewedGet('vol'),n=o.evs.filter(l=>!vw.includes(l.id)).length,b=n?` <span class="invn">${n}</span>`:'';
   document.querySelectorAll('a[href="#volunteering"][data-for="family"]').forEach(a=>a.innerHTML='Your volunteering'+b);
   let nl=document.getElementById('navVol');if(fam&&!nl){$('navLinks').insertAdjacentHTML('afterbegin','<a href="#volunteering" id="navVol" class="navdash">Volunteering</a>');nl=document.getElementById('navVol')}
   if(nl){nl.hidden=!fam;nl.innerHTML='Volunteering'+b}
