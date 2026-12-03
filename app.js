@@ -311,7 +311,9 @@ document.addEventListener('click',async e=>{
   if(t.id==='signOut'){await sb.auth.signOut();return}
   if(t.dataset.open){if(!me){openAuth();return}if(myRole&&myRole!=='organizer'){status('Only organizer accounts can post fundraisers.');return}if(!canPost()){status(APPROVAL==='declined'?'Your organizer account wasn\u2019t approved. Write to hello@hometownmatch.org if you think this is a mistake.':'Your organizer account is waiting for approval. We\u2019ll email you as soon as you can post.');return}openForm(t.dataset.open);return}
   if(t.dataset.cat){filterCat=filterCat===t.dataset.cat?'':t.dataset.cat;$('cat').value=filterCat;render();return}
-  if(t.dataset.pledge){if(!me){openAuth();return}openPledge=t.dataset.pledge;openTier=t.dataset.tier||null;render();return}
+  if(t.dataset.pledge){if(!me){openAuth();return}const id=t.dataset.pledge,inCard=!!t.closest('#l-'+CSS.escape(id));openPledge=id;openTier=t.dataset.tier||null;render();
+    if(!document.querySelector(`[data-pform="${id}"]`)){filterCat='';$('cat').value='';$('q').value='';render()}
+    if(!inCard)setTimeout(()=>{const f=document.querySelector(`[data-pform="${id}"]`);if(f){f.scrollIntoView({block:'center',behavior:'smooth'});const s=f.querySelector('select,input:not([type=hidden])');s&&setTimeout(()=>s.focus({preventScroll:true}),400)}},80);return}
   if('cancelp' in t.dataset){openPledge=null;render();return}
   if('rmshift' in t.dataset){t.closest('.shrow').remove();return}
   if('rmtier' in t.dataset){t.closest('.tirow').remove();return}
