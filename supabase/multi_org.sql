@@ -162,3 +162,39 @@ begin
 exception when others then
   return new;
 end $$;
+
+-- Admins' pending list: also businesses already on the site that were invited and haven't pledged,
+-- and the right organizer for organizations made with "New organization".
+create or replace function public.admin_pending_invites()
+returns table (kind text, name text, email text, org text, detail text, invited_by text, created_at timestamptz)
+language sql stable security definer set search_path = public as $$
+  select * from (
+    select 'organizer'::text, i.name, i.email, i.org, null::text, u.email, i.created_at
+      from organizer_invites i left join auth.users u on u.id = i.invited_by where i.claimed_by is null
+    union all
+    select 'co-organizer', c.name, c.email, org_display_name(c.chair), null, u.email, c.created_at
+      from co_organizers c left join auth.users u on u.id = org_chair(c.chair) where c.member is null
+    union all
+    select 'business', e.business_name, e.email, l.org, l.title, u.email, e.created_at
+      from email_invites e join listings l on l.id = e.listing_id left join auth.users u on u.id = e.invited_by where e.claimed_by is null
+    union all
+    select 'business on site', coalesce(bp.name, (select bq.org from business_prefs bq where bq.owner = v.business), b.email), b.email, l.org, l.title, u.email, v.created_at
+      from invitations v join listings l on l.id = v.listing_id
+      left join business_profiles bp on bp.owner = v.business
+      left join auth.users b on b.id = v.business
+      left join auth.users u on u.id = v.invited_by
+      where not exists (select 1 from pledges p where p.listing_id = v.listing_id and p.owner = v.business)
+        and coalesce(l.status, 'open') <> 'done'
+    union all
+    select 'family', f.family_name, f.email, org_display_name(f.org_owner), null, u.email, f.created_at
+      from family_invites f left join auth.users u on u.id = org_chair(f.org_owner) where f.claimed_by is null
+    union all
+    select 'family request', m.family, u.email, org_display_name(m.org_owner), m.phone, null, m.created_at
+      from memberships m left join auth.users u on u.id = m.member where m.status = 'pending'
+  ) x
+  where public.is_admin()
+  order by 7 desc
+  limit 500;
+$$;
+revoke all on function public.admin_pending_invites() from public, anon;
+grant execute on function public.admin_pending_invites() to authenticated;

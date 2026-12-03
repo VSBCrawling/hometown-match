@@ -717,7 +717,7 @@ function approvalNote(){
 }
 
 const PEND_KINDS=[['organizer','Organizers invited','haven’t created their account yet'],['co-organizer','Co-organizers invited','haven’t joined their team yet'],
-  ['business','Businesses invited','haven’t joined yet'],['family','Families invited','haven’t joined yet'],['family request','Families asking to join','waiting for the organizer to approve']];
+  ['business','Businesses invited','haven’t joined yet'],['business on site','Businesses asked to support','haven’t pledged yet'],['family','Families invited','haven’t joined yet'],['family request','Families asking to join','waiting for the organizer to approve']];
 function pendingCard(){const k='adm:pend',ago=d=>{const n=Math.floor((Date.now()-new Date(d))/864e5);return n<1?'today':n===1?'1 day ago':n+' days ago'};
   const groups=PEND_KINDS.map(([kind,title,sub])=>{const rows=PEND.filter(r=>r.kind===kind);if(!rows.length)return '';
     return `<details class="pendgrp"${rows.length<=5?' open':''}><summary><b>${esc(title)}</b> <span class="dstat">${rows.length}</span> <span class="note">${esc(sub)}</span></summary>
