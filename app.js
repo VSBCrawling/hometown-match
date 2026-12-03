@@ -195,15 +195,19 @@ let editingId=null,fImgBlob,fImgCurrent=null,fDocs=[],fDocNew=[],fDocTouched=fal
 const DOC_TYPES=['application/pdf','image/png','image/jpeg','image/webp'];
 const kb=n=>n>=1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB';
 function docsHtml(l){const d=Array.isArray(l.docs)?l.docs.filter(x=>x&&/^https:\/\//.test(x.url||'')):[];if(!d.length)return '';
-  return `<div class="docs"><span class="note">Flyers and documents</span>${d.map(x=>`<a class="doc" href="${esc(x.url)}" target="_blank" rel="noopener">${/pdf/.test(x.type||'')?'📄':'🖼️'} ${esc(x.name||'Document')}</a>`).join('')}</div>`}
-function showDocs(){const all=[...fDocs.map((d,i)=>({n:d.name,s:d.size,k:'o'+i})),...fDocNew.map((f,i)=>({n:f.name,s:f.size,k:'n'+i}))];
-  $('fDocs').innerHTML=all.map(d=>`<div class="docrow"><span>📎 ${esc(d.n)}${d.s?` <span class="note">${kb(d.s)}</span>`:''}</span><button type="button" class="linkbtn" data-docrm="${d.k}">Remove</button></div>`).join('');
+  return `<div class="docs"><span class="note">Flyers and documents</span>${d.map(x=>`<a class="doc" href="${esc(x.url)}" target="_blank" rel="noopener" title="${esc(x.name||'')}">${/pdf/.test(x.type||'')?'📄':'🖼️'} ${esc(x.label||x.name||'Document')}</a>`).join('')}</div>`}
+const DOC_LABELS=['Flyer','Sponsor form','Registration form','Raffle rules','Menu','Schedule','Map and directions','Volunteer sign-up sheet','Donation form','Prize list'];
+function guessLabel(n){n=String(n||'').toLowerCase();return /flyer|poster/.test(n)?'Flyer':/sponsor/.test(n)?'Sponsor form':/regist|entry/.test(n)?'Registration form':/raffle|rule/.test(n)?'Raffle rules':/menu/.test(n)?'Menu':/schedule|agenda/.test(n)?'Schedule':/map|direction/.test(n)?'Map and directions':/volunteer/.test(n)?'Volunteer sign-up sheet':/prize/.test(n)?'Prize list':''}
+function showDocs(focusLast){const all=[...fDocs.map((d,i)=>({n:d.name,s:d.size,l:d.label||'',k:'o'+i})),...fDocNew.map((f,i)=>({n:f.file.name,s:f.file.size,l:f.label,k:'n'+i}))];
+  $('fDocs').innerHTML=(all.length?`<datalist id="docLabels">${DOC_LABELS.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>`:'')+all.map(d=>`<div class="docrow"><label class="doclabel">What is it?<input data-doclabel="${d.k}" list="docLabels" maxlength="40" placeholder="e.g. Flyer, Sponsor form" value="${esc(d.l)}"></label><span class="docfile">📎 ${esc(d.n)}${d.s?` <span class="note">${kb(d.s)}</span>`:''}</span><button type="button" class="linkbtn" data-docrm="${d.k}">Remove</button></div>`).join('');
+  if(focusLast){const ins=[...$('fDocs').querySelectorAll('[data-doclabel^="n"]')],t=ins.find(i=>!i.value)||ins[ins.length-1];if(t){t.focus();if(t.value)t.select()}}
   $('fDocAdd').hidden=all.length>=5}
 $('fDocIn').onchange=e=>{const fs=[...e.target.files];e.target.value='';let msg='';
   for(const f of fs){if(fDocs.length+fDocNew.length>=5){msg='Up to 5 files per post.';break}
     if(!DOC_TYPES.includes(f.type)){msg=f.name+': use a PDF or an image (PNG, JPG, WebP).';continue}
-    if(f.size>10485760){msg=f.name+' is over 10 MB.';continue}fDocNew.push(f);fDocTouched=true}
-  $('fDocMsg').textContent=msg;showDocs()};
+    if(f.size>10485760){msg=f.name+' is over 10 MB.';continue}fDocNew.push({file:f,label:guessLabel(f.name)});fDocTouched=true}
+  $('fDocMsg').textContent=msg||(fs.length?'Say what each file is: that’s the name people see on the post.':'');$('fDocMsg').style.color=msg?'#b42318':'var(--muted)';showDocs(true)};
+$('fDocs').addEventListener('input',e=>{const i=e.target.closest('[data-doclabel]');if(!i)return;const k=i.dataset.doclabel,n=+k.slice(1),v=i.value.trim().slice(0,40);if(k[0]==='o'){fDocs[n]={...fDocs[n],label:v}}else fDocNew[n].label=v;fDocTouched=true});
 $('fDocs').onclick=e=>{const b=e.target.closest('[data-docrm]');if(!b)return;const k=b.dataset.docrm,i=+k.slice(1);(k[0]==='o'?fDocs:fDocNew).splice(i,1);fDocTouched=true;showDocs()};
 function showFImg(u){$('fImgPrev').innerHTML=u?`<img src="${esc(u)}" alt="">`:'';}
 function openForm(kind){editingId=null;fImgBlob=undefined;fImgCurrent=null;showFImg(null);fDocs=[];fDocNew=[];fDocTouched=false;$('fDocMsg').textContent='';showDocs();setTimeout(()=>{if(editingId)return;const last=LIST.filter(l=>l.uid===(ACT||me)).sort((a,b)=>b.createdAt-a.createdAt)[0];if(last&&!$('fOrg').value){$('fOrg').value=last.org;$('fTown').value=$('fTown').value||last.town;$('fContact').value=$('fContact').value||last.contact}else if(!$('fOrg').value&&ACT&&ACT!==me){$('fOrg').value=orgNameFor(ACT);$('fTown').value=$('fTown').value||ORGP[ACT]?.town||''}$('fOrg').dispatchEvent(new Event('change'))},0);$('fSubmit').textContent='Post';formKind=kind;const f=$('form');f.hidden=false;f.className='panel '+kind;
@@ -315,9 +319,9 @@ $('form').addEventListener('submit',async e=>{e.preventDefault();
     else if(fImgBlob===null&&editingId)row.image_url=null;
     else if(!editingId&&fImgBlob===undefined&&fImgCurrent)row.image_url=fImgCurrent;}
   catch(err){$('fErr').textContent=/bucket|not found|row-level/i.test(err.message||'')?'Image uploads aren\u2019t switched on yet. Post without an image, or try again later.':'Could not upload the image: '+(err.message||'');$('fSubmit').disabled=false;return}
-  if(fDocTouched){try{const up=[];for(const f of fDocNew){const safe=f.name.replace(/[^A-Za-z0-9._-]+/g,'-').slice(-60);const path=`${me}/${uid4()}-${safe}`;
+  if(fDocTouched){try{const up=[];for(const {file:f,label} of fDocNew){const safe=f.name.replace(/[^A-Za-z0-9._-]+/g,'-').slice(-60);const path=`${me}/${uid4()}-${safe}`;
       const r=await sb.storage.from('event-docs').upload(path,f,{contentType:f.type});if(r.error)throw r.error;
-      up.push({name:f.name.slice(0,80),url:sb.storage.from('event-docs').getPublicUrl(path).data.publicUrl,type:f.type,size:f.size})}
+      up.push({name:f.name.slice(0,80),label:label||null,url:sb.storage.from('event-docs').getPublicUrl(path).data.publicUrl,type:f.type,size:f.size})}
     row.docs=[...fDocs,...up];fDocNew=[];fDocs=row.docs}
   catch(err){$('fErr').textContent=/bucket|not found|row-level/i.test(err.message||'')?'Document uploads aren’t switched on yet (run supabase/event_docs.sql). Remove the files to post without them.':'Could not upload a document: '+(err.message||'');$('fSubmit').disabled=false;return}}
   try{if(editingId){delete row.kind;delete row.owner;await q(sb.from('listings').update(row).eq('id',editingId))}else await q(sb.from('listings').insert(row));$('form').reset();$('form').hidden=true;const was=editingId;editingId=null;await loadAll();if(was){status('Your changes are saved.');document.getElementById('l-'+was)?.scrollIntoView({block:'start'})}}catch(err){fail(err,$('fErr'))}
