@@ -744,7 +744,9 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
 // ── Organizer approval and admin ────────────────────────────────────────────
 let APPROVAL=null,IS_ADMIN=false,ADM=[],REPORTS=[],OINV=[],PEND=[],PEND_ERR='';
 async function loadApproval(){APPROVAL=null;if(!me||myRole!=='organizer')return;try{const r=await q(sb.from('organizer_approvals').select('status').eq('user_id',me));APPROVAL=r[0]?.status||'pending'}catch{APPROVAL=null}
-  if(APPROVAL==='pending'){try{if((await sb.rpc('claim_organizer_invite')).data===true){APPROVAL='approved';status('You\u2019re approved to post. Welcome to Hometown Match!');setTimeout(loadAll,0)}}catch{}}}
+  // Connect any organizer invite sent to this email, even for accounts that are already approved.
+  if(APPROVAL!=='declined'&&oiClaimTried!==me){oiClaimTried=me;try{if((await sb.rpc('claim_organizer_invite')).data===true){const was=APPROVAL;APPROVAL='approved';status(was==='pending'?'You\u2019re approved to post. Welcome to Hometown Match!':'Your invitation is connected. Its organization is now in your Organization menu.');setTimeout(loadAll,0)}}catch{}}}
+let oiClaimTried=null;
 const canPost=()=>APPROVAL===null||APPROVAL==='approved'||(ACT&&ACT!==me);
 function approvalNote(){
   if(canPost())return '';
@@ -1198,7 +1200,7 @@ $('authForm').addEventListener('submit',async e=>{e.preventDefault();
   if(mode==='up'&&!name){$('aErr').textContent='Add your business, organization or family name.';return}
   $('aErr').textContent='Working…';
   const r=mode==='up'?await sb.auth.signUp({email,password,options:{emailRedirectTo:location.origin+location.pathname,data:{role,name}}}):await sb.auth.signInWithPassword({email,password});
-  if(r.error){$('aErr').textContent=/invalid login/i.test(r.error.message)?'That email and password don\u2019t match an account. New here? Tap Create account above.':/already registered/i.test(r.error.message)?'That email already has an account. Tap Sign in above, or Forgot password.':r.error.message;return}
+  if(r.error){$('aErr').textContent=/invalid login/i.test(r.error.message)?'That email and password don\u2019t match an account. New here? Tap Create account above.':/already registered/i.test(r.error.message)?(setTimeout(()=>{setAuthMode('in');$('aEmail').value=email;$('aPass').value='';$('aPass').focus();$('aErr').textContent='You already have an account with this email, so sign in instead. Forgot your password? Use Forgot password.'},0),''):r.error.message;return}
   if(mode==='up'&&!r.data.session){$('aErr').textContent='Check your email for a link to confirm your account, then sign in.';return}
   $('authForm').hidden=true;$('aPass').value='';
 });
