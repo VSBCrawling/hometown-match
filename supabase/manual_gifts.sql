@@ -43,7 +43,7 @@ begin
       || '<p>Thank you for supporting <b>' || html_escape(l.title) || '</b>' || coalesce(' with <b>' || html_escape(nullif(gift, '')) || '</b>', '') || '! '
       || html_escape(org_name) || ' has added your business as a supporter on Hometown Match, the site we use to run our fundraisers.</p>'
       || '<p>Create a free business account with this email and your gift moves to your account. You''ll get:</p>'
-      || '<ul><li>Your business on the supporters wall, with your logo, tagline and website</li>'
+      || '<ul><li>Your business on the thank-you wall, with your logo, tagline and website</li>'
       || '<li>Trophies as your giving adds up across local causes</li>'
       || '<li>A heads-up when other local schools and teams need help</li></ul>'
       || '<p><a href="' || site || '#signup-business&e=' || public.url_enc(g.email) || '&n=' || public.url_enc(p.org)
@@ -139,4 +139,17 @@ do $$ declare def text; begin
       'if p.manual then select g.email, p.org as org into b from manual_gifts g where g.pledge_id = p.id; end if; continue when b.email is null;');
   end if;
 exception when undefined_function then null;
+end $$;
+
+-- Wording: the "supporters wall" is now called the "thank-you wall" in emails.
+do $$ declare f text; def text; begin
+  foreach f in array array['public.email_pledge_update(uuid,text)', 'public.send_thank_yous(uuid,text,uuid[])', 'public.org_week_summary(uuid)'] loop
+    begin
+      def := pg_get_functiondef(f::regprocedure);
+      if position('supporters wall' in def) > 0 or position('Thank supporters' in def) > 0 then
+        execute replace(replace(def, 'supporters wall', 'thank-you wall'), 'Thank supporters', 'Send thank-yous');
+      end if;
+    exception when undefined_function then null;
+    end;
+  end loop;
 end $$;

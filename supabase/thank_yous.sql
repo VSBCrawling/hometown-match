@@ -62,7 +62,7 @@ begin
       || '<b>' || html_escape(l.title) || '</b> · ' || html_escape(org_name)
       || coalesce('<br>Your gift: ' || nullif(gift, ''), '')
       || '</div>'
-      || '<p><a href="' || site || '#l-' || l.id || '" style="color:#0a5cff;font-weight:bold">See the fundraiser and supporters wall</a></p>';
+      || '<p><a href="' || site || '#l-' || l.id || '" style="color:#0a5cff;font-weight:bold">See the fundraiser and thank-you wall</a></p>';
     select net.http_post(
       url := 'https://api.brevo.com/v3/smtp/email',
       headers := jsonb_build_object('api-key', api_key, 'content-type', 'application/json', 'accept', 'application/json'),

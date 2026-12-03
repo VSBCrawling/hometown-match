@@ -5,7 +5,7 @@ A free web app that connects local charities, schools and teams with local busin
 - **Events** with a wish list (gift baskets, food vendors, a venue, sponsors) that businesses pledge against
 - **Season sponsorships** with Gold, Silver and Bronze levels, prices, benefits and limited spots
 - **Family volunteers**: only families an organizer approves can sign up for volunteer jobs
-- **Supporters wall** advertising businesses once the organizer confirms their gift
+- **Thank-you wall** advertising businesses once the organizer confirms their gift
 - **Needs and offers** for everything else, with suggested matches
 
 Anyone can browse. People sign in with an email and password to post, pledge or volunteer.
@@ -100,13 +100,13 @@ For these emails to send reliably, point Supabase at Brevo's mail server (Supaba
 
 ## Company profiles
 
-Businesses tap **Create profile** (top of their page) to add a logo, About us, address, phone, website, hours, Facebook and Instagram. The public page opens at `#biz-<id>` from the supporters wall, the top-supporters strip, pledge lists and organizers' invite lists, and shows the business's trophy and the causes it has supported.
+Businesses tap **Create profile** (top of their page) to add a logo, About us, address, phone, website, hours, Facebook and Instagram. The public page opens at `#biz-<id>` from the thank-you wall, the top-supporters strip, pledge lists and organizers' invite lists, and shows the business's trophy and the causes it has supported.
 
 Setup: run `supabase/business_profile.sql` after `permissions.sql`. It creates the `business_profiles` table and a public `logos` storage bucket (each business can only upload into its own folder).
 
 ## Accepting pledges
 
-Each pledge goes **Needs your answer → Accepted → Received** (or **Declined**). Organizers use the buttons under each pledge; the business is emailed at each step. Declined pledges are hidden from the public and don't count toward totals, wish lists or trophies; only received gifts count toward trophies and the supporters wall.
+Each pledge goes **Needs your answer → Accepted → Received** (or **Declined**). Organizers use the buttons under each pledge; the business is emailed at each step. Declined pledges are hidden from the public and don't count toward totals, wish lists or trophies; only received gifts count toward trophies and the thank-you wall.
 
 Setup: run `supabase/decisions.sql` after `business_profile.sql`.
 
@@ -214,7 +214,7 @@ On the dashboard, **Day-of sheet** opens a one-page printout for the event: deta
 
 ## Find
 
-The **Find** section lets anyone search organizations and businesses by town or name. Organizations come from organization pages and posted fundraisers; businesses from company profiles and the supporters wall. Organizers also see businesses that allow organizers to find them, and can filter by what they like to give.
+The **Find** section lets anyone search organizations and businesses by town or name. Organizations come from organization pages and posted fundraisers; businesses from company profiles and the thank-you wall. Organizers also see businesses that allow organizers to find them, and can filter by what they like to give.
 
 ### Search by ZIP code
 
@@ -235,6 +235,6 @@ Setup: run `supabase/zip_codes.sql` (any time after `org_pages.sql`) to add the 
 
 ## Gifts given offline
 
-Run `supabase/manual_gifts.sql` after `thank_yous.sql` and `organizer_org.sql`. Each fundraiser on the organizer dashboard then has an **Add a gift given offline** button for sponsors who gave in person, by check or cash, or dropped something off. The organizer picks what they gave from the same choices as the pledge form (a wish-list item such as gift baskets with how many, a category, a sponsor level, or Other), adds the value, and can tick **Already received** so the business shows on the supporters wall right away.
+Run `supabase/manual_gifts.sql` after `thank_yous.sql` and `organizer_org.sql`. Each fundraiser on the organizer dashboard then has an **Add a gift given offline** button for sponsors who gave in person, by check or cash, or dropped something off. The organizer picks what they gave from the same choices as the pledge form (a wish-list item such as gift baskets with how many, a category, a sponsor level, or Other), adds the value, and can tick **Already received** so the business shows on the thank-you wall right away.
 
 Add the business's email to send them an invitation to join. When they sign up (or sign in) as a business with that email, the gift moves into their account and counts toward their trophy. On the fundraiser's page these gifts are marked "Added by organizer" with **Email invite to join**, **Add email and invite** and **Remove** buttons. Thank-you emails for them go to the email the organizer entered.

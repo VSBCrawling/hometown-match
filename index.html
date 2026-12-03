@@ -18,8 +18,8 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0a5cff">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon.svg?v=202612030359" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon-192.png?v=202612030359">
+<link rel="icon" href="icon.svg?v=202612030402" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png?v=202612030402">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Hometown Match">
 <link rel="preload" as="image" href="main-street.webp" type="image/webp">
@@ -31,7 +31,7 @@
    PICTURE the "bridge": one row per kind of help, needs growing left in blue, offers growing right in amber
    COLOUR white ground, ink #14181f, charity blue #0a5cff, business amber #ffb400, match green #00a05a
    TYPE Figtree 800 + Figtree
-   LAYOUT title with live figures, bridge, toolbar, events, supporters wall, then Needs | Offers; stacked on phones */
+   LAYOUT title with live figures, bridge, toolbar, events, thank-you wall, then Needs | Offers; stacked on phones */
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0e1116);--ink:light-dark(#14181f,#eef1f6);--mute:light-dark(#5b6472,#9aa3b2);--rule:light-dark(#e3e6ec,#262c36);--panel:light-dark(#f5f7fa,#161b23);--blue:light-dark(#0a5cff,#5b8fff);--amber:light-dark(#e09d00,#ffb400);--amberbg:light-dark(#fff4d6,#2b2410);--bluebg:light-dark(#e8efff,#121c33);--green:light-dark(#00a05a,#35c784);--gold:light-dark(#b07800,#ffc940);--silver:light-dark(#6b7480,#b9c1cc);--bronze:light-dark(#9a5b2e,#d99566)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -427,9 +427,9 @@ a.rolechip{text-decoration:none}a.rolechip.admin:hover{background:#0a5cff}.navad
 </head>
 <body>
 <header class="nav"><div class="navin">
-  <a class="logo" href="#top"><img src="icon.svg?v=202612030359" alt="" width="36" height="36"><span>Hometown Match<small>Local fundraising</small></span></a>
+  <a class="logo" href="#top"><img src="icon.svg?v=202612030402" alt="" width="36" height="36"><span>Hometown Match<small>Local fundraising</small></span></a>
   <button type="button" class="menubtn" id="menuBtn" aria-expanded="false" aria-controls="navLinks" aria-label="Menu"><span></span><span></span><span></span></button>
-  <nav class="links" id="navLinks" aria-label="Sections"><a href="#fundraisers">Fundraisers</a><a href="#sponsorships">Sponsorships</a><a href="#supporters">Supporters</a><a href="#find">Find</a><a href="#board">Other needs</a><a href="#about">About</a></nav>
+  <nav class="links" id="navLinks" aria-label="Sections"><a href="#fundraisers">Fundraisers</a><a href="#sponsorships">Sponsorships</a><a href="#supporters">Thank-you wall</a><a href="#find">Find</a><a href="#board">Other needs</a><a href="#about">About</a></nav>
   <div class="authbar" id="authbar"></div>
 </div></header>
 
@@ -451,7 +451,7 @@ a.rolechip{text-decoration:none}a.rolechip.admin:hover{background:#0a5cff}.navad
 </div></div>
 
 <section class="band featured" id="featured" hidden><div class="wrap">
-  <div class="fhead"><h2>Thank you to our top supporters</h2><a href="#supporters">See all supporters</a></div>
+  <div class="fhead"><h2>Thank you to our top local businesses</h2><a href="#supporters">See the thank-you wall</a></div>
   <div class="frow" id="featuredList"></div>
 </div></section>
 
@@ -532,7 +532,7 @@ a.rolechip{text-decoration:none}a.rolechip.admin:hover{background:#0a5cff}.navad
   <div class="dash"><div id="profileCard"></div><div class="qalerts panel" hidden></div>
     <form id="bpForm" class="panel" hidden novalidate>
       <h2>Your company profile</h2>
-      <p class="note" style="margin:4px 0 14px">This is your public page. Organizers see it before inviting you, and everyone can open it from the supporters wall.</p>
+      <p class="note" style="margin:4px 0 14px">This is your public page. Organizers see it before inviting you, and everyone can open it from the thank-you wall.</p>
       <div class="logoedit"><div class="logoprev" id="bpLogoPrev"></div><div><label class="btn outline" style="display:inline-flex">Upload logo<input id="bpLogo" type="file" accept="image/png,image/jpeg,image/webp" hidden></label><button type="button" class="linkbtn" id="bpLogoRemove" style="margin-left:12px">Remove</button><p class="note" style="margin:6px 0 0">Square images look best. PNG, JPG or WebP.</p></div></div>
       <div class="grid2">
         <label>Business name *<input id="bpName" maxlength="80" autocomplete="organization"></label>
@@ -560,7 +560,7 @@ a.rolechip{text-decoration:none}a.rolechip.admin:hover{background:#0a5cff}.navad
   <ol class="how">
     <li><span class="num">1</span><div><h3>Organizers post</h3><p>Fundraisers with a wish list, season sponsor levels, and volunteer jobs for your families.</p></div></li>
     <li><span class="num">2</span><div><h3>Businesses pledge</h3><p>Gift baskets, food, a venue, services or a Gold, Silver or Bronze sponsorship.</p></div></li>
-    <li><span class="num">3</span><div><h3>Everyone is thanked</h3><p>Businesses earn trophies as their giving adds up, with free advertising on the supporters wall and home page.</p></div></li>
+    <li><span class="num">3</span><div><h3>Everyone is thanked</h3><p>Businesses earn trophies as their giving adds up, with free advertising on the thank-you wall and home page.</p></div></li>
   </ol>
 </div></section>
 
@@ -596,7 +596,7 @@ a.rolechip{text-decoration:none}a.rolechip.admin:hover{background:#0a5cff}.navad
       <div class="full" data-only="season"><b style="font-size:14px">Sponsor levels *</b><p class="note" style="margin:2px 0 8px">Name, price, how many spots (0 for no limit) and what each level gets.</p><div id="fTiers" class="shifts"></div><button type="button" class="ghost small" id="addTier" style="margin-top:8px">Add a level</button></div>
       <label>Contact (email or phone) *<input id="fContact" maxlength="120"></label>
       <div class="full" data-only="event"><b style="font-size:14px">Volunteer jobs for families (optional)</b><p class="note" style="margin:2px 0 8px">Only families you approve can sign up. Businesses and outsiders can't.</p><div id="fShifts" class="shifts"></div><button type="button" class="ghost small" id="addShift" style="margin-top:8px">Add a job</button></div>
-      <label class="full" data-only="event need">What supporters get<textarea id="fPerks" rows="2" maxlength="400" placeholder="e.g. Your name on the bingo cards, a thank-you on the night, and a spot on the supporters wall"></textarea></label>
+      <label class="full" data-only="event need">What businesses get<textarea id="fPerks" rows="2" maxlength="400" placeholder="e.g. Your name on the bingo cards, a thank-you on the night, and a spot on the thank-you wall"></textarea></label>
       <label class="full">Details<textarea id="fDetails" rows="3" maxlength="1200"></textarea></label>
     </div>
     <div class="row"><button type="submit" id="fSubmit" class="bn">Post</button><button type="button" class="ghost" id="fCancel">Cancel</button><span class="err" id="fErr"></span></div>
@@ -619,7 +619,7 @@ a.rolechip{text-decoration:none}a.rolechip.admin:hover{background:#0a5cff}.navad
 </div></section>
 
 <section class="band" id="supporters"><div class="wrap">
-  <div class="sechead"><div><h2>Our supporters</h2><p class="sub">Local businesses earn trophies as their confirmed giving adds up, and get more free advertising at each level.</p></div></div>
+  <div class="sechead"><div><h2>Thank-you wall</h2><p class="sub">A thank-you to the local businesses that have already given to fundraisers here. They earn trophies as their confirmed giving adds up, and get more free advertising at each level. Want to give? Pick a fundraiser or a sponsorship package.</p></div></div>
   <div class="legend" id="trophyLegend"></div>
   <div class="wall" id="wall"></div>
 </div></section>
@@ -656,7 +656,7 @@ a.rolechip{text-decoration:none}a.rolechip.admin:hover{background:#0a5cff}.navad
     <h2>About Hometown Match</h2>
     <p class="big">Every town has causes that need help and businesses that want to give. Hometown Match brings them together in one place.</p>
     <p>Schools, teams, charities and fundraising groups post what they need, from gift baskets for a bingo night to food vendors for a game day or sponsors for a whole season. Local businesses see exactly what is needed and pledge in a few taps. Families of each organization sign up to volunteer.</p>
-    <p>When a gift is confirmed, the business is thanked on the supporters wall, so the whole community can see who is giving back.</p>
+    <p>When a gift is confirmed, the business is thanked on the thank-you wall, so the whole community can see who is giving back.</p>
   </div>
   <div class="soon" id="alerts" data-for="guest business">
     <span class="pill">New</span>
@@ -679,7 +679,7 @@ a.rolechip{text-decoration:none}a.rolechip.admin:hover{background:#0a5cff}.navad
         <label class="full">Your usual gift<input id="pGift" maxlength="300" placeholder="e.g. A gift basket of baked goods and a $25 gift card"></label>
         <label>Usual value ($)<input id="pValue" type="number" min="0" step="1" inputmode="numeric"></label>
         <label>Website<input id="pWebsite" maxlength="120" placeholder="yourbusiness.com" inputmode="url"></label>
-        <label class="full">Tagline for the supporters wall<input id="pTagline" maxlength="90"></label>
+        <label class="full">Tagline for the thank-you wall<input id="pTagline" maxlength="90"></label>
         <label class="chk full"><input type="checkbox" id="pOn" checked>Email me when a matching fundraiser is posted</label>
         <label class="chk full"><input type="checkbox" id="pListed" checked>Let organizers find my business and invite me to fundraisers</label>
         <label hidden data-sms>Mobile number for text alerts<input id="pPhone" type="tel" maxlength="20" autocomplete="tel" placeholder="(555) 555-0123"></label>
@@ -695,13 +695,13 @@ a.rolechip{text-decoration:none}a.rolechip.admin:hover{background:#0a5cff}.navad
 <div class="overlay" id="bizView" hidden role="dialog" aria-modal="true" aria-labelledby="bizTitle"><div class="sheet" id="bizSheet"></div></div>
 
 <footer class="footer"><div class="wrap footin">
-  <div class="logo"><img src="icon.svg?v=202612030359" alt="" width="36" height="36"><span>Hometown Match<small>Local fundraising</small></span></div>
+  <div class="logo"><img src="icon.svg?v=202612030402" alt="" width="36" height="36"><span>Hometown Match<small>Local fundraising</small></span></div>
   <p>People helping people through fundraising.</p>
   <p class="small">Sponsorships and donations are arranged directly between businesses and organizers. To report a post, use its Report button.</p>
   <p class="small"><a href="/privacy/" style="color:#c9d4ec">Privacy Policy</a> · <a href="/terms/" style="color:#c9d4ec">Terms of Use</a> · <a href="mailto:hello@hometownmatch.org" style="color:#c9d4ec">hello@hometownmatch.org</a></p>
 </div></footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="config.js?v=202612030359"></script>
-<script src="app.js?v=202612030359"></script>
+<script src="config.js?v=202612030402"></script>
+<script src="app.js?v=202612030402"></script>
 </body>
 </html>

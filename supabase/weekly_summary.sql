@@ -54,7 +54,7 @@ begin
    where l.owner = p_owner and exists (select 1 from confirmations c where c.pledge_id = p.id)
      and not exists (select 1 from thank_yous t where t.pledge_id = p.id)
      and p.created_at > now() - interval '120 days';
-  if n > 0 then h := h || '<p>💌 <b>' || n || ' business' || case when n = 1 then '' else 'es' end || ' not thanked yet.</b> Use “Thank supporters” on your dashboard.</p>'; end if;
+  if n > 0 then h := h || '<p>💌 <b>' || n || ' business' || case when n = 1 then '' else 'es' end || ' not thanked yet.</b> Use “Send thank-yous” on your dashboard.</p>'; end if;
 
   -- Families waiting
   select count(*) into n from memberships where org_owner = p_owner and status = 'pending';

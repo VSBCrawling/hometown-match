@@ -47,7 +47,7 @@ begin
     body := html_escape(l.org) || ' won''t need your pledge for <b>' || html_escape(l.title) || '</b> this time. Thank you so much for offering to help. There are more local causes on Hometown Match that would love your support.';
   else
     subj := 'Thank you! ' || l.org || ' received your gift';
-    body := html_escape(l.org) || ' confirmed they received your gift for <b>' || html_escape(l.title) || '</b>. It now counts toward your Hometown Match trophy, and your business is thanked on the supporters wall.';
+    body := html_escape(l.org) || ' confirmed they received your gift for <b>' || html_escape(l.title) || '</b>. It now counts toward your Hometown Match trophy, and your business is thanked on the thank-you wall.';
   end if;
   select net.http_post(
     url := 'https://api.brevo.com/v3/smtp/email',
