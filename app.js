@@ -287,7 +287,7 @@ async function loadAll(){
     try{CO={};if(signed)for(const o of await q(sb.from('card_orders').select('*').neq('status','canceled').order('created_at').limit(2000)))CO[o.listing_id]=o}catch{CO={}}
     try{MGM=signed?Object.fromEntries((await q(sb.from('manual_gifts').select('*').limit(5000))).map(g=>[g.pledge_id,g])):{}}catch{MGM={}}
     try{BPF=Object.fromEntries((await q(sb.from('business_profiles').select('*').limit(2000))).map(b=>[b.owner,b]))}catch{BPF={}}
-    const firstRole=myRole===null;await loadPrefs();await loadRole();await loadApproval();if(goDash&&myRole){goDash=false;if(myRole==='organizer'&&(!location.hash||location.hash==='#top'))location.hash='#dash';if(myRole==='business'&&(!location.hash||location.hash==='#top')&&openInvites().length)setTimeout(()=>{location.hash='#invites';document.getElementById('invites')?.scrollIntoView({block:'start'})},300)}if(!loadedOnce){loadedOnce=true;routeBiz();routeListing();routeOrg();routeAuth()}
+    const firstRole=myRole===null;await loadPrefs();await loadRole();await loadApproval();if(goDash&&myRole){goDash=false;if(myRole==='organizer'&&(!location.hash||location.hash==='#top'))location.hash='#dash';if(myRole==='family'&&(!location.hash||location.hash==='#top')&&openVol().evs.length)setTimeout(()=>{location.hash='#volunteering';document.getElementById('volunteering')?.scrollIntoView({block:'start'})},300);if(myRole==='business'&&(!location.hash||location.hash==='#top')&&openInvites().length)setTimeout(()=>{location.hash='#invites';document.getElementById('invites')?.scrollIntoView({block:'start'})},300)}if(!loadedOnce){loadedOnce=true;routeBiz();routeListing();routeOrg();routeAuth()}
     if(myRole==='business'&&!claimedOnce){claimedOnce=true;try{const g=+(await q(sb.rpc('claim_manual_gifts')))||0;if(g>0){loadAll();status('Welcome! '+g+' gift'+(g>1?'s':'')+' an organizer recorded for your business '+(g>1?'are':'is')+' now in your account and count'+(g>1?'':'s')+' toward your trophy.')}}catch{}try{const n=await q(sb.rpc('claim_email_invites'));if(+n>0){loadAll();status('You have '+n+' new invitation'+(+n>1?'s':'')+' waiting below.')}}catch{}}
     if(myRole==='organizer'&&!claimedOnce){claimedOnce=true;try{const n=await q(sb.rpc('claim_co_organizer'));if(+n>0){loadAll();status('You\u2019ve joined the organizing team. The organization\u2019s fundraisers are now on your dashboard.')}}catch{}}
     if(myRole==='family'&&!claimedOnce){claimedOnce=true;try{const n=await q(sb.rpc('claim_family_invites'));if(+n>0){loadAll();status('You\u2019ve been added to '+(+n>1?n+' organizations':'your organization')+'. Pick a volunteer job below!')}}catch{}}if(!document.activeElement?.closest?.('[data-pform],[data-jform],[data-invpanel],[data-giftfor],[data-mailfor],[data-gaddrfor]'))render();if(firstRole&&myRole&&signed&&!tipShown){tipShown=true;roleTip()}tryDeep();
@@ -548,7 +548,22 @@ function renderInvites(){invBadge();
       ${i.note?`<div class="note2">“${esc(i.note)}”</div>`:''}
       <div class="dacts">${done?'':`<button type="button" class="btn primary" data-pledge="${esc(l.id)}">Help with one tap</button>`}<a class="btn outline" href="#l-${esc(l.id)}">See details</a></div></div>`}).join('');
 }
-function renderVol(){
+// Families: events from their organizations that still need them to pick a volunteer job.
+function openVol(){if(!me)return {evs:[],appr:[]};const appr=rows.memberships.filter(m=>m.member===me&&m.status==='approved');const owners=appr.map(m=>m.org_owner),mine=signups[me]||[];
+  return {appr,evs:LIST.filter(l=>owners.includes(l.uid)&&l.kind==='event'&&l.status!=='done'&&(l.eventDate||'')>=today&&(l.shifts||[]).length&&!mine.some(s=>s.eventId===l.id))}}
+let volNoticed=false;
+function volBadge(){const fam=!!me&&viewRole()==='family',o=fam?openVol():{evs:[],appr:[]},n=o.evs.length,b=n?` <span class="invn">${n}</span>`:'';
+  document.querySelectorAll('a[href="#volunteering"][data-for="family"]').forEach(a=>a.innerHTML='Your volunteering'+b);
+  let nl=document.getElementById('navVol');if(fam&&!nl){$('navLinks').insertAdjacentHTML('afterbegin','<a href="#volunteering" id="navVol" class="navdash">Volunteering</a>');nl=document.getElementById('navVol')}
+  if(nl){nl.hidden=!fam;nl.innerHTML='Volunteering'+b}
+  if(!fam||volNoticed)return;volNoticed=true;let seen={};try{seen=JSON.parse(localStorage.getItem('hm-vol-seen-'+me)||'{}')}catch{}
+  const newOrgs=o.appr.filter(m=>!(seen.o||[]).includes(m.org_owner)),newEvs=o.evs.filter(l=>!(seen.e||[]).includes(l.id));
+  try{localStorage.setItem('hm-vol-seen-'+me,JSON.stringify({o:o.appr.map(m=>m.org_owner),e:o.evs.map(l=>l.id).concat(seen.e||[]).slice(0,300)}))}catch{}
+  const first=!seen.o;let msg='';
+  if(newOrgs.length&&!first){const m=newOrgs[0],org=LIST.find(x=>x.uid===m.org_owner)?.org||'Your organization';msg=`You’re in! ${org} approved your family. `}
+  if(newEvs.length)msg+=newEvs.length===1?`${newEvs[0].org} needs volunteers for ${newEvs[0].title} on ${fmtDate(newEvs[0].eventDate)}. Pick a job under Your volunteering.`:`${newEvs.length} events need volunteers. Pick your jobs under Your volunteering.`;
+  if(msg)setTimeout(()=>status(msg.trim()),400)}
+function renderVol(){volBadge();
   if(viewRole()!=='family'){$('volList').innerHTML='';return}
   const mem=rows.memberships.filter(m=>m.member===me),appr=mem.filter(m=>m.status==='approved').map(m=>m.org_owner),pend=mem.filter(m=>m.status==='pending');
   const evs=LIST.filter(l=>appr.includes(l.uid)&&l.kind==='event'&&l.status!=='done'&&(l.eventDate||'')>=today).sort((a,b)=>a.eventDate.localeCompare(b.eventDate));
