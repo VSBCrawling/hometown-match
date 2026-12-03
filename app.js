@@ -260,7 +260,7 @@ async function loadAll(){
     try{renderAuth()}catch{}
     try{ADM=IS_ADMIN?await q(sb.rpc('admin_organizers')):[];REPORTS=IS_ADMIN?await q(sb.from('reports').select('*').order('created_at',{ascending:false}).limit(200)):[]}catch{ADM=[];REPORTS=[]}
     try{OINV=IS_ADMIN?await q(sb.from('organizer_invites').select('*').order('created_at',{ascending:false}).limit(300)):[]}catch{OINV=[]}
-    try{PEND=IS_ADMIN?await q(sb.rpc('admin_pending_invites')):[]}catch{PEND=[]}
+    PEND_ERR='';try{PEND=IS_ADMIN?await q(sb.rpc('admin_pending_invites')):[]}catch(e){PEND=[];PEND_ERR=e?.message||String(e)}
     try{ORGP=Object.fromEntries((await q(sb.from('org_profiles').select('*').limit(1000))).map(o=>[o.owner,o]))}catch{ORGP={}}
     try{TEAM=signed?await q(sb.from('co_organizers').select('*').limit(500)):[]}catch{TEAM=[]}
     try{ORGS=signed?await q(sb.from('organizations').select('*').eq('created_by',me).order('created_at')):[]}catch{ORGS=[]}
@@ -706,7 +706,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
 });
 
 // ── Organizer approval and admin ────────────────────────────────────────────
-let APPROVAL=null,IS_ADMIN=false,ADM=[],REPORTS=[],OINV=[],PEND=[];
+let APPROVAL=null,IS_ADMIN=false,ADM=[],REPORTS=[],OINV=[],PEND=[],PEND_ERR='';
 async function loadApproval(){APPROVAL=null;if(!me||myRole!=='organizer')return;try{const r=await q(sb.from('organizer_approvals').select('status').eq('user_id',me));APPROVAL=r[0]?.status||'pending'}catch{APPROVAL=null}
   if(APPROVAL==='pending'){try{if((await sb.rpc('claim_organizer_invite')).data===true){APPROVAL='approved';status('You\u2019re approved to post. Welcome to Hometown Match!')}}catch{}}}
 const canPost=()=>APPROVAL===null||APPROVAL==='approved'||(ACT&&ACT!==me);
@@ -723,7 +723,7 @@ function pendingCard(){const k='adm:pend',ago=d=>{const n=Math.floor((Date.now()
     return `<details class="pendgrp"${rows.length<=5?' open':''}><summary><b>${esc(title)}</b> <span class="dstat">${rows.length}</span> <span class="note">${esc(sub)}</span></summary>
       ${rows.map(r=>`<div class="req"><b>${esc(r.name||r.email)}</b><span class="note">${r.name&&r.email?esc(r.email)+' · ':''}${r.org?esc(r.org)+' · ':''}${kind==='business'&&r.detail?'for '+esc(r.detail)+' · ':''}${kind==='family request'&&r.detail?esc(r.detail)+' · ':''}${r.invited_by?'by '+esc(r.invited_by)+' · ':''}${esc(ago(r.created_at))}</span></div>`).join('')}</details>`}).join('');
   return `<div class="drow"><div class="dtop">${collBtn(k)}<div><h3>Pending invitations</h3><div class="dmeta">Everyone invited who hasn’t joined yet, across all organizations, and families waiting for an organizer’s answer.</div></div>${PEND.length?`<span class="dstat" style="background:#fff1d6;color:#8a4b00">${PEND.length} pending</span>`:''}</div>
-    <div data-collbody="${k}"${isColl(k)?' hidden':''}>${groups||'<div class="note2">Nothing pending. ✓</div>'}</div></div>`}
+    <div data-collbody="${k}"${isColl(k)?' hidden':''}>${PEND_ERR?`<div class="note2" style="color:#b42318">Couldn’t load the pending list: ${esc(PEND_ERR)}. Run supabase/admin_invites.sql, then supabase/multi_org.sql, in Supabase.</div>`:''}${groups||(PEND_ERR?'':'<div class="note2">Nothing pending. ✓</div>')}</div></div>`}
 function renderAdmin(){
   $('admin').hidden=!IS_ADMIN;if(!IS_ADMIN){$('adminList').innerHTML='';return}
   const pend=ADM.filter(o=>o.status==='pending'),done=ADM.filter(o=>o.status!=='pending');
