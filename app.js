@@ -656,7 +656,9 @@ function showBiz(uid){
   $('bizView').hidden=false;document.body.style.overflow='hidden';setTimeout(()=>$('bizSheet').querySelector('.bclose')?.focus(),30);
 }
 function closeBiz(){$('bizView').hidden=true;document.body.style.overflow='';if(/^#biz-/.test(location.hash))history.replaceState(null,'',location.pathname+location.search)}
-function routeBiz(){const su=location.hash.match(/^#signup-(business|family|organizer)$/);if(su){history.replaceState(null,'',location.pathname+location.search);if(!me){openAuth('up');const r=document.querySelector(`input[name=aRole][value=${su[1]}]`);if(r)r.checked=true}else if(su[1]==='family')location.hash='#volunteering';return}const m=location.hash.match(/^#biz-([\w-]{1,64})$/);if(m)showBiz(m[1])}
+function routeBiz(){const su=location.hash.match(/^#signup-(business|family|organizer)(?:&(.*))?$/);if(su){history.replaceState(null,'',location.pathname+location.search);if(!me){openAuth('up');const r=document.querySelector(`input[name=aRole][value=${su[1]}]`);if(r)r.checked=true;
+    const pr=new URLSearchParams(su[2]||''),em=(pr.get('e')||'').trim(),nm=(pr.get('n')||'').trim();if(em&&/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em))$('aEmail').value=em.slice(0,120);if(nm)$('aName').value=nm.slice(0,80);
+    if(em)setTimeout(()=>$('aPass').focus(),300)}else if(su[1]==='family')location.hash='#volunteering';return}const m=location.hash.match(/^#biz-([\w-]{1,64})$/);if(m)showBiz(m[1])}
 window.addEventListener('hashchange',()=>{if(!/^#biz-/.test(location.hash)&&!$('bizView').hidden)closeBiz();routeBiz()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('bizView').hidden)closeBiz()});
 $('bizView').addEventListener('click',e=>{if(e.target===$('bizView'))closeBiz()});

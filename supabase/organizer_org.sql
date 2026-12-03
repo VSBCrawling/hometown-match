@@ -31,3 +31,37 @@ select distinct i.claimed_by, left(trim(i.org), 80)
    and not exists (select 1 from organizations o where o.created_by = i.claimed_by and lower(o.name) = lower(trim(i.org)))
    and not exists (select 1 from org_profiles p where p.owner = i.claimed_by and lower(p.name) = lower(trim(i.org)))
    and not exists (select 1 from listings l where l.owner = i.claimed_by and lower(l.org) = lower(trim(i.org)));
+
+-- Invite emails: the sign-up link fills in the person's email and organization (or family / business) name.
+create or replace function public.url_enc(t text) returns text
+language plpgsql immutable as $$
+declare r text := ''; b bytea; c int;
+begin
+  if t is null then return null; end if;
+  b := convert_to(t, 'UTF8');
+  for i in 0 .. length(b) - 1 loop
+    c := get_byte(b, i);
+    if c between 48 and 57 or c between 65 and 90 or c between 97 and 122 or c in (45, 46, 95, 126, 64) then r := r || chr(c);
+    else r := r || '%' || upper(lpad(to_hex(c), 2, '0')); end if;
+  end loop;
+  return r;
+end $$;
+
+do $$
+declare x record; def text;
+begin
+  for x in select * from (values
+    ('on_organizer_invite', '''#signup-organizer" style=', '''#signup-organizer&e='' || public.url_enc(new.email) || coalesce(''&n='' || public.url_enc(nullif(trim(new.org), '''')), '''') || ''" style='),
+    ('on_co_organizer',     '''#signup-organizer" style=', '''#signup-organizer&e='' || public.url_enc(new.email) || coalesce(''&n='' || public.url_enc(org_name), '''') || ''" style='),
+    ('on_email_invite',     '''#signup-business" style=',  '''#signup-business&e='' || public.url_enc(new.email) || coalesce(''&n='' || public.url_enc(new.business_name), '''') || ''" style='),
+    ('on_family_invite',    '''#signup-family" style=',    '''#signup-family&e='' || public.url_enc(new.email) || coalesce(''&n='' || public.url_enc(new.family_name), '''') || ''" style=')
+  ) v(fn, marker, repl) loop
+    begin
+      def := pg_get_functiondef(('public.' || x.fn || '()')::regprocedure);
+      if position('url_enc' in def) = 0 and position(x.marker in def) > 0 then
+        execute replace(def, x.marker, x.repl);
+      end if;
+    exception when undefined_function then null;
+    end;
+  end loop;
+end $$;

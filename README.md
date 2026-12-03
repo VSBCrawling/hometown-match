@@ -170,7 +170,7 @@ Setup: run `supabase/org_pages.sql` after `organizer_approval.sql`.
 
 ## Organizers added with an organization name
 
-Run `supabase/organizer_org.sql` after `multi_org.sql` (and again after re-running `admin_invites.sql`). When an admin adds an organizer and fills in the organization, that organization is created for them, with them as chair, as soon as they sign up. Their dashboard opens straight into it. Running the file also fixes organizers who already signed up from such an invite.
+Run `supabase/organizer_org.sql` after `multi_org.sql` (and again after re-running `admin_invites.sql`). When an admin adds an organizer and fills in the organization, that organization is created for them, with them as chair, as soon as they sign up. Their dashboard opens straight into it. Running the file also fixes organizers who already signed up from such an invite, and makes the sign-up button in every invite email (organizer, co-organizer, business, family) fill in the email and name for the person.
 
 ## Admin page
 
