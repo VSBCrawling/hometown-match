@@ -194,7 +194,7 @@ Run `supabase/pending_cleanup.sql` (after `multi_org.sql`). Every row in the adm
 
 ## Weekly summary email
 
-Run `supabase/weekly_summary.sql` after `thank_yous.sql`. If it says it couldn't schedule, turn on **pg_cron** under Database > Extensions in Supabase and run it again. Every Monday at 13:13 UTC (8:13 am Eastern in winter, 9:13 am in summer) each organizer gets **one** email covering every organization they chair or help run: new pledges, pledges waiting for an answer, gifts to collect, businesses not thanked yet, families asking to join, and events in the next 30 days with open volunteer spots. Nothing is sent when there's no news. Organizers can turn it off with the **Weekly summary email** switch on their dashboard. To send one now (for a test), run `select public.send_weekly_summaries();`.
+Run `supabase/weekly_summary.sql` after `thank_yous.sql`. If it says it couldn't schedule, turn on **pg_cron** under Database > Extensions in Supabase and run it again. Every Monday at 13:13 UTC (8:13 am Eastern in winter, 9:13 am in summer) each organizer gets **one** email covering every organization they chair or help run: new pledges, pledges waiting for an answer, gifts to collect, businesses not thanked yet, families asking to join, and events in the next 30 days with open volunteer spots. Nothing is sent when there's no news. Organizers can turn it off with the **Weekly summary email** switch on their dashboard. To send a test to just one person, run `select public.send_weekly_summaries('their@email.com');` (with no email it sends to every organizer).
 
 ## Flyers and documents
 

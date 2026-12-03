@@ -82,12 +82,14 @@ revoke all on function public.org_week_summary(uuid) from public, anon, authenti
 
 -- Sends this week's summaries: one email per person, covering every organization they chair or help run.
 -- Called by the schedule below; returns how many emails went out.
-create or replace function public.send_weekly_summaries() returns int
+-- For a test, pass one email address: select public.send_weekly_summaries('you@example.com');
+drop function if exists public.send_weekly_summaries();
+create or replace function public.send_weekly_summaries(p_only_email text default null) returns int
 language plpgsql security definer set search_path = public as $$
 declare u record; o record; part text; body text; names text[]; n int := 0;
 begin
   for u in select distinct a.id, a.email from auth.users a
-            where a.email is not null and not exists (select 1 from summary_optout x where x.user_id = a.id)
+            where a.email is not null and (p_only_email is null or lower(a.email) = lower(trim(p_only_email))) and not exists (select 1 from summary_optout x where x.user_id = a.id)
               and exists (select 1 from listings l where l.kind <> 'offer'
                             and (l.owner = a.id
                                  or l.owner in (select g.id from organizations g where g.created_by = a.id)
@@ -118,7 +120,7 @@ begin
   end loop;
   return n;
 end $$;
-revoke all on function public.send_weekly_summaries() from public, anon, authenticated;
+revoke all on function public.send_weekly_summaries(text) from public, anon, authenticated;
 
 -- Every Monday at 13:13 UTC: 8:13 am Eastern in winter, 9:13 am in summer.
 do $$ begin
