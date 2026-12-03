@@ -268,3 +268,12 @@ Groundwork for mailed thank-you cards (run `supabase/mailing.sql` after `manual_
 ## Email functions are locked
 
 `supabase/lock_email_functions.sql` stops anyone calling the email helpers (`send_simple_email`, `email_admins`, `email_pledge_update`) through the API. Only other database functions can send email. Run it again after re-running any older SQL file that recreates those functions.
+
+## Mailed thank-you cards (paid service)
+
+Run `supabase/card_orders.sql` after `mailing.sql`.
+
+- On a fundraiser's thank-you panel, organizers click **Have Hometown Match mail our cards**, choose folded cards ($3.50) or postcards ($2.50), write the message and send the order. Minimum order $25. Prices are in `card_prices()` (SQL) and `CARD_PRICE` (app.js); change both together.
+- The order is saved in `card_orders` and emailed to site admins; the organizer gets a confirmation email.
+- Fulfilment is by hand for now: send a Square payment link, download the mailing list (CSV), send it to the print-and-mail company, then set the order's `status` to `invoiced`, `paid` and `mailed` (the organizer sees it on the panel).
+- One open order per fundraiser.

@@ -18,8 +18,8 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0a5cff">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon.svg?v=202612031540" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon-192.png?v=202612031540">
+<link rel="icon" href="icon.svg?v=202612031558" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png?v=202612031558">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Hometown Match">
 <link rel="preload" as="image" href="main-street.webp" type="image/webp">
@@ -454,6 +454,14 @@ body.dashpage #orgBar{position:sticky;top:calc(65px + env(safe-area-inset-top,0p
 .typromo .row{display:flex;gap:10px;flex-wrap:wrap}
 .typromo .pill{display:inline-block;background:#e8efff;color:#0a5cff;font-weight:700;font-size:13px;border-radius:999px;padding:3px 10px}
 @media(max-width:760px){.typromo .wrap{grid-template-columns:1fr}.tyart .crd b{font-size:20px}.tyart{height:235px;max-width:320px}.tybadge span{white-space:normal}}
+.crq{margin-top:12px;border:1px solid #c9dafc;background:#f3f7ff;border-radius:12px;padding:14px 16px}
+.crq.done{background:#effaf3;border-color:#b9e6c9}
+.crqstyles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.crqopt{display:flex;gap:10px;align-items:flex-start;background:#fff;border:1px solid var(--rule);border-radius:10px;padding:10px 12px;cursor:pointer}
+.crqopt:has(input:checked){border-color:#0a5cff;box-shadow:0 0 0 1px #0a5cff}
+.crqopt input{width:auto;margin-top:4px;flex:none}.crqopt span{display:flex;flex-direction:column}.crqopt small{color:var(--mute)}
+.crqsum{margin-top:10px}
+@media(max-width:520px){.crqstyles{grid-template-columns:1fr}}
 @media(max-width:760px){.how{grid-template-columns:1fr;gap:18px}.postgroup .btn{flex:1 1 auto}}
 @media(max-width:600px){.nav .authbar .btn.primary{display:none}.nav .authbar .rolechip,.nav .authbar .who{display:none}}
 @media(max-width:760px){.nav .authbar .who{max-width:14ch}}
@@ -462,7 +470,7 @@ body.dashpage #orgBar{position:sticky;top:calc(65px + env(safe-area-inset-top,0p
 </head>
 <body>
 <header class="nav"><div class="navin">
-  <a class="logo" href="#top"><img src="icon.svg?v=202612031540" alt="" width="36" height="36"><span>Hometown Match<small>Local fundraising</small></span></a>
+  <a class="logo" href="#top"><img src="icon.svg?v=202612031558" alt="" width="36" height="36"><span>Hometown Match<small>Local fundraising</small></span></a>
   <button type="button" class="menubtn" id="menuBtn" aria-expanded="false" aria-controls="navLinks" aria-label="Menu"><span></span><span></span><span></span></button>
   <nav class="links" id="navLinks" aria-label="Sections"><a href="#fundraisers">Fundraisers</a><a href="#sponsorships">Sponsorships</a><a href="#supporters">Thank-you wall</a><a href="#find">Find</a><a href="#board">Hometown help needed</a><a href="#about">About</a></nav>
   <div class="authbar" id="authbar"></div>
@@ -470,7 +478,7 @@ body.dashpage #orgBar{position:sticky;top:calc(65px + env(safe-area-inset-top,0p
 
 <section class="hero" id="top"><div class="wrap heroin">
   <div class="herotext">
-    <a class="tybadge" href="/thank-you-cards/" data-for="guest organizer"><b>New</b><span>Real thank-you cards for every business that gives</span></a>
+    <a class="tybadge" href="/thank-you-cards/" data-for="guest organizer"><b>New</b><span>We mail real thank-you cards to every business that gives</span></a>
     <h1>People helping people through fundraising</h1>
     <p class="lede">Hometown Match connects local charities, schools and teams with the businesses and families who want to help. Post a fundraiser, offer a gift basket, sponsor a season, or sign up to volunteer.</p>
     <div class="cta"><button class="btn primary" data-open="event" data-for="guest organizer">Post a fundraiser</button><a class="btn primary" href="#invites" data-for="business">Your invitations</a><a class="btn primary" href="#volunteering" data-for="family">Your volunteering</a><a class="btn light" href="#fundraisers">See fundraisers</a><a class="btn light" href="#alerts" data-for="guest business">Business? Get alerts</a></div>
@@ -597,23 +605,8 @@ body.dashpage #orgBar{position:sticky;top:calc(65px + env(safe-area-inset-top,0p
   <ol class="how">
     <li><span class="num">1</span><div><h3>Organizers post</h3><p>Fundraisers with a wish list, season sponsor levels, and volunteer jobs for your families.</p></div></li>
     <li><span class="num">2</span><div><h3>Businesses pledge</h3><p>Gift baskets, food, a venue, services or a Gold, Silver or Bronze sponsorship.</p></div></li>
-    <li><span class="num">3</span><div><h3>Everyone is thanked</h3><p>Businesses earn trophies as their giving adds up, with free advertising on the thank-you wall and home page. Organizers send personal thank-you emails in a few taps, and soon <a href="/thank-you-cards/">real thank-you cards mailed for you</a>.</p></div></li>
+    <li><span class="num">3</span><div><h3>Everyone is thanked</h3><p>Businesses earn trophies as their giving adds up, with free advertising on the thank-you wall and home page. Organizers send personal thank-you emails in a few taps, or have <a href="/thank-you-cards/">real thank-you cards mailed for them</a>.</p></div></li>
   </ol>
-</div></section>
-
-<section class="band typromo" data-for="guest organizer"><div class="wrap">
-  <a class="tyart" href="/thank-you-cards/" aria-label="See how thank-you cards work"><span class="env"><i></i><em>Main Street Bakery<br>12 Main St</em></span><span class="crd"><u>🏆</u><b>Thank you!</b><span>Your gift basket was the first one won all night.</span></span></a>
-  <div>
-    <span class="pill">New for organizers</span>
-    <h2>Thank-you cards that actually arrive</h2>
-    <p class="big" style="margin:0 0 12px">After your fundraiser, every business that gave can get a real card in the mail with your personal message. It's the reason they say yes again next year.</p>
-    <ul class="tyl">
-      <li>Mailing addresses are collected as gifts come in. No hunting them down.</li>
-      <li>Download a ready-made mailing list for every fundraiser today.</li>
-      <li>Coming soon: Hometown Match prints, stamps and mails the cards for you.</li>
-    </ul>
-    <div class="row"><a class="btn primary" href="/thank-you-cards/">See how it works</a><button class="btn outline" data-open="event" data-for="guest">Post a fundraiser</button></div>
-  </div>
 </div></section>
 
 <section class="band alt" id="post"><div class="wrap">
@@ -702,7 +695,7 @@ body.dashpage #orgBar{position:sticky;top:calc(65px + env(safe-area-inset-top,0p
     <h2>About Hometown Match</h2>
     <p class="big">Every town has causes that need help and businesses that want to give. Hometown Match brings them together in one place.</p>
     <p>Schools, teams, charities and fundraising groups post what they need, from gift baskets for a bingo night to food vendors for a game day or sponsors for a whole season. Local businesses see exactly what is needed and pledge in a few taps. Families of each organization sign up to volunteer.</p>
-    <p>When a gift is confirmed, the business is thanked on the thank-you wall, so the whole community can see who is giving back. Organizers can email every supporter a personal thank-you in one step, download a ready-to-use mailing list for thank-you cards, and soon have Hometown Match print and mail real cards for them. <a href="/thank-you-cards/">See how thank-you cards work</a>.</p>
+    <p>When a gift is confirmed, the business is thanked on the thank-you wall, so the whole community can see who is giving back. Organizers can email every supporter a personal thank-you in one step, download a ready-to-use mailing list for thank-you cards, or have Hometown Match print and mail real cards for them. <a href="/thank-you-cards/">See how thank-you cards work</a>.</p>
   </div>
   <div class="soon" id="alerts" data-for="guest business">
     <span class="pill">New</span>
@@ -736,18 +729,33 @@ body.dashpage #orgBar{position:sticky;top:calc(65px + env(safe-area-inset-top,0p
   </div>
 </div></section>
 
+<section class="band typromo" style="border-top:1px solid var(--rule)" data-for="guest organizer"><div class="wrap">
+  <a class="tyart" href="/thank-you-cards/" aria-label="See how thank-you cards work"><span class="env"><i></i><em>Main Street Bakery<br>12 Main St</em></span><span class="crd"><u>🏆</u><b>Thank you!</b><span>Your gift basket was the first one won all night.</span></span></a>
+  <div>
+    <span class="pill">Now available for organizers</span>
+    <h2>Thank-you cards that actually arrive</h2>
+    <p class="big" style="margin:0 0 12px">After your fundraiser, every business that gave can get a real card in the mail with your personal message. It's the reason they say yes again next year.</p>
+    <ul class="tyl">
+      <li>Mailing addresses are collected as gifts come in. No hunting them down.</li>
+      <li>We print, stamp and mail the cards for you, with your return address.</li>
+      <li>Postcards $2.50 or folded cards $3.50 each. Order from your fundraiser in a few clicks.</li>
+    </ul>
+    <div class="row"><a class="btn primary" href="/thank-you-cards/">See how it works</a></div>
+  </div>
+</div></section>
+
 <div class="overlay" id="orgView" hidden role="dialog" aria-modal="true" aria-labelledby="orgTitle"><div class="sheet wide" id="orgSheet"></div></div>
 <div class="overlay" id="qrView" hidden role="dialog" aria-modal="true" aria-labelledby="qrTitle"><div class="sheet narrow" id="qrSheet"></div></div>
 <div class="overlay" id="bizView" hidden role="dialog" aria-modal="true" aria-labelledby="bizTitle"><div class="sheet" id="bizSheet"></div></div>
 
 <footer class="footer"><div class="wrap footin">
-  <div class="logo"><img src="icon.svg?v=202612031540" alt="" width="36" height="36"><span>Hometown Match<small>Local fundraising</small></span></div>
+  <div class="logo"><img src="icon.svg?v=202612031558" alt="" width="36" height="36"><span>Hometown Match<small>Local fundraising</small></span></div>
   <p>People helping people through fundraising.</p>
   <p class="small">Sponsorships and donations are arranged directly between businesses and organizers. To report a post, use its Report button.</p>
   <p class="small"><a href="/thank-you-cards/" style="color:#c9d4ec">Thank-you cards</a> · <a href="/privacy/" style="color:#c9d4ec">Privacy Policy</a> · <a href="/terms/" style="color:#c9d4ec">Terms of Use</a> · <a href="mailto:hello@hometownmatch.org" style="color:#c9d4ec">hello@hometownmatch.org</a></p>
 </div></footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="config.js?v=202612031540"></script>
-<script src="app.js?v=202612031540"></script>
+<script src="config.js?v=202612031558"></script>
+<script src="app.js?v=202612031558"></script>
 </body>
 </html>

@@ -267,7 +267,7 @@ async function loadAll(){
     try{DEC=Object.fromEntries((await q(sb.from('pledge_decisions').select('pledge_id,status').limit(5000))).map(d=>[d.pledge_id,d.status]))}catch{DEC={}}
     shiftN_=Object.fromEntries(N.map(r=>[r.listing_id+'|'+r.shift_id,+r.n]));
     rebuild();status(signed?'':'Browsing as a guest. Sign in to post, pledge or volunteer.');
-    if(!document.activeElement?.closest?.('[data-pform],[data-jform],[data-giftfor],[data-mailfor],[data-gaddrfor]'))render();
+    if(!document.activeElement?.closest?.('[data-pform],[data-jform],[data-giftfor],[data-mailfor],[data-gaddrfor],[data-crqfor]'))render();
     try{INV=signed?await q(sb.from('invitations').select('*').limit(2000)):[]}catch{INV=[]}
     try{FI=signed&&myRole==='organizer'?await q(sb.from('family_invites').select('*').limit(2000)):[]}catch{FI=[]}
     try{IS_ADMIN=signed?((await sb.rpc('is_admin')).data===true):false}catch{IS_ADMIN=false}
@@ -284,6 +284,7 @@ async function loadAll(){
     setTeam();
     try{EI=signed?await q(sb.from('email_invites').select('*').limit(2000)):[]}catch{EI=[]}
     MAIL_OK=false;try{if(signed){MAIL=Object.fromEntries((await q(sb.from('mailing_addresses').select('*').limit(5000))).map(a=>[a.owner,a]));MAIL_OK=true}else MAIL={}}catch{MAIL={}}
+    try{CO={};if(signed)for(const o of await q(sb.from('card_orders').select('*').neq('status','canceled').order('created_at').limit(2000)))CO[o.listing_id]=o}catch{CO={}}
     try{MGM=signed?Object.fromEntries((await q(sb.from('manual_gifts').select('*').limit(5000))).map(g=>[g.pledge_id,g])):{}}catch{MGM={}}
     try{BPF=Object.fromEntries((await q(sb.from('business_profiles').select('*').limit(2000))).map(b=>[b.owner,b]))}catch{BPF={}}
     const firstRole=myRole===null;await loadPrefs();await loadRole();await loadApproval();if(goDash&&myRole){goDash=false;if(myRole==='organizer'&&(!location.hash||location.hash==='#top'))location.hash='#dash'}if(!loadedOnce){loadedOnce=true;routeBiz();routeListing();routeOrg();routeAuth()}
@@ -1161,7 +1162,7 @@ function thanksPanel(l,ps){const rows=ps.filter(p=>p.uid||MGM[p.id]?.email).sort
     <div class="note2" style="margin-bottom:10px">Each business gets this note by email, from ${esc(orgNameFor(l.uid))}, with their gift listed underneath. <b>{business}</b> is replaced with each business’s name, and replies come to you.</div>
     <textarea data-thxmsg rows="9" maxlength="3000" style="width:100%">${esc(thxDraft[l.id]??thanksNote(l))}</textarea>
     <div class="thxlist">${rows.map(p=>{const sent=THX[p.id];return `<label class="chk"><input type="checkbox" value="${esc(p.id)}"${p.state==='received'&&!sent?' checked':''}><span><b>${esc(BPF[p.uid]?.name||p.org)}</b> <span class="note">${p.tierName?esc(p.tierName)+' · ':''}${p.item?esc(p.item)+' · ':''}${+p.amount?money(+p.amount)+' · ':''}${p.state==='received'?'received':'not received yet'}${sent?' · <span class="tag g">Thanked '+esc(ago(sent))+'</span>':''}</span></span></label>`}).join('')}</div>
-    <div class="row" style="margin:10px 0 0"><button type="button" class="btn primary" data-thxsend="${esc(l.id)}">Send thank-yous</button><button type="button" class="btn outline" data-thxreset="${esc(l.id)}">Reset note</button><button type="button" class="btn outline" data-mailcsv="${esc(l.id)}">Download mailing list (CSV)</button><span class="err" data-thxerr></span></div></div>`}
+    <div class="row" style="margin:10px 0 0"><button type="button" class="btn primary" data-thxsend="${esc(l.id)}">Send thank-yous</button><button type="button" class="btn outline" data-thxreset="${esc(l.id)}">Reset note</button><button type="button" class="btn outline" data-mailcsv="${esc(l.id)}">Download mailing list (CSV)</button>${CO[l.id]?'':`<button type="button" class="btn ${CRQ===l.id?'primary':'outline'}" data-cardreq="${esc(l.id)}">📬 Have Hometown Match mail our cards</button>`}<span class="err" data-thxerr></span></div>${cardOrderBox(l)}</div>`}
 document.addEventListener('input',e=>{const m=e.target.closest&&e.target.closest('[data-thxmsg]');if(m)thxDraft[m.closest('[data-thxfor]').dataset.thxfor]=m.value});
 document.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;
   if(t.dataset.thanks){openThanks=openThanks===t.dataset.thanks?null:t.dataset.thanks;renderDash();return}
@@ -1330,6 +1331,41 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
     const csv=[head,...rows.map(r=>[r.business,r.attn,r.line1,r.line2,r.city,r.state,r.zip,r.gift,r.received?'yes':'no',r.from_org,r.from_line1,r.from_line2,r.from_city,r.from_state,r.from_zip])].map(x=>x.map(cell).join(',')).join('\r\n');
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+csv],{type:'text/csv'}));a.download='thank-you-mailing-list-'+slugify(l?.title||'fundraiser')+'.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);
     const miss=rows.filter(r=>!r.line1).length;status(`Mailing list downloaded: ${rows.length} business${rows.length===1?'':'es'}${miss?`, ${miss} still missing a mailing address`:''}.`);return}
+});
+
+// ── Mailed thank-you cards (paid service, fulfilled by Hometown Match) ─────────
+let CO={},CRQ=null;const crqDraft={},crqInfo={};
+const CARD_PRICE={postcard:2.5,folded:3.5,min:25},CARD_NAME={postcard:'Thank-you postcards',folded:'Folded cards in envelopes'};
+const CO_STATE={requested:'Order received. We’ll email you a payment link.',invoiced:'Payment link sent. Check your email.',paid:'Paid. Your cards are being printed.',mailed:'Mailed!'};
+const cardTotal=(n,st)=>Math.max(n*CARD_PRICE[st],CARD_PRICE.min);
+function cardOrderBox(l){const o=CO[l.id];
+  if(o)return `<div class="crq done"><b>📬 Thank-you cards: ${esc(CARD_NAME[o.style]||'Cards')}, ${o.cards} card${o.cards===1?'':'s'}, ${money(+o.total)}</b><div class="note2">${esc(CO_STATE[o.status]||o.status)} Questions? <a href="mailto:hello@hometownmatch.org?subject=Thank-you%20cards">hello@hometownmatch.org</a></div></div>`;
+  if(CRQ!==l.id)return '';const inf=crqInfo[l.id],d=crqDraft[l.id]||{};const st=d.style||'folded';
+  if(!inf)return '<div class="crq"><div class="note2">Counting businesses with a mailing address…</div></div>';
+  if(inf.err)return `<div class="crq"><div class="err">${esc(inf.err)}</div></div>`;
+  return `<div class="crq" data-crqfor="${esc(l.id)}"><h4 style="margin:0 0 4px">Have Hometown Match mail your thank-you cards</h4>
+    <div class="note2" style="margin-bottom:10px">We print your message on a real card, address it to each business, add postage and mail it, with your organization’s return address. <a href="/thank-you-cards/" target="_blank">How it works</a></div>
+    <div class="crqstyles">${['folded','postcard'].map(k=>`<label class="crqopt"><input type="radio" name="crqstyle-${esc(l.id)}" value="${k}"${st===k?' checked':''}><span><b>${CARD_NAME[k]}</b><small>$${CARD_PRICE[k].toFixed(2)} per card</small></span></label>`).join('')}</div>
+    <label style="display:block;margin-top:10px"><b style="font-size:14px">Your message</b> <span class="note">{business} is replaced with each business’s name</span>
+    <textarea data-crqmsg rows="7" maxlength="3000" style="width:100%">${esc(d.msg??thxDraft[l.id]??thanksNote(l))}</textarea></label>
+    <div class="crqsum" data-crqsum>${crqSum(inf,st)}</div>
+    <div class="row" style="margin:10px 0 0"><button type="button" class="btn primary" data-crqsend="${esc(l.id)}">Send my order</button><button type="button" class="btn outline" data-cardreq="${esc(l.id)}">Cancel</button><span class="err" data-crqerr></span></div>
+    <div class="note" style="margin-top:6px">Nothing is charged now. We’ll email you a secure Square payment link, and mail the cards once it’s paid.</div></div>`}
+function crqSum(inf,st){const t=cardTotal(inf.n,st);return `<b>${inf.n} card${inf.n===1?'':'s'}</b> × $${CARD_PRICE[st].toFixed(2)} = <b>$${t.toFixed(2)}</b>${inf.n*CARD_PRICE[st]<CARD_PRICE.min?` <span class="note">($${CARD_PRICE.min} minimum order)</span>`:''}${inf.miss?`<div class="note">${inf.miss} business${inf.miss===1?' has':'es have'} no mailing address yet and won’t get a card. Add addresses first if you can.</div>`:''}`}
+document.addEventListener('change',e=>{const r=e.target;if(!r.matches||!r.matches('[data-crqfor] input[type=radio]'))return;const box=r.closest('[data-crqfor]'),id=box.dataset.crqfor;(crqDraft[id]=crqDraft[id]||{}).style=r.value;box.querySelector('[data-crqsum]').innerHTML=crqSum(crqInfo[id],r.value)});
+document.addEventListener('input',e=>{const m=e.target.closest&&e.target.closest('[data-crqmsg]');if(m)(crqDraft[m.closest('[data-crqfor]').dataset.crqfor]=crqDraft[m.closest('[data-crqfor]').dataset.crqfor]||{}).msg=m.value});
+document.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.cardreq){const id=t.dataset.cardreq;if(CRQ===id){CRQ=null;renderDash();return}CRQ=id;delete crqInfo[id];renderDash();
+    const {data,error}=await sb.rpc('thank_you_mailing_list',{p_listing:id});
+    crqInfo[id]=error?{err:/thank_you_mailing_list/.test(error.message||'')?'Run supabase/mailing.sql in Supabase first.':error.message}:{n:(data||[]).filter(r=>r.line1).length,miss:(data||[]).filter(r=>!r.line1).length};
+    if(!error&&!crqInfo[id].n)crqInfo[id]={err:'None of the businesses that gave have a mailing address yet. Add addresses to your offline gifts, or ask businesses to add theirs, then try again.'};
+    renderDash();return}
+  if(t.dataset.crqsend){const id=t.dataset.crqsend,box=t.closest('[data-crqfor]'),er=box.querySelector('[data-crqerr]'),msg=box.querySelector('[data-crqmsg]').value.trim(),st=box.querySelector('input[type=radio]:checked')?.value||'folded',inf=crqInfo[id];
+    if(msg.length<10){er.textContent='Write a short thank-you message.';return}
+    if(!confirm(`Order ${inf.n} ${st==='postcard'?'postcard':'folded card'}${inf.n===1?'':'s'} for $${cardTotal(inf.n,st).toFixed(2)}? Nothing is charged now. We’ll email you a payment link.`))return;
+    t.disabled=true;er.textContent='Sending…';const {error}=await sb.rpc('request_mailed_cards',{p_listing:id,p_style:st,p_message:msg});
+    if(error){t.disabled=false;er.textContent=/request_mailed_cards/.test(error.message||'')?'Run supabase/card_orders.sql in Supabase first.':error.message;return}
+    CRQ=null;delete crqDraft[id];document.activeElement?.blur?.();await loadAll();status('Card order sent! We’ll email you a payment link shortly.');return}
 });
 
 // Links from other pages: /#signin opens sign-in, /#join opens sign-up (when signed out).
