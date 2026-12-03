@@ -10,7 +10,7 @@
 - [ ] Supabase Pro plan once real groups use the site (no pausing, daily backups).
 - [ ] App Store app (iPhone, and Android later): wrap the site in a native app (e.g. Capacitor) with push notifications for pledges, alerts and volunteer reminders. Needs an Apple Developer account ($99/year), app icons and screenshots, and App Store review.
 - [ ] Admin powers: post in any organization, and create an organization for someone else and make them its chair.
-- [ ] Event photos: a gallery after the event on the fundraiser and organization page.
+- [ ] Event photos (ON HOLD, privacy): a gallery after the event. Before building: most photos would show children, so it needs a parent photo-consent step, organizer-only uploads with review before anything is public, no names or tags on kids, location data stripped from photos, an option to keep galleries visible only to the organization's families, and a quick way to take a photo down on request.
 - [ ] Have a lawyer review the Privacy Policy and Terms of Use; add the legal operator name and governing state.
 
 ## Done
