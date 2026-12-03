@@ -263,3 +263,4 @@ Groundwork for mailed thank-you cards (run `supabase/mailing.sql` after `manual_
 - Offline gifts can carry a mailing address for businesses that aren't on the site yet.
 - Addresses are private: an organization's is seen by its organizers; a business's by the business, the organizers of fundraisers it gave to (through the mailing list) and site admins.
 - On a fundraiser's thank-you panel, organizers can **Download mailing list (CSV)**: every business that gave (not declined), its address, the gift, and the organization's return address. Ready for a mail merge now, and for a print-and-mail partner later (see TODO).
+- The public page **/thank-you-cards/** explains the feature to organizers (linked from "how it works", About and the footer). Links to `/#join` and `/#signin` open sign-up and sign-in on the home page.

@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Thank-You Cards · Hometown Match</title>
+<meta name="description" content="Real thank-you cards for every business that gave to your fundraiser. Hometown Match keeps the addresses, builds the mailing list, and soon prints and mails the cards for you.">
+<meta property="og:title" content="Thank-you cards that actually arrive · Hometown Match">
+<meta property="og:description" content="Every business that gave to your fundraiser gets a real card in the mail, with your personal message. Hometown Match does the work.">
+<meta property="og:image" content="https://hometownmatch.org/share.jpg?v=2">
+<meta property="og:url" content="https://hometownmatch.org/thank-you-cards/">
+<meta name="theme-color" content="#0a5cff">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Figtree:wght@700;800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#fff;--alt:#f6f8fb;--ink:#101828;--mute:#5d6b82;--rule:#e4e8ef;--blue:#0a5cff;--blue2:#e8f0ff;--gold:#f5b301;--cream:#fffaf0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 Inter,system-ui,-apple-system,sans-serif}
+a{color:var(--blue)}
+header{border-bottom:1px solid var(--rule);padding:14px max(5vw,16px);display:flex;align-items:center;justify-content:space-between;gap:12px}
+header a.home{display:inline-flex;align-items:center;gap:10px;color:var(--ink);text-decoration:none;font:800 19px Figtree,Inter,sans-serif}
+header img{border-radius:9px;box-shadow:0 0 0 1px var(--rule)}
+.wrap{max-width:1080px;margin:0 auto;padding:0 max(5vw,16px)}
+h1,h2,h3{font-family:Figtree,Inter,sans-serif;letter-spacing:-.02em}
+h1{font-weight:800;font-size:clamp(36px,6vw,58px);line-height:1.05;margin:0 0 16px}
+h2{font-weight:800;font-size:clamp(28px,4vw,38px);line-height:1.15;margin:0 0 12px}
+h3{font-weight:700;font-size:20px;line-height:1.3;margin:0 0 6px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:12px;font:700 16px Inter,sans-serif;text-decoration:none;border:2px solid var(--blue)}
+.btn.primary{background:var(--blue);color:#fff}
+.btn.outline{background:#fff;color:var(--blue)}
+.btn.sm{min-height:40px;padding:0 16px;font-size:15px}
+.pill{display:inline-block;background:var(--blue2);color:var(--blue);font:700 13px Inter,sans-serif;letter-spacing:.04em;text-transform:uppercase;border-radius:999px;padding:5px 12px;margin-bottom:14px}
+.pill.soon{background:#fff4d6;color:#8a5a00}
+.pill.now{background:#e3f7ea;color:#16794a}
+
+/* Hero */
+.hero{padding:56px 0 64px;background:linear-gradient(180deg,var(--blue2),#fff 85%)}
+.herogrid{display:grid;grid-template-columns:1.05fr .95fr;gap:48px;align-items:center}
+.lead{font-size:20px;color:#344054;margin:0 0 24px;max-width:34em}
+.ctas{display:flex;gap:12px;flex-wrap:wrap}
+
+/* The card illustration */
+.stage{position:relative;height:400px}
+.envelope{position:absolute;right:0;bottom:10px;width:78%;aspect-ratio:1.55;background:#f3ead8;border-radius:10px;box-shadow:0 18px 40px rgba(16,24,40,.16);transform:rotate(4deg);overflow:hidden}
+.envelope::before{content:"";position:absolute;inset:0;background:linear-gradient(155deg,transparent 49.6%,#e6d9bf 50%,transparent 50.4%),linear-gradient(25deg,transparent 49.6%,#e6d9bf 50%,transparent 50.4%)}
+.envelope .to{position:absolute;left:46%;top:46%;font:600 19px/1.25 Caveat,cursive;color:#2b2f3a}
+.envelope .stamp{position:absolute;right:16px;top:16px;width:54px;height:64px;background:var(--blue);border:4px dotted #fff;outline:2px solid var(--blue);display:grid;place-items:center;color:#fff;font:800 22px Figtree}
+.envelope .ret{position:absolute;left:18px;top:16px;font-size:12px;line-height:1.35;color:#5d6b82}
+.card{position:absolute;left:0;top:0;width:58%;aspect-ratio:.74;background:var(--cream);border-radius:8px;box-shadow:0 22px 48px rgba(16,24,40,.22);transform:rotate(-5deg);padding:26px 24px;display:flex;flex-direction:column}
+.card .crest{display:flex;align-items:center;gap:10px;font:800 15px Figtree;color:var(--blue)}
+.card .crest img{border-radius:8px}
+.card .ty{font:800 34px/1 Figtree;margin:18px 0 10px;color:var(--ink)}
+.card .note{font:600 22px/1.25 Caveat,cursive;color:#1d2a4a;flex:1}
+.card .sig{font:600 22px Caveat,cursive;color:#1d2a4a;text-align:right}
+.card .gold{position:absolute;right:-14px;top:-14px;width:58px;height:58px;border-radius:50%;background:var(--gold);display:grid;place-items:center;font-size:28px;box-shadow:0 6px 14px rgba(0,0,0,.15)}
+
+/* Sections */
+section.band{padding:64px 0}
+section.alt{background:var(--alt)}
+.center{text-align:center;max-width:720px;margin:0 auto 36px}
+.center p{color:var(--mute);font-size:18px;margin:0}
+.why{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.tile{background:#fff;border:1px solid var(--rule);border-radius:16px;padding:24px}
+.tile .ic{width:44px;height:44px;border-radius:12px;background:var(--blue2);display:grid;place-items:center;font-size:22px;margin-bottom:12px}
+.tile p{margin:0;color:#344054}
+.steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:20px;counter-reset:s}
+.steps li{counter-increment:s;position:relative;padding-top:56px}
+.steps li::before{content:counter(s);position:absolute;left:0;top:0;width:42px;height:42px;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center;font:800 19px Figtree}
+.steps p{margin:0;color:#344054}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.panel{background:#fff;border:1px solid var(--rule);border-radius:16px;padding:28px}
+.panel ul{margin:8px 0 0;padding-left:22px}.panel li{margin:6px 0}
+.panel.now{border-top:5px solid #16a34a}.panel.soon{border-top:5px solid var(--gold)}
+.quote{max-width:760px;margin:0 auto;text-align:center;font:600 clamp(28px,4vw,38px)/1.25 Caveat,cursive;color:#1d2a4a}
+.quote small{display:block;font:400 16px Inter,sans-serif;color:var(--mute);margin-top:12px}
+.faq{max-width:760px;margin:0 auto}
+.faq details{border-bottom:1px solid var(--rule);padding:16px 0}
+.faq summary{cursor:pointer;font:700 18px Figtree,Inter,sans-serif;list-style:none;display:flex;justify-content:space-between;gap:12px}
+.faq summary::after{content:"+";color:var(--blue);font-size:24px;line-height:1}
+.faq details[open] summary::after{content:"–"}
+.faq p{margin:10px 0 0;color:#344054}
+.final{background:var(--blue);color:#fff;text-align:center}
+.final h2{color:#fff}.final p{color:#dbe6ff;font-size:18px;margin:0 auto 24px;max-width:36em}
+.final .btn.primary{background:#fff;color:var(--blue);border-color:#fff}
+.final .btn.outline{background:transparent;color:#fff;border-color:#fff}
+.final .ctas{justify-content:center}
+footer{border-top:1px solid var(--rule);color:var(--mute);font-size:14px;padding:20px max(5vw,16px);text-align:center}
+
+@media(max-width:900px){
+  .herogrid{grid-template-columns:1fr;gap:28px}
+  .stage{height:360px;max-width:460px;width:100%;margin:0 auto}
+  .why{grid-template-columns:1fr}
+  .steps{grid-template-columns:1fr 1fr}
+  .split{grid-template-columns:1fr}
+}
+@media(max-width:520px){
+  .hero{padding:36px 0 44px}
+  .stage{height:300px}
+  .card{padding:18px 16px}.card .ty{font-size:26px;margin:12px 0 8px}.card .note,.card .sig{font-size:18px}
+  .envelope .to{font-size:17px;left:34%}.envelope .ret{font-size:10px}.envelope .stamp{width:42px;height:50px;font-size:17px}
+  .steps{grid-template-columns:1fr}
+  section.band{padding:48px 0}
+  header .btn{display:none}
+}
+</style>
+</head>
+<body>
+<header><a class="home" href="/"><img src="/icon.svg" alt="" width="32" height="32">Hometown Match</a><a class="btn primary sm" href="/#signin">Sign in</a></header>
+
+<section class="hero"><div class="wrap herogrid">
+  <div>
+    <span class="pill">New for organizers</span>
+    <h1>Thank-you cards that actually arrive.</h1>
+    <p class="lead">After your fundraiser, every business that gave gets a real card in the mail, with your personal message. No hunting for addresses, no stuffing envelopes, no stamps. Hometown Match does the work, so you can get back to your cause.</p>
+    <div class="ctas"><a class="btn primary" href="/#join">Start your organization</a><a class="btn outline" href="#how">See how it works</a></div>
+  </div>
+  <div class="stage" aria-hidden="true">
+    <div class="envelope">
+      <div class="ret">Warrington Little League<br>PO Box 5<br>Warrington, PA</div>
+      <div class="stamp">♥</div>
+      <div class="to">Main Street Bakery<br>12 Main St<br>Warrington, PA 18976</div>
+    </div>
+    <div class="card">
+      <span class="gold">🏆</span>
+      <div class="crest"><img src="/icon.svg" alt="" width="26" height="26">Spring Basket Bingo</div>
+      <div class="ty">Thank you!</div>
+      <div class="note">Your gift basket was the first one won all night. Our players couldn't do this without neighbors like you.</div>
+      <div class="sig">— The Little League families</div>
+    </div>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <div class="center"><h2>Why a real card matters</h2><p>An email is easy to miss. A card on the counter gets seen by staff and customers, and it's the reason a business says yes again next year.</p></div>
+  <div class="why">
+    <div class="tile"><div class="ic">💌</div><h3>Businesses feel appreciated</h3><p>A personal, mailed thank-you stands out from the stack of requests they get every week. It turns a one-time gift into a relationship.</p></div>
+    <div class="tile"><div class="ic">🔁</div><h3>They give again</h3><p>Sponsors who are thanked well come back. Thank-you cards are the simplest way to fill next season's wish list faster.</p></div>
+    <div class="tile"><div class="ic">⏱️</div><h3>Your volunteers save hours</h3><p>No collecting addresses, writing envelopes or buying stamps. What used to take a weekend takes a few minutes.</p></div>
+  </div>
+</div></section>
+
+<section class="band alt" id="how"><div class="wrap">
+  <div class="center"><h2>How it works</h2><p>The addresses are collected as gifts come in, so when the event ends, the cards are ready to go.</p></div>
+  <ol class="steps">
+    <li><h3>Addresses come in on their own</h3><p>Businesses add a mailing address once, the first time they give. For gifts you received off the site, you can add it yourself.</p></li>
+    <li><h3>Your event happens</h3><p>Gifts are confirmed as they arrive, and every business that gave lands on your thank-you list automatically.</p></li>
+    <li><h3>Write your message</h3><p>Add a personal note from your team. Each card is addressed to the business by name and lists what they gave.</p></li>
+    <li><h3>We print and mail</h3><p>Hometown Match sends every card through our print-and-mail partner, with your organization's return address on each envelope.</p></li>
+  </ol>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <div class="center"><h2>What's ready today, and what's next</h2><p>We're building this in steps. You can use the first part right now.</p></div>
+  <div class="split">
+    <div class="panel now">
+      <span class="pill now">Available now</span>
+      <h3>Everything you need to send cards yourself</h3>
+      <ul>
+        <li>Mailing addresses saved privately for your organization and for every business that gives</li>
+        <li>A <b>Download mailing list</b> button on each fundraiser, ready for any mail merge, label printer or print shop</li>
+        <li>Your return address and each business's gift included on every row</li>
+        <li>Personal thank-you emails to every supporter in a few taps</li>
+      </ul>
+    </div>
+    <div class="panel soon">
+      <span class="pill soon">Coming soon</span>
+      <h3>We print and mail them for you</h3>
+      <ul>
+        <li>Choose a card design and write your message</li>
+        <li>Preview the card before anything is sent</li>
+        <li>Pay for your cards online by card, priced per card sent</li>
+        <li>Printed, stamped and mailed for you</li>
+      </ul>
+    </div>
+  </div>
+</div></section>
+
+<section class="band alt"><div class="wrap">
+  <p class="quote">A card on the register says "we noticed" better than any email.<small>That's the thank-you we want every local business to get.</small></p>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <div class="center"><h2>Questions</h2></div>
+  <div class="faq">
+    <details><summary>Who can see the mailing addresses?</summary><p>Addresses are never public. Your organization's address is seen only by your own organizers. A business's address is seen by the business itself and by the organizers of fundraisers it gave to, so they can thank it. That's it.</p></details>
+    <details><summary>Why do I have to add a mailing address?</summary><p>It's the return address on your thank-you cards, so businesses know exactly who is thanking them. It's also how Hometown Match can reach your organization by mail if we ever need to.</p></details>
+    <details><summary>How much will mailed cards cost?</summary><p>Your organization pays per card sent, which covers printing, postage and the service. We'll post exact prices when mailing launches, and you'll always see the total before you pay. Downloading the mailing list is free.</p></details>
+    <details><summary>Can I send cards myself instead?</summary><p>Yes. Download the mailing list from your fundraiser's thank-you panel and use it with any mail merge, label printer or local print shop.</p></details>
+    <details><summary>What about gifts we received off the site?</summary><p>Record them as offline gifts on your dashboard and add the business's address. They'll be on your mailing list with everyone else, and the business gets an invite to join Hometown Match.</p></details>
+  </div>
+</div></section>
+
+<section class="band final"><div class="wrap">
+  <h2>Make every gift feel noticed.</h2>
+  <p>Post your fundraiser, collect gifts, and thank every business the way they deserve. Hometown Match is free for organizations and businesses.</p>
+  <div class="ctas"><a class="btn primary" href="/#join">Get started free</a><a class="btn outline" href="mailto:hello@hometownmatch.org?subject=Thank-you%20cards">Ask us a question</a></div>
+</div></section>
+
+<footer><a href="/">Home</a> · <a href="/privacy/">Privacy Policy</a> · <a href="/terms/">Terms of Use</a> · <a href="mailto:hello@hometownmatch.org">hello@hometownmatch.org</a></footer>
+</body>
+</html>
