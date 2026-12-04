@@ -32,19 +32,19 @@ language sql immutable as $$
                  '{gift}', html_escape(coalesce(nullif(p_gift, ''), 'your gift')))
 $$;
 
--- The letter (8.5x11, one page). Lob prints the recipient's address at the top of the page (address_placement
+-- The letter (8.5x11, one page). The organization's logo is the letterhead (top right; its name if there's no logo). Lob prints the recipient's address at the top of the page (address_placement
 -- top_first_page), so the letter body starts below it.
 create or replace function public.lob_letter_html(p_message text, p_business text, p_gift text, p_org text, p_logo text) returns text
 language sql immutable as $$
   select '<html><head><meta charset="UTF-8"><style>'
     || '@page{size:8.5in 11in;margin:0}*{box-sizing:border-box}body{margin:0;width:8.5in;height:11in;font-family:Georgia,serif;color:#101828}'
     || '.p{position:absolute;left:.85in;right:.85in;top:3.9in;bottom:.7in;font-size:13pt;line-height:1.5;overflow:hidden}'
-    || '.h{position:absolute;right:.85in;top:.6in;text-align:right;font-family:Arial,sans-serif;font-size:10pt;color:#5d6b82}'
-    || '.h img{max-height:.9in;max-width:2.2in;display:block;margin:0 0 6px auto}.h b{display:block;font-size:12pt;color:#101828}'
+    || '.h{position:absolute;right:.6in;top:.5in;width:3.2in;height:2.6in;display:flex;align-items:flex-start;justify-content:flex-end;font-family:Arial,sans-serif}'
+    || '.h img{max-width:3.2in;max-height:2.2in;object-fit:contain;display:block}.h b{font-size:16pt;color:#101828;text-align:right}'
     || '.m{white-space:pre-line}.g{margin-top:14pt;padding:8pt 12pt;border-left:3pt solid #0a5cff;background:#f2f6ff;font-family:Arial,sans-serif;font-size:11pt}'
     || '.f{position:absolute;left:.85in;right:.85in;bottom:.45in;text-align:center;font-family:Arial,sans-serif;font-size:8.5pt;color:#8a94a6}</style></head><body>'
-    || '<div class="h">' || case when coalesce(p_logo, '') ~ '^https://' then '<img src="' || html_escape(p_logo) || '">' else '' end
-    || '<b>' || html_escape(p_org) || '</b></div>'
+    || '<div class="h">' || case when coalesce(p_logo, '') ~ '^https://' then '<img src="' || html_escape(p_logo) || '" alt="">'
+                                 else '<b>' || html_escape(p_org) || '</b>' end || '</div>'
     || '<div class="p"><div class="m">' || public.lob_fill(p_message, p_business, p_gift) || '</div>'
     || case when p_message like '%{gift}%' or coalesce(p_gift, '') = '' then '' else '<div class="g"><b>Your gift:</b> ' || html_escape(p_gift) || '</div>' end
     || '</div><div class="f">Sent with Hometown Match · hometownmatch.org</div></body></html>'
