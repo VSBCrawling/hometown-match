@@ -62,7 +62,7 @@
 - [x] Live: production token, Location ID, `SQUARE_ENV=production`, production webhook. $1 live test paid and recorded.
 - Later, maybe: paid letter orders go straight to Lob (now they wait for an admin to press Send with Lob).
 
-## Advertising one-pager for local clubs (NEXT)
+## Advertising one-pager for local clubs (DONE Dec 4: PDF flyer made; next: send to local clubs)
 A printable, emailable one-page flyer that sells Hometown Match to local clubs, schools, teams and PTAs (organizers).
 - Headline + 3–4 benefits: post a fundraiser from a template in minutes; local businesses get alerts and pledge in one tap; families sign up to volunteer (organizer approves or auto-approve); thank-you letters mailed for you ($3.50) or mailing list ($19.99).
 - Show the templates (basket bingo, golf outing, 5K, soccer tournament, spaghetti dinner, …).
