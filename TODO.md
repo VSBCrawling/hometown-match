@@ -46,4 +46,3 @@ Pay on the spot for the $19.99 mailing list and $3.50 letters instead of emailed
 - Site: "Pay now" button opens Square's hosted checkout; returns to the dashboard.
 - Before starting, from the owner: a Square Developer account (developer.squareup.com) with an app for the business; its access token and webhook signature key added to Supabase by the owner (not pasted in chat).
 - Decide: paid letter orders go to Lob automatically, or wait in Admin for a manual "Send with Lob".
-- Also still open: handwriting font for letters (samples in Lob: Caveat, Homemade Apple, Patrick Hand). Every letter, or the organizer chooses Typed / Handwritten?

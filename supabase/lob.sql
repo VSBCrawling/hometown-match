@@ -8,7 +8,7 @@
 --   optional: select vault.create_secret('marketing', 'lob_use_type');  -- default is 'operational' (thank-you notes)
 --
 -- Admins then use Admin -> Thank-you card orders -> "Send with Lob" on a paid order.
--- Letters: one page, color, single-sided, First Class, in Lob's window envelope with the organization's return address.
+-- Letters: one page, color, single-sided, the message in a handwriting font (Patrick Hand), First Class, in Lob's window envelope with the organization's return address.
 -- The message's {business} and {gift} are filled in for each letter; if {gift} isn't used, a "Your gift" line is added.
 
 create table if not exists public.lob_sends (
@@ -90,7 +90,7 @@ begin
                 'address_zip', r.zip, 'address_country', 'US')),
         'from', jsonb_strip_nulls(jsonb_build_object('name', left(r.from_org, 40), 'address_line1', r.from_line1, 'address_line2', nullif(r.from_line2, ''),
                 'address_city', r.from_city, 'address_state', r.from_state, 'address_zip', r.from_zip, 'address_country', 'US')),
-        'file', public.lob_letter_html(o.message, r.business, r.gift, r.from_org, logo),
+        'file', public.lob_letter_html(o.message, r.business, r.gift, r.from_org, logo, 'Patrick Hand'),
         'color', true,
         'double_sided', false,
         'address_placement', 'top_first_page',
