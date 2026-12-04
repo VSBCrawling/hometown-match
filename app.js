@@ -289,6 +289,7 @@ async function loadAll(){
     setTeam();
     try{EI=signed?await q(sb.from('email_invites').select('*').limit(2000)):[]}catch{EI=[]}
     MAIL_OK=false;try{if(signed){MAIL=Object.fromEntries((await q(sb.from('mailing_addresses').select('*').limit(5000))).map(a=>[a.owner,a]));MAIL_OK=true}else MAIL={}}catch{MAIL={}}
+    try{CSVP={};if(signed)for(const c of await q(sb.from('csv_purchases').select('*').limit(2000)))CSVP[c.listing_id]=c}catch{CSVP={}}
     try{CO={};if(signed)for(const o of await q(sb.from('card_orders').select('*').neq('status','canceled').order('created_at').limit(2000)))CO[o.listing_id]=o}catch{CO={}}
     try{MGM=signed?Object.fromEntries((await q(sb.from('manual_gifts').select('*').limit(5000))).map(g=>[g.pledge_id,g])):{}}catch{MGM={}}
     try{BPF=Object.fromEntries((await q(sb.from('business_profiles').select('*').limit(2000))).map(b=>[b.owner,b]))}catch{BPF={}}
@@ -856,6 +857,7 @@ function renderAdmin(){
     <div class="drow"><div class="dtop">${collBtn('adm:reps')}<div><h3>Reported posts</h3><div class="dmeta">Look at the post, then remove it or dismiss the report.</div></div>${REPORTS.length?`<span class="dstat" style="background:#fff1d6;color:#8a4b00">${REPORTS.length} open</span>`:''}</div><div data-collbody="adm:reps"${isColl('adm:reps')?' hidden':''}>${reps||'<div class="note2">No reports. ✓</div>'}</div></div>
     ${peopleCard()}
     ${orgsCard()}
+    ${cardOrdersCard()}
     ${pendingCard()}
     <div class="drow"><div class="dtop">${collBtn('adm:add')}<div><h3>Add an organizer</h3><div class="dmeta">They get an email invitation and are approved automatically when they sign up as an Organizer with that email.</div></div>${OINV.filter(i=>!i.claimed_by).length?`<span class="dstat">${OINV.filter(i=>!i.claimed_by).length} invited</span>`:''}</div>
       <div data-collbody="adm:add"${isColl('adm:add')?' hidden':''}>
@@ -1215,7 +1217,7 @@ function thanksPanel(l,ps){const rows=ps.filter(p=>p.uid||MGM[p.id]?.email).sort
     <div class="note2" style="margin-bottom:10px">Each business gets this note by email, from ${esc(orgNameFor(l.uid))}, with their gift listed underneath. <b>{business}</b> is replaced with each business’s name, and replies come to you.</div>
     <textarea data-thxmsg rows="9" maxlength="3000" style="width:100%">${esc(thxDraft[l.id]??thanksNote(l))}</textarea>
     <div class="thxlist">${rows.map(p=>{const sent=THX[p.id];return `<label class="chk"><input type="checkbox" value="${esc(p.id)}"${p.state==='received'&&!sent?' checked':''}><span><b>${esc(BPF[p.uid]?.name||p.org)}</b> <span class="note">${p.tierName?esc(p.tierName)+' · ':''}${p.item?esc(p.item)+' · ':''}${+p.amount?money(+p.amount)+' · ':''}${p.state==='received'?'received':'not received yet'}${sent?' · <span class="tag g">Thanked '+esc(ago(sent))+'</span>':''}</span></span></label>`}).join('')}</div>
-    <div class="row" style="margin:10px 0 0"><button type="button" class="btn primary" data-thxsend="${esc(l.id)}">Send thank-yous</button><button type="button" class="btn outline" data-thxreset="${esc(l.id)}">Reset note</button><button type="button" class="btn outline" data-mailcsv="${esc(l.id)}">Download mailing list (CSV)</button>${CO[l.id]?'':`<button type="button" class="btn ${CRQ===l.id?'primary':'outline'}" data-cardreq="${esc(l.id)}">📬 Have Hometown Match mail our cards</button>`}<span class="err" data-thxerr></span></div>${cardOrderBox(l)}</div>`}
+    <div class="row" style="margin:10px 0 0"><button type="button" class="btn primary" data-thxsend="${esc(l.id)}">Send thank-yous</button><button type="button" class="btn outline" data-thxreset="${esc(l.id)}">Reset note</button><button type="button" class="btn outline" data-mailcsv="${esc(l.id)}">${csvUnlocked(l.id)?'Download mailing list (CSV)':'Mailing list (CSV) · $'+CSV_PRICE.toFixed(2)}</button>${CO[l.id]?'':`<button type="button" class="btn ${CRQ===l.id?'primary':'outline'}" data-cardreq="${esc(l.id)}">📬 Have Hometown Match mail our cards</button>`}<span class="err" data-thxerr></span></div>${csvBox(l)}${cardOrderBox(l)}</div>`}
 document.addEventListener('input',e=>{const m=e.target.closest&&e.target.closest('[data-thxmsg]');if(m)thxDraft[m.closest('[data-thxfor]').dataset.thxfor]=m.value});
 document.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;
   if(t.dataset.thanks){openThanks=openThanks===t.dataset.thanks?null:t.dataset.thanks;renderDash();return}
@@ -1399,13 +1401,14 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
     const v=r.val||{};const {error}=await sb.rpc('set_manual_gift_address',{p_pledge:id,p_line1:v.line1||null,p_line2:v.line2||null,p_city:v.city||null,p_state:v.state||null,p_zip:v.zip||null});
     if(error){er.textContent=/set_manual_gift_address/.test(error.message||'')?'Run supabase/mailing.sql in Supabase first.':error.message;return}
     ADDRP.delete(id);status('Mailing address saved.');loadAll();return}
+  if(t.dataset.mailcsv&&!csvUnlocked(t.dataset.mailcsv)){CSVOPEN=CSVOPEN===t.dataset.mailcsv?null:t.dataset.mailcsv;renderDash();return}
   if(t.dataset.mailcsv){const l=LIST.find(x=>x.id===t.dataset.mailcsv);t.disabled=true;const {data,error}=await sb.rpc('thank_you_mailing_list',{p_listing:t.dataset.mailcsv});t.disabled=false;
     if(error){status(/thank_you_mailing_list/.test(error.message||'')?'Run supabase/mailing.sql in Supabase first.':'Could not make the list: '+error.message);return}
     const rows=data||[],cell=v=>{v=v==null?'':String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
     const head=['Business','Attention','Address 1','Address 2','City','State','ZIP','Gift','Received','From','From address 1','From address 2','From city','From state','From ZIP'];
     const csv=[head,...rows.map(r=>[r.business,r.attn,r.line1,r.line2,r.city,r.state,r.zip,r.gift,r.received?'yes':'no',r.from_org,r.from_line1,r.from_line2,r.from_city,r.from_state,r.from_zip])].map(x=>x.map(cell).join(',')).join('\r\n');
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+csv],{type:'text/csv'}));a.download='thank-you-mailing-list-'+slugify(l?.title||'fundraiser')+'.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);
-    const miss=rows.filter(r=>!r.line1).length;status(`Mailing list downloaded: ${rows.length} business${rows.length===1?'':'es'}${miss?`, ${miss} still missing a mailing address`:''}.`);return}
+    const miss=rows.filter(r=>!(r.line1||r.has_address)).length;status(`Mailing list downloaded: ${rows.length} business${rows.length===1?'':'es'}${miss?`, ${miss} still missing a mailing address`:''}.`);return}
 });
 
 // ── Mailed thank-you cards (paid service, fulfilled by Hometown Match) ─────────
@@ -1421,7 +1424,7 @@ function cardOrderBox(l){const o=CO[l.id];
   return `<div class="crq" data-crqfor="${esc(l.id)}"><h4 style="margin:0 0 4px">Have Hometown Match mail your thank-you cards</h4>
     <div class="note2" style="margin-bottom:10px">We print your message on a real card, address it to each business, add postage and mail it, with your organization’s return address. <a href="/thank-you-cards/" target="_blank">How it works</a></div>
     <div class="crqstyles">${['folded','postcard'].map(k=>`<label class="crqopt"><input type="radio" name="crqstyle-${esc(l.id)}" value="${k}"${st===k?' checked':''}><span><b>${CARD_NAME[k]}</b><small>$${CARD_PRICE[k].toFixed(2)} per card</small></span></label>`).join('')}</div>
-    <label style="display:block;margin-top:10px"><b style="font-size:14px">Your message</b> <span class="note">{business} is replaced with each business’s name</span>
+    <label style="display:block;margin-top:10px"><b style="font-size:14px">Your message</b> <span class="note">{business} and {gift} are filled in for each business</span>
     <textarea data-crqmsg rows="7" maxlength="3000" style="width:100%">${esc(d.msg??thxDraft[l.id]??thanksNote(l))}</textarea></label>
     <div class="crqsum" data-crqsum>${crqSum(inf,st)}</div>
     <div class="row" style="margin:10px 0 0"><button type="button" class="btn primary" data-crqsend="${esc(l.id)}">Send my order</button><button type="button" class="btn outline" data-cardreq="${esc(l.id)}">Cancel</button><span class="err" data-crqerr></span></div>
@@ -1432,7 +1435,7 @@ document.addEventListener('input',e=>{const m=e.target.closest&&e.target.closest
 document.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;
   if(t.dataset.cardreq){const id=t.dataset.cardreq;if(CRQ===id){CRQ=null;renderDash();return}CRQ=id;delete crqInfo[id];renderDash();
     const {data,error}=await sb.rpc('thank_you_mailing_list',{p_listing:id});
-    crqInfo[id]=error?{err:/thank_you_mailing_list/.test(error.message||'')?'Run supabase/mailing.sql in Supabase first.':error.message}:{n:(data||[]).filter(r=>r.line1).length,miss:(data||[]).filter(r=>!r.line1).length};
+    crqInfo[id]=error?{err:/thank_you_mailing_list/.test(error.message||'')?'Run supabase/mailing.sql in Supabase first.':error.message}:{n:(data||[]).filter(r=>r.line1||r.has_address).length,miss:(data||[]).filter(r=>!(r.line1||r.has_address)).length};
     if(!error&&!crqInfo[id].n)crqInfo[id]={err:'None of the businesses that gave have a mailing address yet. Add addresses to your offline gifts, or ask businesses to add theirs, then try again.'};
     renderDash();return}
   if(t.dataset.crqsend){const id=t.dataset.crqsend,box=t.closest('[data-crqfor]'),er=box.querySelector('[data-crqerr]'),msg=box.querySelector('[data-crqmsg]').value.trim(),st=box.querySelector('input[type=radio]:checked')?.value||'folded',inf=crqInfo[id];
@@ -1479,6 +1482,62 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-sudo
   if(error){status(/decide_signup/.test(error.message||'')?'Run supabase/volunteer_approval.sql in Supabase first.':'Couldn’t do that: '+error.message);return}
   const r=rows.signups.find(x=>x.id===t.dataset.sudo);if(r)r.status=data||(ok?'approved':'declined');rebuild();render();
   setTimeout(()=>status(ok?`${r?.family||'They'} ${r?.family?'is':'are'} approved. We emailed them.`:`Declined. We let ${r?.family||'them'} know, and the spot is open again.`),0);loadAll()});
+// ── Thank-you mailing list (CSV): $19.99 per fundraiser, free with a paid card order ──
+let CSVP={},CSVOPEN=null;const CSV_PRICE=19.99;
+function csvUnlocked(id){const c=CSVP[id],o=CO[id];return IS_ADMIN||c&&(c.status==='paid'||c.status==='free')||o&&(o.status==='paid'||o.status==='mailed')}
+function csvBox(l){if(CSVOPEN!==l.id||csvUnlocked(l.id))return '';const c=CSVP[l.id];
+  if(c&&c.status==='requested')return `<div class="crq"><b>Mailing list: waiting for payment ($${(+c.price).toFixed(2)})</b><div class="note2">${c.link?`<a class="btn primary" href="${esc(c.link)}" target="_blank" rel="noopener">Pay $${(+c.price).toFixed(2)} with Square</a> `:''}We’ll email you ${c.link?'as soon as your payment comes through':'a secure Square payment link'}. The download unlocks once it’s paid. Questions? <a href="mailto:hello@hometownmatch.org?subject=Mailing%20list">hello@hometownmatch.org</a></div></div>`;
+  return `<div class="crq"><h4 style="margin:0 0 4px">Get the thank-you mailing list</h4>
+    <div class="note2">A spreadsheet (CSV) of every business that gave: name, mailing address and exactly what they gave, plus your return address. Ready for a mail merge, label printing or a mailing service. <b>$${CSV_PRICE.toFixed(2)}</b> for this fundraiser. Free if you have us mail your cards.</div>
+    <div class="row" style="margin:10px 0 0"><button type="button" class="btn primary" data-csvbuy="${esc(l.id)}">Buy the mailing list · $${CSV_PRICE.toFixed(2)}</button><button type="button" class="btn outline" data-mailcsv="${esc(l.id)}">Not now</button><span class="err" data-csverr></span></div></div>`}
+document.addEventListener('click',async e=>{const t=e.target.closest('[data-csvbuy]');if(!t)return;const id=t.dataset.csvbuy;t.disabled=true;
+  const {data,error}=await sb.rpc('request_mailing_list',{p_listing:id});t.disabled=false;
+  if(error){const er=t.parentNode.querySelector('[data-csverr]');if(er)er.textContent=/request_mailing_list/.test(error.message||'')?'Run supabase/mailing_list_purchase.sql in Supabase first.':error.message;return}
+  CSVP[id]={...(CSVP[id]||{}),listing_id:id,status:data?.status||'requested',price:data?.price||CSV_PRICE,link:data?.link||null};renderDash();
+  setTimeout(()=>status(data?.status==='paid'?'It’s already unlocked. Tap Download mailing list.':data?.link?'Order placed. Pay with the Square button and we’ll unlock your list.':'Order placed. We’ll email you a secure payment link.'),0);
+  if(data?.link)window.open(data.link,'_blank','noopener')});
+
+// ── Admin: thank-you card orders, mailing list purchases, and sending cards through Lob ──
+const LOBR={};
+function cardOrdersCard(){const k='adm:cards',os=Object.values(CO).sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at))),cs=Object.values(CSVP).filter(c=>c.status!=='canceled').sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at)));
+  const open=os.filter(o=>o.status==='requested'||o.status==='invoiced'||o.status==='paid').length+cs.filter(c=>c.status==='requested').length;
+  const lt=id=>{const l=LIST.find(x=>x.id===id);return l?`<a class="plink" href="#l-${esc(l.id)}">${esc(l.title)}</a> · ${esc(l.org)}`:'(fundraiser removed)'};
+  const ST=['requested','invoiced','paid','mailed','canceled'];
+  const res=o=>{const r=LOBR[o.id];if(!r)return '';if(r.err)return `<div class="err">${esc(r.err)}</div>`;if(!r.rows.length)return '<div class="note2">Nothing sent to Lob yet.</div>';
+    const c=x=>r.rows.filter(y=>y.state===x).length;
+    return `<div class="note2"><b>Lob:</b> ${c('accepted')} accepted · ${c('sending')} sending · ${c('failed')} failed${r.rows.some(y=>y.test_mode)?' <span class="tag amb">test key: nothing printed</span>':''}</div>${r.rows.map(y=>`<div class="note">${esc(y.business)}${y.gift?' ('+esc(y.gift)+')':''}: <b>${esc(y.state)}</b>${y.detail?' · '+esc(y.detail):''}</div>`).join('')}`};
+  return `<div class="drow"><div class="dtop">${collBtn(k)}<div><h3>Thank-you card orders</h3><div class="dmeta">Send a Square payment link, mark it paid, then <b>Send with Lob</b> (one card per business, personalized with what they gave) or download the CSV for Lob’s campaign upload.</div></div>${open?`<span class="dstat" style="background:#fff1d6;color:#8a4b00">${open} open</span>`:''}</div>
+    <div data-collbody="${k}"${isColl(k)?' hidden':''}>
+    ${os.map(o=>`<div class="req" style="flex-wrap:wrap"><div class="umain"><b>${esc(CARD_NAME[o.style]||o.style)} · ${o.cards} card${o.cards===1?'':'s'} · ${money(+o.total)}</b><span class="note">${lt(o.listing_id)} · ordered ${esc(new Date(o.created_at).toLocaleDateString())}</span></div>
+      <div class="uact"><select data-costatus="${esc(o.id)}" aria-label="Order status">${ST.map(s=>`<option value="${s}"${o.status===s?' selected':''}>${s[0].toUpperCase()+s.slice(1)}</option>`).join('')}</select>
+      <button type="button" class="ghost small" data-lobcsv="${esc(o.id)}">Lob CSV</button>${o.status==='paid'||o.status==='mailed'?`<button type="button" class="bn small" data-lobsend="${esc(o.id)}">Send with Lob</button>`:''}<button type="button" class="ghost small" data-lobres="${esc(o.id)}">Lob results</button></div>
+      <div style="flex-basis:100%">${res(o)}</div></div>`).join('')||'<div class="note2">No card orders yet.</div>'}
+    <h4 style="margin:14px 0 4px">Mailing list purchases ($${CSV_PRICE.toFixed(2)})</h4>
+    ${cs.map(c=>`<div class="req"><div class="umain"><b>${lt(c.listing_id)}</b><span class="note">$${(+c.price).toFixed(2)} · ${esc(new Date(c.created_at).toLocaleDateString())}</span></div><div class="uact">${c.status==='requested'?`<span class="tag amb">Waiting for payment</span><button type="button" class="bn small" data-csvset="${esc(c.id)}" data-st="paid">Mark paid</button><button type="button" class="ghost small" data-csvset="${esc(c.id)}" data-st="free">Give free</button><button type="button" class="ghost small" data-csvset="${esc(c.id)}" data-st="canceled">Cancel</button>`:`<span class="tag g">${c.status==='free'?'Free':'Paid'}</span>`}</div></div>`).join('')||'<div class="note2">No mailing list purchases yet.</div>'}
+    </div></div>`}
+document.addEventListener('change',async e=>{const s=e.target.closest&&e.target.closest('[data-costatus]');if(!s)return;const o=Object.values(CO).find(x=>x.id===s.dataset.costatus);
+  if(!confirm(`Change this order to “${s.value}”?`)){s.value=o?.status||s.value;return}
+  const {error}=await sb.from('card_orders').update({status:s.value}).eq('id',s.dataset.costatus);if(error){status('Couldn’t change it: '+error.message);s.value=o?.status;return}
+  if(o)o.status=s.value;renderAdmin();setTimeout(()=>status('Order updated.'),0)});
+document.addEventListener('click',async e=>{const t=e.target.closest('[data-lobsend],[data-lobres],[data-lobcsv],[data-csvset]');if(!t)return;
+  const miss=m=>/admin_lob|admin_set_csv/.test(m||'')&&/function|schema cache/i.test(m||'');
+  if(t.dataset.csvset){t.disabled=true;const {error}=await sb.rpc('admin_set_csv_purchase',{p_id:t.dataset.csvset,p_status:t.dataset.st});t.disabled=false;
+    if(error){status(miss(error.message)?'Run supabase/mailing_list_purchase.sql in Supabase first.':'Couldn’t do that: '+error.message);return}
+    const c=Object.values(CSVP).find(x=>x.id===t.dataset.csvset);if(c)c.status=t.dataset.st;renderAdmin();setTimeout(()=>status(t.dataset.st==='canceled'?'Canceled.':'Unlocked. We emailed the organizer.'),0);return}
+  const id=t.dataset.lobsend||t.dataset.lobres||t.dataset.lobcsv;
+  if(t.dataset.lobcsv){t.disabled=true;const {data,error}=await sb.rpc('admin_lob_csv',{p_order:id});t.disabled=false;
+    if(error){status(miss(error.message)?'Run supabase/lob.sql in Supabase first.':'Couldn’t make it: '+error.message);return}
+    const rows=data||[],cols=['name','company','address_line1','address_line2','address_city','address_state','address_zip','address_country','gift','message','from_name','from_address_line1','from_address_line2','from_address_city','from_address_state','from_address_zip'];
+    const cell=v=>{v=v==null?'':String(v);return /[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+    const csv=[cols.join(','),...rows.map(r=>cols.map(c=>cell(r[c])).join(','))].join('\r\n');
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='lob-cards-'+id.slice(0,8)+'.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);
+    status(`Lob CSV downloaded: ${rows.length} card${rows.length===1?'':'s'}.`);return}
+  if(t.dataset.lobsend){const o=Object.values(CO).find(x=>x.id===id);if(!confirm(`Send ${o?.cards||''} card${o?.cards===1?'':'s'} to Lob now? With a live key, Lob prints and mails them and bills your Lob account. Businesses already sent are skipped.`))return;
+    t.disabled=true;const {data,error}=await sb.rpc('admin_lob_send',{p_order:id});t.disabled=false;
+    if(error){status(miss(error.message)?'Run supabase/lob.sql in Supabase first.':'Lob: '+error.message);return}
+    status(data?`Sent ${data} card${data===1?'':'s'} to Lob. Checking results…`:'Nothing new to send: every card was already sent.');setTimeout(()=>document.querySelector(`[data-lobres="${CSS.escape(id)}"]`)?.click(),4000);return}
+  t.disabled=true;const {data,error}=await sb.rpc('admin_lob_results',{p_order:id});t.disabled=false;
+  LOBR[id]=error?{err:miss(error.message)?'Run supabase/lob.sql in Supabase first.':error.message}:{rows:data||[]};renderAdmin()});
 // Links from other pages: /#signin opens sign-in, /#join opens sign-up (when signed out).
 function routeAuth(){const h=location.hash;if(h!=='#signin'&&h!=='#join')return;history.replaceState(null,'',location.pathname+location.search);if(!me)setTimeout(()=>openAuth(h==='#signin'?'in':'up'),0)}
 window.addEventListener('hashchange',routeAuth);
