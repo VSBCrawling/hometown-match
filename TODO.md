@@ -46,3 +46,10 @@ Pay on the spot for the $19.99 mailing list and $3.50 letters instead of emailed
 - Site: "Pay now" button opens Square's hosted checkout; returns to the dashboard.
 - Before starting, from the owner: a Square Developer account (developer.squareup.com) with an app for the business; its access token and webhook signature key added to Supabase by the owner (not pasted in chat).
 - Decide: paid letter orders go to Lob automatically, or wait in Admin for a manual "Send with Lob".
+
+## Advertising one-pager for local clubs (NEXT)
+A printable, emailable one-page flyer that sells Hometown Match to local clubs, schools, teams and PTAs (organizers).
+- Headline + 3–4 benefits: post a fundraiser from a template in minutes; local businesses get alerts and pledge in one tap; families sign up to volunteer (organizer approves or auto-approve); thank-you letters mailed for you ($3.50) or mailing list ($19.99).
+- Show the templates (basket bingo, golf outing, 5K, soccer tournament, spaghetti dinner, …).
+- QR code + link to sign up as an organizer; room for the sender's name/contact (like the business flyer at /for-businesses/flyer/?org=).
+- Page on the site (e.g. /for-organizers/flyer/) so it prints cleanly and can be emailed as a link or PDF.
