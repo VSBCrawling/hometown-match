@@ -18,8 +18,8 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0a5cff">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon.svg?v=202612041516" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon-192.png?v=202612041516">
+<link rel="icon" href="icon.svg?v=202612041525" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png?v=202612041525">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Hometown Match">
 <link rel="preload" as="image" href="main-street.webp" type="image/webp">
@@ -473,7 +473,7 @@ body.dashpage #orgBar{position:sticky;top:calc(65px + env(safe-area-inset-top,0p
 </head>
 <body>
 <header class="nav"><div class="navin">
-  <a class="logo" href="#top"><img src="icon.svg?v=202612041516" alt="" width="36" height="36"><span>Hometown Match<small>Local fundraising</small></span></a>
+  <a class="logo" href="#top"><img src="icon.svg?v=202612041525" alt="" width="36" height="36"><span>Hometown Match<small>Local fundraising</small></span></a>
   <button type="button" class="menubtn" id="menuBtn" aria-expanded="false" aria-controls="navLinks" aria-label="Menu"><span></span><span></span><span></span></button>
   <nav class="links" id="navLinks" aria-label="Sections"><a href="#fundraisers">Fundraisers</a><a href="#sponsorships">Sponsorships</a><a href="#supporters">Thank-you wall</a><a href="#find">Find</a><a href="#board">Hometown help needed</a><a href="#about">About</a></nav>
   <div class="authbar" id="authbar"></div>
@@ -618,6 +618,7 @@ body.dashpage #orgBar{position:sticky;top:calc(65px + env(safe-area-inset-top,0p
   <div class="tools">
     <input id="q" type="search" placeholder="Search by name, keyword or town" aria-label="Search">
     <select id="cat" aria-label="Kind of help"></select>
+    <select id="near" aria-label="Distance" data-for="business" hidden><option value="">Any distance</option><option value="10">Within 10 miles</option><option value="15">Within 15 miles</option><option value="25">Within 25 miles</option><option value="50">Within 50 miles</option><option value="75">Within 75 miles</option><option value="100">Within 100 miles</option></select>
     <div class="postgroup" role="group" aria-label="Post" data-for="guest organizer">
       <button class="btn primary" data-open="event">Post a fundraiser</button>
       <button class="btn outline" data-open="season">Sponsor levels</button>
@@ -706,7 +707,7 @@ body.dashpage #orgBar{position:sticky;top:calc(65px + env(safe-area-inset-top,0p
     <h3>Instant alerts for local businesses</h3>
     <p class="sub">Helping out is as easy as saying yes. <a href="/for-businesses/">Why businesses join</a></p>
     <ol>
-      <li><b>Set your preferences.</b> Choose your town and what you like to give, such as gift baskets, food, a venue or sponsorships, plus your usual gift.</li>
+      <li><b>Set your preferences.</b> Choose your town or how far you’ll go (10 to 100 miles), and what you like to give, such as gift baskets, food, a venue or sponsorships, plus your usual gift.</li>
       <li><b>Get an email the moment a match is posted.</b> When an organizer posts a fundraiser that fits, you hear about it right away.</li>
       <li><b>Help with one tap.</b> The button in the email opens the pledge already filled in with your usual gift. Check it and tap Send.</li>
     </ol>
@@ -717,6 +718,8 @@ body.dashpage #orgBar{position:sticky;top:calc(65px + env(safe-area-inset-top,0p
         <label>Business name *<input id="pOrg" maxlength="80" autocomplete="organization"></label>
         <label>Email for alerts *<input id="pEmail" type="email" maxlength="120" autocomplete="email"></label>
         <label>Town <input id="pTown" maxlength="60" placeholder="Leave blank for any town"></label>
+        <label>Your ZIP code<input id="pZip" maxlength="5" inputmode="numeric" pattern="[0-9]{5}" placeholder="e.g. 18976" autocomplete="postal-code"></label>
+        <label>How far will you give?<select id="pRadius"><option value="">Just my town</option><option value="10">Within 10 miles</option><option value="15">Within 15 miles</option><option value="25">Within 25 miles</option><option value="50">Within 50 miles</option><option value="75">Within 75 miles</option><option value="100">Within 100 miles</option></select></label>
         <label>Phone or email shown to organizers<input id="pContact" maxlength="120"></label>
         <div class="full"><b style="font-size:14px">What you like to give</b><div class="asks" id="pCats"></div></div>
         <label class="full">Your usual gift<input id="pGift" maxlength="300" placeholder="e.g. A gift basket of baked goods and a $25 gift card"></label>
@@ -753,13 +756,13 @@ body.dashpage #orgBar{position:sticky;top:calc(65px + env(safe-area-inset-top,0p
 <div class="overlay" id="bizView" hidden role="dialog" aria-modal="true" aria-labelledby="bizTitle"><div class="sheet" id="bizSheet"></div></div>
 
 <footer class="footer"><div class="wrap footin">
-  <div class="logo"><img src="icon.svg?v=202612041516" alt="" width="36" height="36"><span>Hometown Match<small>Local fundraising</small></span></div>
+  <div class="logo"><img src="icon.svg?v=202612041525" alt="" width="36" height="36"><span>Hometown Match<small>Local fundraising</small></span></div>
   <p>People helping people through fundraising.</p>
   <p class="small">Sponsorships and donations are arranged directly between businesses and organizers. To report a post, use its Report button.</p>
   <p class="small"><a href="/for-businesses/" style="color:#c9d4ec">For businesses</a> · <a href="/thank-you-cards/" style="color:#c9d4ec">Thank-you cards</a> · <a href="/privacy/" style="color:#c9d4ec">Privacy Policy</a> · <a href="/terms/" style="color:#c9d4ec">Terms of Use</a> · <a href="mailto:hello@hometownmatch.org" style="color:#c9d4ec">hello@hometownmatch.org</a></p>
 </div></footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="config.js?v=202612041516"></script>
-<script src="app.js?v=202612041516"></script>
+<script src="config.js?v=202612041525"></script>
+<script src="app.js?v=202612041525"></script>
 </body>
 </html>

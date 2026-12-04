@@ -61,7 +61,8 @@ function render(){
   $('bridge').innerHTML=CATS.map(([k,v])=>{const n=cnt(asking,k),o=cnt(offers,k);
     return `<div class="brow"><div class="bl"><i>${n||''}</i><div class="bar" style="width:${n/max*85}%"></div></div><button type="button" class="bmid${filterCat===k?' on':''}" data-cat="${k}">${v}</button><div class="br"><div class="bar" style="width:${o/max*85}%"></div><i>${o||''}</i></div></div>`}).join('');
   const q=$('q').value.trim().toLowerCase();
-  const show=l=>(!filterCat||catsOf(l).includes(filterCat))&&(!q||[l.org,l.title,l.details,l.town,l.venue].join(' ').toLowerCase().includes(q));
+  const nearC=nearCenter(),nearMi=+$('near').value||0;
+  const show=l=>(!filterCat||catsOf(l).includes(filterCat))&&(!nearMi||!nearC||(()=>{const d=listingMiles(l,nearC);return d!=null&&d<=nearMi})())&&(!q||[l.org,l.title,l.details,l.town,l.venue].join(' ').toLowerCase().includes(q));
   const sort=(a,b)=>(a.status==='done')-(b.status==='done')||b.createdAt-a.createdAt;
   // events
   const E=L.filter(l=>l.kind==='event'&&show(l)).sort((a,b)=>((a.eventDate||'')<today)-((b.eventDate||'')<today)||String(a.eventDate).localeCompare(String(b.eventDate)));
@@ -401,10 +402,10 @@ const normPhone=t=>{let d=String(t||'').replace(/\D/g,'');if(d.length===10)d='1'
 const fmtPhone=d=>{d=String(d);return d.length===11&&d[0]==='1'?`(${d.slice(1,4)}) ${d.slice(4,7)}-${d.slice(7)}`:'+'+d};
 $('pCats').innerHTML=CATS.map(([k,v])=>`<label class="chk"><input type="checkbox" value="${k}">${v}</label>`).join('');
 async function loadPrefs(){myPrefs=null;if(!me)return;try{myPrefs=(await q(sb.from('business_prefs').select('*').eq('owner',me)))[0]||null}catch{myPrefs=null}
-  $('prefsState').textContent=myPrefs?(myPrefs.alerts?'Alerts are on for '+myPrefs.email+(myPrefs.sms&&myPrefs.phone?' and '+fmtPhone(myPrefs.phone):''):'Alerts are paused'):'';renderQuickAlerts()}
+  $('prefsState').textContent=myPrefs?(myPrefs.alerts?'Alerts are on for '+myPrefs.email+(myPrefs.sms&&myPrefs.phone?' and '+fmtPhone(myPrefs.phone):'')+(myPrefs.radius_mi&&myPrefs.zip?`, within ${myPrefs.radius_mi} miles of ${myPrefs.zip}`:''):'Alerts are paused'):'';nearInit();renderQuickAlerts()}
 async function openPrefs(){if(!me){openAuth();return}
   const p=myPrefs||{},{data}=await sb.auth.getUser();
-  $('pOrg').value=p.org||'';$('pEmail').value=p.email||data?.user?.email||'';$('pTown').value=p.town||'';$('pContact').value=p.contact||'';
+  $('pOrg').value=p.org||'';$('pEmail').value=p.email||data?.user?.email||'';$('pTown').value=p.town||'';$('pZip').value=p.zip||BPF[me]?.zip||'';$('pRadius').value=p.radius_mi||'';$('pContact').value=p.contact||'';
   $('pGift').value=p.usual_gift||'';$('pValue').value=p.usual_value??'';$('pWebsite').value=(p.website||'').replace(/^https:\/\//,'');$('pTagline').value=p.tagline||'';
   $('pOn').checked=p.alerts!==false;$('pListed').checked=p.listed!==false;$('pPhone').value=p.phone?fmtPhone(p.phone):'';$('pSms').checked=!!p.sms;[...$('pCats').querySelectorAll('input')].forEach(i=>i.checked=(p.cats||['goods','food','sponsor']).includes(i.value));
   $('pMsg').textContent='';$('prefsForm').hidden=false;$('pOrg').focus()}
@@ -416,10 +417,12 @@ $('prefsForm').addEventListener('submit',async e=>{e.preventDefault();
   const phone=normPhone(v('pPhone'));
   if(v('pPhone')&&!phone){$('pMsg').textContent='Check the mobile number (10 digits for US numbers).';return}
   if($('pSms').checked&&!phone){$('pMsg').textContent='Add a mobile number for text alerts.';return}
-  const row={...(phone?{phone,sms:$('pSms').checked}:{}),owner:me,org:v('pOrg'),email:v('pEmail'),town:v('pTown'),contact:v('pContact')||null,usual_gift:v('pGift')||null,usual_value:v('pValue')===''?null:Math.max(0,+v('pValue')),
+  if(v('pZip')&&!/^\d{5}$/.test(v('pZip'))){$('pMsg').textContent='Check the ZIP code (5 digits).';return}
+  if($('pRadius').value&&!v('pZip')){$('pMsg').textContent='Add your ZIP code so we know where to measure from.';return}
+  const row={...(phone?{phone,sms:$('pSms').checked}:{}),owner:me,org:v('pOrg'),email:v('pEmail'),town:v('pTown'),zip:v('pZip')||null,radius_mi:$('pRadius').value?+$('pRadius').value:null,contact:v('pContact')||null,usual_gift:v('pGift')||null,usual_value:v('pValue')===''?null:Math.max(0,+v('pValue')),
     website:safeUrl(v('pWebsite'))||null,tagline:v('pTagline')||null,alerts:$('pOn').checked,listed:$('pListed').checked,cats:[...$('pCats').querySelectorAll('input:checked')].map(i=>i.value),updated_at:new Date().toISOString()};
   try{await q(sb.from('business_prefs').upsert(row,{onConflict:'owner'}));await loadPrefs();$('prefsForm').hidden=true}
-  catch(err){const m=err.message||'';$('pMsg').textContent=/relation .*business_prefs.* does not exist|Could not find the table/i.test(m)?'Alerts are not switched on for this site yet.':/'(phone|sms)' column/.test(m)?'Text alerts aren’t switched on yet. Clear the mobile number and save again.':'Could not save: '+m}
+  catch(err){const m=err.message||'';$('pMsg').textContent=/relation .*business_prefs.* does not exist|Could not find the table/i.test(m)?'Alerts are not switched on for this site yet.':/'(zip|radius_mi)' column/.test(m)?'Distance alerts aren’t switched on yet. Clear the ZIP and distance and save again.':/'(phone|sms)' column/.test(m)?'Text alerts aren’t switched on yet. Clear the mobile number and save again.':'Could not save: '+m}
 });
 function prefill(){
   if(!openPledge||!me)return;const f=document.querySelector(`[data-pform="${openPledge}"]`);if(!f||f.dataset.filled)return;
@@ -1452,6 +1455,20 @@ function restoreAddrDrafts(){const seen=new Set();
 {const _r=render;render=function(){_r.apply(this,arguments);try{restoreAddrDrafts()}catch{}}}
 {const _d=renderDash;renderDash=function(){_d.apply(this,arguments);try{restoreAddrDrafts()}catch{}}}
 
+// ── Businesses: how far they'll give (ZIP + 10–100 miles), used for alerts and the fundraiser filter ──
+let nearSet=false,OZIP=null;
+function nearZip(){return myRole==='business'&&(myPrefs?.zip||BPF[me]?.zip)||''}
+function nearCenter(){const z=nearZip();if(!z||!$('near').value)return null;
+  if(!OZIP){OZIP={};sb.rpc('org_zips').then(({data})=>{OZIP=Object.fromEntries((data||[]).filter(r=>r.zip).map(r=>[r.owner,r.zip]));render()})}if(!ZIPS){loadZips().then(()=>render());return null}return ZIPS.get(z)||null}
+function nearInit(){const sel=$('near');if(!sel)return;sel.hidden=myRole!=='business';
+  if(!nearSet&&myPrefs?.radius_mi&&nearZip()){nearSet=true;sel.value=String(myPrefs.radius_mi);if(![...sel.options].some(o=>o.value===sel.value))sel.value='';render()}}
+function listingMiles(l,c){const tn=String(l.town||'').trim(),biz=String(myPrefs?.town||BPF[me]?.town||'').trim().toLowerCase();
+  if(biz&&tn.toLowerCase()===biz)return 0;
+  const z=String(ORGP[l.uid]?.zip||OZIP?.[l.uid]||'').slice(0,5),zp=z&&ZIPS.get(z);if(zp)return milesBetween(c,zp);
+  const [nm,st]=tn.split(',').map(x=>x.trim()),t=(nm||'').toLowerCase().replace(/\s+(township|twp\.?|borough|boro)$/,'');if(!t||!ZCITY)return null;
+  const ps=(ZCITY.get(t)||[]).filter(p=>!st||p.st===st.toUpperCase());let best=null;for(const p of ps){const d=milesBetween(c,p);if(best===null||d<best)best=d}return best}
+{const _rrN=renderRole;renderRole=function(){_rrN();try{nearInit()}catch{}}}
+$('near').onchange=()=>{nearSet=true;if($('near').value&&!nearZip()){$('near').value='';status('Add your ZIP code under Get alerts first, then pick a distance.');openPrefs();return}render()};
 // Links from other pages: /#signin opens sign-in, /#join opens sign-up (when signed out).
 function routeAuth(){const h=location.hash;if(h!=='#signin'&&h!=='#join')return;history.replaceState(null,'',location.pathname+location.search);if(!me)setTimeout(()=>openAuth(h==='#signin'?'in':'up'),0)}
 window.addEventListener('hashchange',routeAuth);

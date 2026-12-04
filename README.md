@@ -301,3 +301,7 @@ Run `supabase/card_orders.sql` after `mailing.sql`.
 Run `supabase/admin_moderation.sql` (installed). On the Admin page, every account in **Hometown users** and every organization in **Organizations** has:
 - **Hide**: takes it off the site (profile, fundraisers, offers, pledges) and blocks posting, pledging and signing up. Nothing is deleted; **Restore** brings it back.
 - **Remove**: permanent. You type the name to confirm. An account takes everything it owns with it; an organization removes its page, fundraisers, team and families but keeps the chair's account. Admins get an email record.
+
+## Businesses: how far they'll give
+
+Run `supabase/radius.sql`, then `supabase/zip_codes_data.sql` (every US ZIP; installed). In **Get alerts**, a business adds its ZIP and picks *Just my town* or *Within 10–100 miles*. Alerts then go out for fundraisers inside that distance (a fundraiser in the business's own town always counts), and businesses get a **distance filter** next to the search box. A fundraiser is placed by its organization's ZIP (organization page, else mailing address), else by its town name.
