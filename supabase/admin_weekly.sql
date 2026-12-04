@@ -29,7 +29,7 @@ begin
     (select coalesce(sum(amount_cents), 0) / 100.0 from square_payments where status = 'paid' and kind <> 'test' and paid_at > since) as paid
   into r;
   h := h || '<table style="border-collapse:collapse;width:100%;margin-bottom:18px;font-size:14px">'
-    || '<tr><td style="padding:6px 0"><b>New accounts</b></td><td>' || r.users || ' (' || r.orgs || case when r.orgs = 1 then ' organizer, ' else ' organizers, ' end || r.biz || case when r.biz = 1 then ' business, ' else ' businesses, ' end || r.fam || case when r.fam = 1 then ' family)' else ' families)' end</td></tr>'
+    || '<tr><td style="padding:6px 0"><b>New accounts</b></td><td>' || r.users || ' (' || r.orgs || case when r.orgs = 1 then ' organizer, ' else ' organizers, ' end || r.biz || case when r.biz = 1 then ' business, ' else ' businesses, ' end || r.fam || case when r.fam = 1 then ' family)' else ' families)' end || '</td></tr>'
     || '<tr><td style="padding:6px 0"><b>New fundraisers</b></td><td>' || r.fundraisers || '</td></tr>'
     || '<tr><td style="padding:6px 0"><b>Pledges</b></td><td>' || r.pledges || ' · ' || to_char(r.pledged, money_fmt) || '</td></tr>'
     || '<tr><td style="padding:6px 0"><b>Volunteer sign-ups</b></td><td>' || r.signups || '</td></tr>'
