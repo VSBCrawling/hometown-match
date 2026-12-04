@@ -320,3 +320,11 @@ Optional: save a fixed Square payment link so organizers can pay right away: `se
 Run `supabase/lob.sql` (installed). On Admin → **Thank-you card orders**, set an order to **Paid**, then tap **Download letters CSV**. You get one row per business with its address and its own letter. The letter uses `{business}` and `{gift}` from the organizer's message, and adds "Your gift: …" if `{gift}` isn't used. Upload that file to Lob, then set the order to **Mailed**.
 Columns: name, company, address_line1, address_line2, address_city, address_state, address_zip, address_country, gift, fundraiser, message, and from_* (the organization's return address).
 (lob.sql also has an optional direct-to-Lob sender, `admin_lob_send`. It isn't used by the site and does nothing without a `lob_api_key` in Vault.)
+
+## Pricing: letters $3.50, mailing list $19.99
+
+Run `supabase/card_letters.sql` (installed). Organizers order **thank-you letters at $3.50 each** (printing, envelope and postage; $25 minimum), or buy the **mailing list for $19.99** to mail their own. Older postcard/folded orders keep their price.
+
+## Auto-approve volunteers
+
+Run `supabase/volunteer_auto.sql` (installed). In the dashboard's **Families** section, organizers can turn on **Automatically approve volunteers**. Turning it on also approves everyone currently waiting. Off (the default) means each sign-up waits for an organizer or co-organizer.

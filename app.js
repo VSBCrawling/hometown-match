@@ -289,6 +289,7 @@ async function loadAll(){
     setTeam();
     try{EI=signed?await q(sb.from('email_invites').select('*').limit(2000)):[]}catch{EI=[]}
     MAIL_OK=false;try{if(signed){MAIL=Object.fromEntries((await q(sb.from('mailing_addresses').select('*').limit(5000))).map(a=>[a.owner,a]));MAIL_OK=true}else MAIL={}}catch{MAIL={}}
+    try{VSET=signed?Object.fromEntries((await q(sb.from('volunteer_settings').select('owner,auto_approve'))).map(v=>[v.owner,v.auto_approve])):null}catch{VSET=null}
     try{CSVP={};if(signed)for(const c of await q(sb.from('csv_purchases').select('*').limit(2000)))CSVP[c.listing_id]=c}catch{CSVP={}}
     try{CO={};if(signed)for(const o of await q(sb.from('card_orders').select('*').neq('status','canceled').order('created_at').limit(2000)))CO[o.listing_id]=o}catch{CO={}}
     try{MGM=signed?Object.fromEntries((await q(sb.from('manual_gifts').select('*').limit(5000))).map(g=>[g.pledge_id,g])):{}}catch{MGM={}}
@@ -500,6 +501,7 @@ function renderDash(){dashPage();
   if(viewRole()!=='organizer'){$('dashList').innerHTML='';return}
   const FIa=FI.filter(f=>f.org_owner===(ACT||me)),fm=rows.memberships.filter(m=>m.org_owner===(ACT||me)),fp=fm.filter(m=>m.status==='pending'),fa=fm.filter(m=>m.status==='approved'),fd=fm.filter(m=>m.status==='declined');
   const famHtml=`<div class="drow" id="families"><div class="dtop"><div><h3>Families</h3><div class="dmeta">Approve the families who belong to your organization so they can sign up for volunteer jobs.</div></div>${fp.length?`<span class="dstat" style="background:#fff1d6;color:#8a4b00">${fp.length} waiting</span>`:''}</div>
+    ${VSET===null?'':`<label class="switch" style="margin:6px 0 10px"><input type="checkbox" data-volauto="${esc(ACT||me)}"${VSET[ACT||me]?' checked':''}><span class="knob" aria-hidden="true"></span><span><b>Automatically approve volunteers</b><span class="note">${VSET[ACT||me]?'On: approved families are on the schedule as soon as they sign up for a job.':'Off: you or a co-organizer approve or decline each volunteer sign-up.'}</span></span></label>`}
     ${fp.map(m=>`<div class="req"><b>${esc(m.family)}</b>${m.phone?`<span class="note">${esc(m.phone)}</span>`:''}<span class="tag amb">Asking to join</span><button type="button" class="bn small" data-approve="${esc(m.member)}">Approve</button><button type="button" class="ghost small" data-decline="${esc(m.member)}">Decline</button></div>`).join('')}
     ${fa.length?`<div class="note2"><b>Approved (${fa.length}):</b></div>${fa.map(m=>`<div class="req"><b>${esc(m.family)}</b>${m.phone?`<span class="note">${esc(m.phone)}</span>`:''}<button type="button" class="ghost small" data-decline="${esc(m.member)}">Remove</button></div>`).join('')}`:''}
     ${fd.length?`<details><summary class="note2">Declined (${fd.length})</summary>${fd.map(m=>`<div class="req"><b>${esc(m.family)}</b><button type="button" class="ghost small" data-approve="${esc(m.member)}">Approve instead</button></div>`).join('')}</details>`:''}
@@ -1217,7 +1219,7 @@ function thanksPanel(l,ps){const rows=ps.filter(p=>p.uid||MGM[p.id]?.email).sort
     <div class="note2" style="margin-bottom:10px">Each business gets this note by email, from ${esc(orgNameFor(l.uid))}, with their gift listed underneath. <b>{business}</b> is replaced with each business’s name, and replies come to you.</div>
     <textarea data-thxmsg rows="9" maxlength="3000" style="width:100%">${esc(thxDraft[l.id]??thanksNote(l))}</textarea>
     <div class="thxlist">${rows.map(p=>{const sent=THX[p.id];return `<label class="chk"><input type="checkbox" value="${esc(p.id)}"${p.state==='received'&&!sent?' checked':''}><span><b>${esc(BPF[p.uid]?.name||p.org)}</b> <span class="note">${p.tierName?esc(p.tierName)+' · ':''}${p.item?esc(p.item)+' · ':''}${+p.amount?money(+p.amount)+' · ':''}${p.state==='received'?'received':'not received yet'}${sent?' · <span class="tag g">Thanked '+esc(ago(sent))+'</span>':''}</span></span></label>`}).join('')}</div>
-    <div class="row" style="margin:10px 0 0"><button type="button" class="btn primary" data-thxsend="${esc(l.id)}">Send thank-yous</button><button type="button" class="btn outline" data-thxreset="${esc(l.id)}">Reset note</button><button type="button" class="btn outline" data-mailcsv="${esc(l.id)}">${csvUnlocked(l.id)?'Download mailing list (CSV)':'Mailing list (CSV) · $'+CSV_PRICE.toFixed(2)}</button>${CO[l.id]?'':`<button type="button" class="btn ${CRQ===l.id?'primary':'outline'}" data-cardreq="${esc(l.id)}">📬 Have Hometown Match mail our cards</button>`}<span class="err" data-thxerr></span></div>${csvBox(l)}${cardOrderBox(l)}</div>`}
+    <div class="row" style="margin:10px 0 0"><button type="button" class="btn primary" data-thxsend="${esc(l.id)}">Send thank-yous</button><button type="button" class="btn outline" data-thxreset="${esc(l.id)}">Reset note</button><button type="button" class="btn outline" data-mailcsv="${esc(l.id)}">${csvUnlocked(l.id)?'Download mailing list (CSV)':'Mailing list (CSV) · $'+CSV_PRICE.toFixed(2)}</button>${CO[l.id]?'':`<button type="button" class="btn ${CRQ===l.id?'primary':'outline'}" data-cardreq="${esc(l.id)}">📬 Have Hometown Match mail our letters · $3.50 each</button>`}<span class="err" data-thxerr></span></div>${csvBox(l)}${cardOrderBox(l)}</div>`}
 document.addEventListener('input',e=>{const m=e.target.closest&&e.target.closest('[data-thxmsg]');if(m)thxDraft[m.closest('[data-thxfor]').dataset.thxfor]=m.value});
 document.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;
   if(t.dataset.thanks){openThanks=openThanks===t.dataset.thanks?null:t.dataset.thanks;renderDash();return}
@@ -1413,23 +1415,23 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
 
 // ── Mailed thank-you cards (paid service, fulfilled by Hometown Match) ─────────
 let CO={},CRQ=null;const crqDraft={},crqInfo={};
-const CARD_PRICE={postcard:2.5,folded:3.5,min:25},CARD_NAME={postcard:'Thank-you postcards',folded:'Folded cards in envelopes'};
+const CARD_PRICE={letter:3.5,postcard:2.5,folded:3.5,min:25},CARD_NAME={letter:'Thank-you letters',postcard:'Thank-you postcards',folded:'Folded cards in envelopes'};
 const CO_STATE={requested:'Order received. We’ll email you a payment link.',invoiced:'Payment link sent. Check your email.',paid:'Paid. Your cards are being printed.',mailed:'Mailed!'};
 const cardTotal=(n,st)=>Math.max(n*CARD_PRICE[st],CARD_PRICE.min);
 function cardOrderBox(l){const o=CO[l.id];
   if(o)return `<div class="crq done"><b>📬 Thank-you cards: ${esc(CARD_NAME[o.style]||'Cards')}, ${o.cards} card${o.cards===1?'':'s'}, ${money(+o.total)}</b><div class="note2">${esc(CO_STATE[o.status]||o.status)} Questions? <a href="mailto:hello@hometownmatch.org?subject=Thank-you%20cards">hello@hometownmatch.org</a></div></div>`;
-  if(CRQ!==l.id)return '';const inf=crqInfo[l.id],d=crqDraft[l.id]||{};const st=d.style||'folded';
+  if(CRQ!==l.id)return '';const inf=crqInfo[l.id],d=crqDraft[l.id]||{};const st='letter';
   if(!inf)return '<div class="crq"><div class="note2">Counting businesses with a mailing address…</div></div>';
   if(inf.err)return `<div class="crq"><div class="err">${esc(inf.err)}</div></div>`;
-  return `<div class="crq" data-crqfor="${esc(l.id)}"><h4 style="margin:0 0 4px">Have Hometown Match mail your thank-you cards</h4>
-    <div class="note2" style="margin-bottom:10px">We print your message on a real card, address it to each business, add postage and mail it, with your organization’s return address. <a href="/thank-you-cards/" target="_blank">How it works</a></div>
-    <div class="crqstyles">${['folded','postcard'].map(k=>`<label class="crqopt"><input type="radio" name="crqstyle-${esc(l.id)}" value="${k}"${st===k?' checked':''}><span><b>${CARD_NAME[k]}</b><small>$${CARD_PRICE[k].toFixed(2)} per card</small></span></label>`).join('')}</div>
+  return `<div class="crq" data-crqfor="${esc(l.id)}"><h4 style="margin:0 0 4px">Have Hometown Match mail your thank-you letters</h4>
+    <div class="note2" style="margin-bottom:10px">We print your message as a personal letter to each business, naming exactly what it gave, and mail it in an envelope with your organization’s return address. <a href="/thank-you-cards/" target="_blank">How it works</a></div>
+    <div class="note2"><b>Thank-you letters: $${CARD_PRICE.letter.toFixed(2)} each</b>, printing, envelope and postage included.</div>
     <label style="display:block;margin-top:10px"><b style="font-size:14px">Your message</b> <span class="note">{business} and {gift} are filled in for each business</span>
     <textarea data-crqmsg rows="7" maxlength="3000" style="width:100%">${esc(d.msg??thxDraft[l.id]??thanksNote(l))}</textarea></label>
     <div class="crqsum" data-crqsum>${crqSum(inf,st)}</div>
     <div class="row" style="margin:10px 0 0"><button type="button" class="btn primary" data-crqsend="${esc(l.id)}">Send my order</button><button type="button" class="btn outline" data-cardreq="${esc(l.id)}">Cancel</button><span class="err" data-crqerr></span></div>
-    <div class="note" style="margin-top:6px">Nothing is charged now. We’ll email you a secure Square payment link, and mail the cards once it’s paid.</div></div>`}
-function crqSum(inf,st){const t=cardTotal(inf.n,st);return `<b>${inf.n} card${inf.n===1?'':'s'}</b> × $${CARD_PRICE[st].toFixed(2)} = <b>$${t.toFixed(2)}</b>${inf.n*CARD_PRICE[st]<CARD_PRICE.min?` <span class="note">($${CARD_PRICE.min} minimum order)</span>`:''}${inf.miss?`<div class="note">${inf.miss} business${inf.miss===1?' has':'es have'} no mailing address yet and won’t get a card. Add addresses first if you can.</div>`:''}`}
+    <div class="note" style="margin-top:6px">Nothing is charged now. We’ll email you a secure Square payment link, and mail the letters once it’s paid.</div></div>`}
+function crqSum(inf,st){const t=cardTotal(inf.n,st);return `<b>${inf.n} letter${inf.n===1?'':'s'}</b> × $${CARD_PRICE[st].toFixed(2)} = <b>$${t.toFixed(2)}</b>${inf.n*CARD_PRICE[st]<CARD_PRICE.min?` <span class="note">($${CARD_PRICE.min} minimum order)</span>`:''}${inf.miss?`<div class="note">${inf.miss} business${inf.miss===1?' has':'es have'} no mailing address yet and won’t get a letter. Add addresses first if you can.</div>`:''}`}
 document.addEventListener('change',e=>{const r=e.target;if(!r.matches||!r.matches('[data-crqfor] input[type=radio]'))return;const box=r.closest('[data-crqfor]'),id=box.dataset.crqfor;(crqDraft[id]=crqDraft[id]||{}).style=r.value;box.querySelector('[data-crqsum]').innerHTML=crqSum(crqInfo[id],r.value)});
 document.addEventListener('input',e=>{const m=e.target.closest&&e.target.closest('[data-crqmsg]');if(m)(crqDraft[m.closest('[data-crqfor]').dataset.crqfor]=crqDraft[m.closest('[data-crqfor]').dataset.crqfor]||{}).msg=m.value});
 document.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;
@@ -1438,12 +1440,12 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
     crqInfo[id]=error?{err:/thank_you_mailing_list/.test(error.message||'')?'Run supabase/mailing.sql in Supabase first.':error.message}:{n:(data||[]).filter(r=>r.line1||r.has_address).length,miss:(data||[]).filter(r=>!(r.line1||r.has_address)).length};
     if(!error&&!crqInfo[id].n)crqInfo[id]={err:'None of the businesses that gave have a mailing address yet. Add addresses to your offline gifts, or ask businesses to add theirs, then try again.'};
     renderDash();return}
-  if(t.dataset.crqsend){const id=t.dataset.crqsend,box=t.closest('[data-crqfor]'),er=box.querySelector('[data-crqerr]'),msg=box.querySelector('[data-crqmsg]').value.trim(),st=box.querySelector('input[type=radio]:checked')?.value||'folded',inf=crqInfo[id];
+  if(t.dataset.crqsend){const id=t.dataset.crqsend,box=t.closest('[data-crqfor]'),er=box.querySelector('[data-crqerr]'),msg=box.querySelector('[data-crqmsg]').value.trim(),st='letter',inf=crqInfo[id];
     if(msg.length<10){er.textContent='Write a short thank-you message.';return}
-    if(!confirm(`Order ${inf.n} ${st==='postcard'?'postcard':'folded card'}${inf.n===1?'':'s'} for $${cardTotal(inf.n,st).toFixed(2)}? Nothing is charged now. We’ll email you a payment link.`))return;
+    if(!confirm(`Order ${inf.n} letter${inf.n===1?'':'s'} for $${cardTotal(inf.n,st).toFixed(2)}? Nothing is charged now. We’ll email you a payment link.`))return;
     t.disabled=true;er.textContent='Sending…';const {error}=await sb.rpc('request_mailed_cards',{p_listing:id,p_style:st,p_message:msg});
     if(error){t.disabled=false;er.textContent=/request_mailed_cards/.test(error.message||'')?'Run supabase/card_orders.sql in Supabase first.':error.message;return}
-    CRQ=null;delete crqDraft[id];document.activeElement?.blur?.();await loadAll();status('Card order sent! We’ll email you a payment link shortly.');return}
+    CRQ=null;delete crqDraft[id];document.activeElement?.blur?.();await loadAll();status('Letter order sent! We’ll email you a payment link shortly.');return}
 });
 
 // Keep what people type in address forms when the page redraws (e.g. after switching apps), until it's saved or closed.
@@ -1537,6 +1539,12 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-lobs
     status(data?`Sent ${data} card${data===1?'':'s'} to Lob. Checking results…`:'Nothing new to send: every card was already sent.');setTimeout(()=>document.querySelector(`[data-lobres="${CSS.escape(id)}"]`)?.click(),4000);return}
   t.disabled=true;const {data,error}=await sb.rpc('admin_lob_results',{p_order:id});t.disabled=false;
   LOBR[id]=error?{err:miss(error.message)?'Run supabase/lob.sql in Supabase first.':error.message}:{rows:data||[]};renderAdmin()});
+// ── Organizers: automatically approve volunteer sign-ups (switch in Families) ──
+let VSET=null;
+document.addEventListener('change',async e=>{const c=e.target.closest&&e.target.closest('[data-volauto]');if(!c)return;const owner=c.dataset.volauto,on=c.checked;c.disabled=true;
+  const {data,error}=await sb.rpc('set_volunteer_auto',{p_owner:owner,p_on:on});c.disabled=false;
+  if(error){c.checked=!on;status(/set_volunteer_auto/.test(error.message||'')?'Run supabase/volunteer_auto.sql in Supabase first.':'Couldn’t change it: '+error.message);return}
+  (VSET=VSET||{})[owner]=on;renderDash();setTimeout(()=>status(on?`Volunteers are now approved automatically.${data?` ${data} waiting sign-up${data===1?' was':'s were'} approved.`:''}`:'Volunteer sign-ups will wait for your approval.'),0);if(data)loadAll()});
 // Links from other pages: /#signin opens sign-in, /#join opens sign-up (when signed out).
 function routeAuth(){const h=location.hash;if(h!=='#signin'&&h!=='#join')return;history.replaceState(null,'',location.pathname+location.search);if(!me)setTimeout(()=>openAuth(h==='#signin'?'in':'up'),0)}
 window.addEventListener('hashchange',routeAuth);
