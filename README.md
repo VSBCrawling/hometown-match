@@ -305,3 +305,7 @@ Run `supabase/admin_moderation.sql` (installed). On the Admin page, every accoun
 ## Businesses: how far they'll give
 
 Run `supabase/radius.sql`, then `supabase/zip_codes_data.sql` (every US ZIP; installed). In **Get alerts**, a business adds its ZIP and picks *Just my town* or *Within 10–100 miles*. Alerts then go out for fundraisers inside that distance (a fundraiser in the business's own town always counts), and businesses get a **distance filter** next to the search box. A fundraiser is placed by its organization's ZIP (organization page, else mailing address), else by its town name.
+
+## Volunteer sign-ups need an organizer's OK
+
+Run `supabase/volunteer_approval.sql` (installed). A family's sign-up starts as **Waiting**; the organizer and co-organizers get an email and see "N volunteers to approve" on the dashboard. On the fundraiser's volunteer jobs they tap **Approve** or **Decline** (and can change their mind). The family is emailed either way and sees the status on Your volunteering. Waiting and approved sign-ups hold a spot; declined ones free it. Organizers who sign themselves up are approved automatically.

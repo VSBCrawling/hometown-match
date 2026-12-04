@@ -154,7 +154,8 @@ function seasonCard(l){
 const isMember=o=>!!me&&(orgs[o]?.members||[]).includes(me);
 const isDeclined=o=>!!me&&(orgs[o]?.declined||[]).includes(me);
 const famName=(uid,o)=>{const j=(joins[uid]||[]).filter(x=>x.orgUid===o).pop();return j?j.family:'A family'};
-const validSignups=(l,sid)=>Object.entries(signups).flatMap(([uid,items])=>items.filter(x=>x.eventId===l.id&&x.shiftId===sid).map(x=>({...x,uid})));
+const allSignups=(l,sid)=>Object.entries(signups).flatMap(([uid,items])=>items.filter(x=>x.eventId===l.id&&x.shiftId===sid).map(x=>({...x,uid})));
+const validSignups=(l,sid)=>allSignups(l,sid).filter(x=>x.status!=='declined');
 const shiftN=(lid,sid)=>shiftN_[lid+'|'+sid]||0;
 function volunteerSection(l,done){
   if(me&&myRole==='business')return '';
@@ -163,9 +164,11 @@ function volunteerSection(l,done){
   const requests=mine?[...new Map(Object.entries(joins).flatMap(([uid,items])=>items.filter(j=>j.orgUid===org).map(j=>[uid,{...j,uid}]))).values()].filter(j=>!(orgs[org]?.members||[]).includes(j.uid)&&!(orgs[org]?.declined||[]).includes(j.uid)):[];
   if(!shifts.length&&!requests.length)return '';
   const seeNames=mine||member;
-  const jobs=shifts.map(s=>{const su=validSignups(l,s.id),n=Math.max(su.length,shiftN(l.id,s.id)),cap=Math.max(1,+s.spots||1),me_in=su.some(x=>x.uid===me);
-    const btn=!done&&member&&canWrite?(me_in?`<button type="button" class="ghost small" data-unsign="${esc(s.id)}" data-eid="${esc(l.id)}">Cancel</button>`:n<cap?`<button type="button" class="bn small" data-sign="${esc(s.id)}" data-eid="${esc(l.id)}">Sign up</button>`:''):'';
-    return `<div class="job"><div><b>${esc(s.job)}</b>${s.time?` <span class="note">${esc(s.time)}</span>`:''}</div><div style="display:flex;gap:8px;align-items:center"><span class="slots${n>=cap?' full':''}">${n} of ${cap}</span>${btn}</div>${seeNames&&n?`<div class="who">${su.map(x=>esc(x.family)).join(', ')}</div>`:''}</div>`}).join('');
+  const jobs=shifts.map(s=>{const sa=allSignups(l,s.id),su=sa.filter(x=>x.status!=='declined'),n=Math.max(su.length,shiftN(l.id,s.id)),cap=Math.max(1,+s.spots||1),my=sa.find(x=>x.uid===me);
+    const myTag=my?(my.status==='pending'?'<span class="tag amb">Waiting for approval</span>':my.status==='declined'?'<span class="tag x">Not needed this time</span>':'<span class="tag g">You’re on ✓</span>'):'';
+    const btn=!done&&member&&canWrite?(my?`<button type="button" class="ghost small" data-unsign="${esc(s.id)}" data-eid="${esc(l.id)}">${my.status==='declined'?'Remove':'Cancel'}</button>`:n<cap?`<button type="button" class="bn small" data-sign="${esc(s.id)}" data-eid="${esc(l.id)}">Sign up</button>`:''):'';
+    const who=mine?sa.map(x=>`<span class="suw">${esc(x.family)}${x.status==='pending'?` <span class="tag amb">Waiting</span><button type="button" class="bn small" data-sudo="${esc(x.id)}" data-ok="1">Approve</button><button type="button" class="ghost small" data-sudo="${esc(x.id)}" data-ok="0">Decline</button>`:x.status==='declined'?` <span class="tag x">Declined</span><button type="button" class="ghost small" data-sudo="${esc(x.id)}" data-ok="1">Approve instead</button>`:` <span class="tag g">Approved</span><button type="button" class="ghost small" data-sudo="${esc(x.id)}" data-ok="0">Decline</button>`}</span>`).join(''):su.map(x=>esc(x.family)+(x.status==='pending'?' (waiting)':'')).join(', ');
+    return `<div class="job"><div><b>${esc(s.job)}</b>${s.time?` <span class="note">${esc(s.time)}</span>`:''}</div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${myTag}<span class="slots${n>=cap?' full':''}">${n} of ${cap}</span>${btn}</div>${seeNames&&(mine?sa:su).length?`<div class="who${mine?' whoorg':''}">${who}</div>`:''}</div>`}).join('');
   let gate='';
   if(mine){const mem=(orgs[org]?.members||[]);
     gate=`${requests.length?`<div style="margin-top:8px"><b style="font-size:14px">Families asking to join</b>${requests.map(j=>`<div class="req"><b>${esc(j.family)}</b>${j.phone?`<span class="note">${esc(j.phone)}</span>`:''}<button type="button" class="bn small" data-approve="${esc(j.uid)}">Approve</button><button type="button" class="ghost small" data-decline="${esc(j.uid)}">Decline</button></div>`).join('')}</div>`:''}
@@ -248,7 +251,7 @@ function rebuild(){
   for(const m of rows.memberships){const o=orgs[m.org_owner]??={members:[],declined:[]};
     if(m.status==='approved')o.members.push(m.member);else if(m.status==='declined')o.declined.push(m.member);
     if(m.status!=='declined'||m.member!==me)(joins[m.member]??=[]).push({orgUid:m.org_owner,family:m.family,phone:m.phone||'',status:m.status});}
-  for(const s of rows.signups)(signups[s.member]??=[]).push({eventId:s.listing_id,shiftId:s.shift_id,family:s.family});
+  for(const s of rows.signups)(signups[s.member]??=[]).push({id:s.id,eventId:s.listing_id,shiftId:s.shift_id,family:s.family,status:s.status||'approved'});
 }
 async function q(p){const {data,error}=await p;if(error)throw error;return data||[]}
 let loading=null,again=false,loadedOnce=false;
@@ -511,7 +514,7 @@ function renderDash(){dashPage();
   $('dashList').innerHTML=approvalNote()+groupByOrg(mine,l=>{const all=PL.filter(p=>p.listingId===l.id),ps=all.filter(p=>p.state!=='declined'),todo=all.filter(p=>p.state==='pending').length,inv=INV.filter(i=>i.listing_id===l.id);
     const total=ps.reduce((s,p)=>s+(+p.amount||0),0),jobs=(l.shifts||[]).reduce((s,j)=>s+(shiftN(l.id,j.id)),0),spots=(l.shifts||[]).reduce((s,j)=>s+(+j.spots||0),0);
     return `<div class="drow"><div class="dtop"><div><h3 class="dtitle">${l.image_url?`<img class="dthumb" src="${esc(l.image_url)}" alt="" loading="lazy">`:''}${esc(l.title)}</h3><div class="dmeta">${countdown(l,true)}${esc(KIND[l.kind]||'')}${l.eventDate?' · '+esc(fmtDate(l.eventDate)):''} · ${esc(l.town)}${l.status==='done'?' · finished':''}</div></div>
-      <div class="dstats">${todo?`<span class="dstat" style="background:#fff1d6;color:#8a4b00">${todo} to review</span>`:''}<span class="dstat">${ps.length} pledge${ps.length===1?'':'s'}</span><span class="dstat">${l.confirmed.length} received</span>${spots?`<span class="dstat">${jobs} of ${spots} volunteer spots</span>`:''}<span class="dstat">${inv.length+EI.filter(e=>e.listing_id===l.id&&!e.claimed_by).length} invited</span></div></div>
+      <div class="dstats">${todo?`<span class="dstat" style="background:#fff1d6;color:#8a4b00">${todo} to review</span>`:''}${(()=>{const n=rows.signups.filter(x=>x.listing_id===l.id&&x.status==='pending').length;return n?`<a class="dstat" style="background:#fff1d6;color:#8a4b00;text-decoration:none" href="#l-${esc(l.id)}" data-gojobs="${esc(l.id)}">${n} volunteer${n===1?'':'s'} to approve</a>`:''})()}<span class="dstat">${ps.length} pledge${ps.length===1?'':'s'}</span><span class="dstat">${l.confirmed.length} received</span>${spots?`<span class="dstat">${jobs} of ${spots} volunteer spots</span>`:''}<span class="dstat">${inv.length+EI.filter(e=>e.listing_id===l.id&&!e.claimed_by).length} invited</span></div></div>
       <div class="dacts">${all.length?`<button type="button" class="btn ${plOpen(l.id,todo)?'primary':'outline'}" data-plt="${esc(l.id)}" data-todo="${todo}">${plOpen(l.id,todo)?'Hide pledges':`Pledges (${all.length})`}${todo?` <span class="dstat" style="background:#fff1d6;color:#8a4b00">${todo} to review</span>`:''}</button>`:''}<button type="button" class="btn primary" data-invite="${esc(l.id)}">${openInvite===l.id?'Close':'Invite businesses'}</button><button type="button" class="btn outline" data-giftopen="${esc(l.id)}">${openGift===l.id?'Close':'Add a gift given offline'}</button><button type="button" class="btn outline" data-edit="${esc(l.id)}">Edit</button>${l.kind==='event'?`<button type="button" class="btn outline" data-copyev="${esc(l.id)}">Copy</button>`:''}<button type="button" class="btn outline" data-qr="${esc(l.id)}">QR code</button><button type="button" class="btn outline" data-dayof="${esc(l.id)}">Print day-of sheet</button>${ps.length?`<button type="button" class="btn outline" data-thanks="${esc(l.id)}">${openThanks===l.id?'Close thank-yous':'Send thank-yous'}${(()=>{const n=ps.filter(p=>p.state==='received'&&!THX[p.id]).length;return n?` <span class="dstat" style="background:#fff1d6;color:#8a4b00">${n}</span>`:''})()}</button>`:''}<a class="btn outline" href="#l-${esc(l.id)}">View public page</a></div>
       ${plOpen(l.id,todo)?`<div class="dpl">${pledgeList(l,ps)}</div>`:''}${openInvite===l.id?invitePanel(l,inv):''}${openGift===l.id&&giftWhere==='dash'?giftPanel(l):''}${openThanks===l.id?thanksPanel(l,ps):''}</div>`})+famHtml+teamHtml();
 }
@@ -592,9 +595,9 @@ function renderVol(){volBadge();
   const mem=rows.memberships.filter(m=>m.member===me),appr=mem.filter(m=>m.status==='approved').map(m=>m.org_owner),pend=mem.filter(m=>m.status==='pending');
   const evs=LIST.filter(l=>appr.includes(l.uid)&&l.kind==='event'&&l.status!=='done'&&(l.eventDate||'')>=today).sort((a,b)=>a.eventDate.localeCompare(b.eventDate));
   const mySign=signups[me]||[];
-  let h=evs.map(l=>{const jobs=(l.shifts||[]),mine=mySign.filter(s=>s.eventId===l.id).map(s=>jobs.find(j=>j.id===s.shiftId)).filter(Boolean);
-    return `<div class="drow"><div class="dtop"><div><h3 class="dtitle">${l.image_url?`<img class="dthumb" src="${esc(l.image_url)}" alt="" loading="lazy">`:''}${esc(l.title)}</h3><div class="dmeta">${esc(l.org)} · ${esc(fmtDate(l.eventDate))}${l.time?' · '+esc(l.time):''}</div></div>${mine.length?'<span class="tag g">Signed up ✓</span>':''}</div>
-      <div class="note2">${mine.length?'Your job'+(mine.length>1?'s':'')+': '+mine.map(j=>esc(j.job)+(j.time?' ('+esc(j.time)+')':'')).join(', '):jobs.length?'You haven’t picked a job yet.':'No volunteer jobs posted yet.'}</div>
+  let h=evs.map(l=>{const jobs=(l.shifts||[]),mine=mySign.filter(s=>s.eventId===l.id).map(s=>{const j=jobs.find(j=>j.id===s.shiftId);return j&&{...j,st:s.status}}).filter(Boolean);
+    return `<div class="drow"><div class="dtop"><div><h3 class="dtitle">${l.image_url?`<img class="dthumb" src="${esc(l.image_url)}" alt="" loading="lazy">`:''}${esc(l.title)}</h3><div class="dmeta">${esc(l.org)} · ${esc(fmtDate(l.eventDate))}${l.time?' · '+esc(l.time):''}</div></div>${mine.length?(mine.some(j=>j.st==='pending')?'<span class="tag amb">Waiting for approval</span>':mine.some(j=>j.st==='approved')?'<span class="tag g">Approved ✓</span>':'<span class="tag x">Not needed this time</span>'):''}</div>
+      <div class="note2">${mine.length?'Your job'+(mine.length>1?'s':'')+': '+mine.map(j=>esc(j.job)+(j.time?' ('+esc(j.time)+')':'')+(j.st==='pending'?' · waiting for the organizer to approve':j.st==='declined'?' · they have this one covered, so pick another job':' · approved')).join(', '):jobs.length?'You haven’t picked a job yet.':'No volunteer jobs posted yet.'}</div>
       <div class="dacts"><a class="btn ${mine.length?'outline':'primary'}" href="#l-${esc(l.id)}">${mine.length?'See event':'Choose a job'}</a></div></div>`}).join('');
   h+=pend.map(m=>{const l=LIST.find(x=>x.uid===m.org_owner);return `<div class="drow"><div class="dmeta">Waiting for ${esc(l?l.org:'the organizer')} to approve ${esc(m.family)}.</div></div>`}).join('');
   if(!h)h=appr.length?'<div class="dempty"><b>No upcoming events yet.</b><span>When your organization posts an event, it will appear here.</span></div>':'<div class="dempty"><b>You haven’t joined an organization yet.</b><span>Find your school or team’s fundraiser below and tap “I’m a family member: ask to join”.</span><a class="btn primary" href="#fundraisers">Find your organization</a></div>';
@@ -1091,8 +1094,8 @@ async function daySheet(id){const l=LIST.find(x=>x.id===id);if(!l)return;
     if(other.length)gifts+=`<h3>Other gifts</h3><table>${head}${other.map(pRow).join('')}</table>`;
   }
   const phones=Object.fromEntries(rows.memberships.filter(m=>m.org_owner===l.uid).map(m=>[m.family,m.phone||'']));
-  const jobs=(l.shifts||[]).map(s=>{const su=rows.signups.filter(x=>x.listing_id===l.id&&x.shift_id===s.id),open=Math.max(0,(+s.spots||0)-su.length);
-    return `<tr><td><b>${esc(s.job)}</b></td><td>${esc(s.time||'')}</td><td>${su.map(x=>`${esc(x.family)}${phones[x.family]?' · '+esc(phones[x.family]):''}`).join('<br>')||'<span class="s">No one yet</span>'}${open?`<div class="s">${open} open spot${open===1?'':'s'}</div>`:''}</td><td class="box"></td></tr>`}).join('');
+  const jobs=(l.shifts||[]).map(s=>{const su=rows.signups.filter(x=>x.listing_id===l.id&&x.shift_id===s.id&&x.status!=='declined'),open=Math.max(0,(+s.spots||0)-su.length);
+    return `<tr><td><b>${esc(s.job)}</b></td><td>${esc(s.time||'')}</td><td>${su.map(x=>`${esc(x.family)}${x.status==='pending'?' (not approved yet)':''}${phones[x.family]?' · '+esc(phones[x.family]):''}`).join('<br>')||'<span class="s">No one yet</span>'}${open?`<div class="s">${open} open spot${open===1?'':'s'}</div>`:''}</td><td class="box"></td></tr>`}).join('');
   const total=ps.reduce((n,p)=>n+(+p.amount||0),0),rec=ps.filter(p=>p.state==='received').length,thanks=[...new Set(ps.filter(p=>p.state!=='pending').map(p=>p.org))];
   const when=[l.eventDate?new Date(l.eventDate+'T12:00').toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric',year:'numeric'}):'',l.time,l.venue].filter(Boolean).map(esc).join(' · ');
   const checks=['Set up tables, signs and sponsor banners','Collect any gifts not marked received yet','Label each basket or prize with the donor’s name','Cash box, change and card reader ready','Thank sponsors out loud: see the list below','Take photos for social media and the sponsors','After the event: mark gifts received in Hometown Match and send thank-yous'];
@@ -1469,6 +1472,13 @@ function listingMiles(l,c){const tn=String(l.town||'').trim(),biz=String(myPrefs
   const ps=(ZCITY.get(t)||[]).filter(p=>!st||p.st===st.toUpperCase());let best=null;for(const p of ps){const d=milesBetween(c,p);if(best===null||d<best)best=d}return best}
 {const _rrN=renderRole;renderRole=function(){_rrN();try{nearInit()}catch{}}}
 $('near').onchange=()=>{nearSet=true;if($('near').value&&!nearZip()){$('near').value='';status('Add your ZIP code under Get alerts first, then pick a distance.');openPrefs();return}render()};
+// ── Organizers approve or decline volunteer sign-ups ──
+document.addEventListener('click',async e=>{const t=e.target.closest('[data-sudo]');if(!t)return;const ok=t.dataset.ok==='1';
+  if(!ok&&t.dataset.sure!=='1'){t.dataset.sure='1';t.textContent='Tap again to decline';return}
+  t.disabled=true;const {data,error}=await sb.rpc('decide_signup',{p_id:t.dataset.sudo,p_approve:ok});t.disabled=false;
+  if(error){status(/decide_signup/.test(error.message||'')?'Run supabase/volunteer_approval.sql in Supabase first.':'Couldn’t do that: '+error.message);return}
+  const r=rows.signups.find(x=>x.id===t.dataset.sudo);if(r)r.status=data||(ok?'approved':'declined');rebuild();render();
+  setTimeout(()=>status(ok?`${r?.family||'They'} ${r?.family?'is':'are'} approved. We emailed them.`:`Declined. We let ${r?.family||'them'} know, and the spot is open again.`),0);loadAll()});
 // Links from other pages: /#signin opens sign-in, /#join opens sign-up (when signed out).
 function routeAuth(){const h=location.hash;if(h!=='#signin'&&h!=='#join')return;history.replaceState(null,'',location.pathname+location.search);if(!me)setTimeout(()=>openAuth(h==='#signin'?'in':'up'),0)}
 window.addEventListener('hashchange',routeAuth);
