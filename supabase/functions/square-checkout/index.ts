@@ -40,7 +40,7 @@ Deno.serve(async (req) => {
         location_id: Deno.env.get("SQUARE_LOCATION_ID"),
       },
       checkout_options: { redirect_url: `${site}?paid=${kind}#dash`, ask_for_shipping_address: false },
-      payment_note: `Hometown Match ${kind} ${p.ref_id}`,
+      payment_note: `Hometown Match: ${p.name}`.slice(0, 500),
     };
     if (p.email) body.pre_populated_data = { buyer_email: p.email };
 
