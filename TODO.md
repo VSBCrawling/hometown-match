@@ -38,10 +38,10 @@
 - [x] Email alerts and invitations from hello@hometownmatch.org; own domain hometownmatch.org.
 - [x] Event and organization logos; dashboard grouped by organization.
 
-## Square checkout (IN PROGRESS: sandbox)
+## Square checkout (LIVE since 2026-12-04)
 - [x] Edge functions `square-checkout` and `square-webhook` deployed; `supabase/square.sql` installed; Pay with Square buttons on the site.
-- [ ] Owner: add the webhook in Square (sandbox) and save its signature key as `SQUARE_WEBHOOK_SIGNATURE_KEY`; test with a sandbox card.
-- [ ] Go live: production access token, production Location ID (`SQUARE_LOCATION_ID`), `SQUARE_ENV=production`, production webhook + its signature key.
+- [x] Sandbox tested end to end; webhook log table `square_webhook_log` shows each notice Square sends.
+- [x] Live: production token, Location ID, `SQUARE_ENV=production`, production webhook. $1 live test paid and recorded.
 - Later, maybe: paid letter orders go straight to Lob (now they wait for an admin to press Send with Lob).
 
 ## Advertising one-pager for local clubs (NEXT)
