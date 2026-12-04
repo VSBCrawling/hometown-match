@@ -1546,6 +1546,12 @@ document.addEventListener('change',async e=>{const c=e.target.closest&&e.target.
   const {data,error}=await sb.rpc('set_volunteer_auto',{p_owner:owner,p_on:on});c.disabled=false;
   if(error){c.checked=!on;status(/set_volunteer_auto/.test(error.message||'')?'Run supabase/volunteer_auto.sql in Supabase first.':'Couldn’t change it: '+error.message);return}
   (VSET=VSET||{})[owner]=on;renderDash();setTimeout(()=>status(on?`Volunteers are now approved automatically.${data?` ${data} waiting sign-up${data===1?' was':'s were'} approved.`:''}`:'Volunteer sign-ups will wait for your approval.'),0);if(data)loadAll()});
+// Logo note: an older logo saved as .webp can't be printed on mailed letters; ask for a PNG or JPG.
+const logoWebp=u=>/\.webp($|\?)/i.test(u||'');
+function logoLetterNote(owner){const u=ORGP[owner]?.logo_url;
+  if(!u)return '<div class="note2" style="margin-top:6px">🖼️ Add your logo (a <b>PNG or JPG</b> file) on your organization page and it’s printed at the top of every letter. Without one, your organization’s name is used.</div>';
+  if(logoWebp(u))return '<div class="note2" style="margin-top:6px;color:#8a4b00">🖼️ Your logo needs to be uploaded again as a <b>PNG or JPG</b> file to print on your letters (open your organization page and tap Upload). Until then, your organization’s name is used.</div>';return ''}
+{const _cob=cardOrderBox;cardOrderBox=function(l){const h=_cob(l);return h&&CRQ===l.id&&!CO[l.id]?h.replace('<div class="crqsum"',logoLetterNote(l.uid)+'<div class="crqsum"'):h}}
 // Links from other pages: /#signin opens sign-in, /#join opens sign-up (when signed out).
 function routeAuth(){const h=location.hash;if(h!=='#signin'&&h!=='#join')return;history.replaceState(null,'',location.pathname+location.search);if(!me)setTimeout(()=>openAuth(h==='#signin'?'in':'up'),0)}
 window.addEventListener('hashchange',routeAuth);

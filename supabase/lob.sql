@@ -84,8 +84,8 @@ begin
       body := jsonb_build_object(
         'description', left('Thank-you: ' || r.business || ' / ' || l.title, 255),
         'to', jsonb_strip_nulls(jsonb_build_object(
-                'name', left(coalesce(nullif(r.attn, ''), r.business), 40),
-                'company', case when nullif(r.attn, '') is not null then left(r.business, 40) end,
+                'name', left(case when nullif(trim(r.attn), '') is not null and lower(trim(r.attn)) <> lower(trim(r.business)) then r.attn else r.business end, 40),
+                'company', case when nullif(trim(r.attn), '') is not null and lower(trim(r.attn)) <> lower(trim(r.business)) then left(r.business, 40) end,
                 'address_line1', r.line1, 'address_line2', nullif(r.line2, ''), 'address_city', r.city, 'address_state', r.state,
                 'address_zip', r.zip, 'address_country', 'US')),
         'from', jsonb_strip_nulls(jsonb_build_object('name', left(r.from_org, 40), 'address_line1', r.from_line1, 'address_line2', nullif(r.from_line2, ''),
