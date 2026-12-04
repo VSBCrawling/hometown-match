@@ -43,6 +43,19 @@
 - [x] Email alerts and invitations from hello@hometownmatch.org; own domain hometownmatch.org.
 - [x] Event and organization logos; dashboard grouped by organization.
 
+## Legal entity: move Hometown Match out of VSB Entertainment LLC
+- [ ] Ask the lawyer/accountant: separate LLC owned by me directly or by VSB Entertainment LLC? Tax treatment? Insurance needed (general liability, cyber/data breach)?
+- [ ] Until then: register "Hometown Match" as a fictitious name (DBA) of VSB Entertainment LLC with the PA Department of State.
+- [ ] Form **Hometown Match LLC** (PA Certificate of Organization, about $125; annual report each year).
+- [ ] Get an EIN (irs.gov, free) and open a separate business bank account.
+- [ ] Get insurance: general liability plus cyber/data breach.
+- [ ] Switch over to the new LLC:
+  - [ ] Square: new business, EIN, bank account (then new production token, Location ID and webhook key in Supabase secrets)
+  - [ ] Lob, Brevo, Supabase and GitHub billing
+  - [ ] Domain registrant for hometownmatch.org
+  - [ ] Operator name in the Terms of Use and Privacy Policy (Claude can update)
+- Note: VSB Entertainment is also a business on the platform (sponsor and directory listing), which is one more reason to keep them separate.
+
 ## Square checkout (LIVE since 2026-12-04)
 - [x] Edge functions `square-checkout` and `square-webhook` deployed; `supabase/square.sql` installed; Pay with Square buttons on the site.
 - [x] Sandbox tested end to end; webhook log table `square_webhook_log` shows each notice Square sends.
