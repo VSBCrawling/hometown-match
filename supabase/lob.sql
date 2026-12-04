@@ -76,6 +76,7 @@ begin
   for r in select * from public.thank_you_mailing_list(o.listing_id) m where m.has_address loop
     if exists (select 1 from lob_sends s left join net._http_response h on h.id = s.request_id
                 where s.order_id = p_order and s.pledge_id = r.pledge_id
+                  and s.test_mode is not distinct from (key like 'test%')   -- test sends don't count once you're live
                   and (h.id is null or h.status_code between 200 and 299)) then continue; end if;
     if r.from_line1 is null then raise exception 'The organization has no mailing address (return address) yet'; end if;
     select net.http_post(
