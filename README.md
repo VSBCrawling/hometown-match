@@ -328,3 +328,10 @@ Run `supabase/card_letters.sql` (installed). Organizers order **thank-you letter
 ## Auto-approve volunteers
 
 Run `supabase/volunteer_auto.sql` (installed). In the dashboard's **Families** section, organizers can turn on **Automatically approve volunteers**. Turning it on also approves everyone currently waiting. Off (the default) means each sign-up waits for an organizer or co-organizer.
+
+## Paying with Square
+Organizers pay on the site for the mailing list ($19.99) and for mailed letters. Files: `supabase/square.sql`, `supabase/functions/square-checkout`, `supabase/functions/square-webhook`.
+- **Pay with Square** calls `square-checkout`, which makes a Square payment link (Checkout API) for exactly what's owed and sends the organizer to Square's checkout page. Afterward they come back to the dashboard.
+- Square calls `square-webhook` (event `payment.updated`). It checks Square's signature, then `square_mark_paid()` unlocks the mailing list (and emails the organizer) or marks the letter order Paid and emails the admins. Letters still wait for an admin to press **Send with Lob**.
+- Edge Function secrets: `SQUARE_ACCESS_TOKEN`, `SQUARE_ENV` (`sandbox` or `production`), `SQUARE_LOCATION_ID`, `SQUARE_WEBHOOK_SIGNATURE_KEY`. Deploy `square-webhook` with JWT verification off.
+- Webhook URL: `https://lrnxhfgtumqhgzgjpagw.supabase.co/functions/v1/square-webhook`. Payments are logged in the `square_payments` table. Admins can still mark things paid by hand.

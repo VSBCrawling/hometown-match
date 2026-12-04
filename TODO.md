@@ -38,14 +38,11 @@
 - [x] Email alerts and invitations from hello@hometownmatch.org; own domain hometownmatch.org.
 - [x] Event and organization logos; dashboard grouped by organization.
 
-## Square checkout (LATER)
-Pay on the spot for the $19.99 mailing list and $3.50 letters instead of emailed links.
-- Square: production access token + webhook signature key (stored as Supabase secrets, never in code).
-- Supabase Edge Function `square-checkout`: creates a Square payment link (Checkout API) for a csv_purchases or card_orders row, with the row id as the reference.
-- Supabase Edge Function `square-webhook`: verifies Square's signature, and on a completed payment marks the row paid (unlocks the CSV / queues the letters, optionally auto-sends to Lob).
-- Site: "Pay now" button opens Square's hosted checkout; returns to the dashboard.
-- Before starting, from the owner: a Square Developer account (developer.squareup.com) with an app for the business; its access token and webhook signature key added to Supabase by the owner (not pasted in chat).
-- Decide: paid letter orders go to Lob automatically, or wait in Admin for a manual "Send with Lob".
+## Square checkout (IN PROGRESS: sandbox)
+- [x] Edge functions `square-checkout` and `square-webhook` deployed; `supabase/square.sql` installed; Pay with Square buttons on the site.
+- [ ] Owner: add the webhook in Square (sandbox) and save its signature key as `SQUARE_WEBHOOK_SIGNATURE_KEY`; test with a sandbox card.
+- [ ] Go live: production access token, production Location ID (`SQUARE_LOCATION_ID`), `SQUARE_ENV=production`, production webhook + its signature key.
+- Later, maybe: paid letter orders go straight to Lob (now they wait for an admin to press Send with Lob).
 
 ## Advertising one-pager for local clubs (NEXT)
 A printable, emailable one-page flyer that sells Hometown Match to local clubs, schools, teams and PTAs (organizers).

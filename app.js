@@ -1417,10 +1417,10 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
 // ── Mailed thank-you cards (paid service, fulfilled by Hometown Match) ─────────
 let CO={},CRQ=null;const crqDraft={},crqInfo={};
 const CARD_PRICE={letter:3.5,postcard:2.5,folded:3.5,min:25},CARD_NAME={letter:'Thank-you letters',postcard:'Thank-you postcards',folded:'Folded cards in envelopes'};
-const CO_STATE={requested:'Order received. We’ll email you a payment link.',invoiced:'Payment link sent. Check your email.',paid:'Paid. Your cards are being printed.',mailed:'Mailed!'};
+const CO_STATE={requested:'Waiting for payment.',invoiced:'Waiting for payment.',paid:'Paid. Your cards are being printed.',mailed:'Mailed!'};
 const cardTotal=(n,st)=>Math.max(n*CARD_PRICE[st],CARD_PRICE.min);
 function cardOrderBox(l){const o=CO[l.id];
-  if(o)return `<div class="crq done"><b>📬 Thank-you cards: ${esc(CARD_NAME[o.style]||'Cards')}, ${o.cards} card${o.cards===1?'':'s'}, ${money(+o.total)}</b><div class="note2">${esc(CO_STATE[o.status]||o.status)} Questions? <a href="mailto:hello@hometownmatch.org?subject=Thank-you%20cards">hello@hometownmatch.org</a></div></div>`;
+  if(o)return `<div class="crq done"><b>📬 Thank-you cards: ${esc(CARD_NAME[o.style]||'Cards')}, ${o.cards} card${o.cards===1?'':'s'}, ${money(+o.total)}</b><div class="note2">${esc(CO_STATE[o.status]||o.status)}${o.status==='requested'||o.status==='invoiced'?` <button type="button" class="btn primary" data-sqpay="letters" data-sqfor="${esc(l.id)}">Pay ${money(+o.total)} with Square</button>`:''} Questions? <a href="mailto:hello@hometownmatch.org?subject=Thank-you%20cards">hello@hometownmatch.org</a></div></div>`;
   if(CRQ!==l.id)return '';const inf=crqInfo[l.id],d=crqDraft[l.id]||{};const st='letter';
   if(!inf)return '<div class="crq"><div class="note2">Counting businesses with a mailing address…</div></div>';
   if(inf.err)return `<div class="crq"><div class="err">${esc(inf.err)}</div></div>`;
@@ -1431,7 +1431,7 @@ function cardOrderBox(l){const o=CO[l.id];
     <textarea data-crqmsg rows="7" maxlength="3000" style="width:100%">${esc(d.msg??thxDraft[l.id]??thanksNote(l))}</textarea></label>
     <div class="crqsum" data-crqsum>${crqSum(inf,st)}</div>
     <div class="row" style="margin:10px 0 0"><button type="button" class="btn primary" data-crqsend="${esc(l.id)}">Send my order</button><button type="button" class="btn outline" data-cardreq="${esc(l.id)}">Cancel</button><span class="err" data-crqerr></span></div>
-    <div class="note" style="margin-top:6px">Nothing is charged now. We’ll email you a secure Square payment link, and mail the letters once it’s paid.</div></div>`}
+    <div class="note" style="margin-top:6px">Next you’ll pay securely with Square (card, Apple Pay or Google Pay). We mail the letters once it’s paid.</div></div>`}
 function crqSum(inf,st){const t=cardTotal(inf.n,st);return `<b>${inf.n} letter${inf.n===1?'':'s'}</b> × $${CARD_PRICE[st].toFixed(2)} = <b>$${t.toFixed(2)}</b>${inf.n*CARD_PRICE[st]<CARD_PRICE.min?` <span class="note">($${CARD_PRICE.min} minimum order)</span>`:''}${inf.miss?`<div class="note">${inf.miss} business${inf.miss===1?' has':'es have'} no mailing address yet and won’t get a letter. Add addresses first if you can.</div>`:''}`}
 document.addEventListener('change',e=>{const r=e.target;if(!r.matches||!r.matches('[data-crqfor] input[type=radio]'))return;const box=r.closest('[data-crqfor]'),id=box.dataset.crqfor;(crqDraft[id]=crqDraft[id]||{}).style=r.value;box.querySelector('[data-crqsum]').innerHTML=crqSum(crqInfo[id],r.value)});
 document.addEventListener('input',e=>{const m=e.target.closest&&e.target.closest('[data-crqmsg]');if(m)(crqDraft[m.closest('[data-crqfor]').dataset.crqfor]=crqDraft[m.closest('[data-crqfor]').dataset.crqfor]||{}).msg=m.value});
@@ -1443,10 +1443,10 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
     renderDash();return}
   if(t.dataset.crqsend){const id=t.dataset.crqsend,box=t.closest('[data-crqfor]'),er=box.querySelector('[data-crqerr]'),msg=box.querySelector('[data-crqmsg]').value.trim(),st='letter',inf=crqInfo[id];
     if(msg.length<10){er.textContent='Write a short thank-you message.';return}
-    if(!confirm(`Order ${inf.n} letter${inf.n===1?'':'s'} for $${cardTotal(inf.n,st).toFixed(2)}? Nothing is charged now. We’ll email you a payment link.`))return;
+    if(!confirm(`Order ${inf.n} letter${inf.n===1?'':'s'} for $${cardTotal(inf.n,st).toFixed(2)}? You’ll pay securely with Square next.`))return;
     t.disabled=true;er.textContent='Sending…';const {error}=await sb.rpc('request_mailed_cards',{p_listing:id,p_style:st,p_message:msg});
     if(error){t.disabled=false;er.textContent=/request_mailed_cards/.test(error.message||'')?'Run supabase/card_orders.sql in Supabase first.':error.message;return}
-    CRQ=null;delete crqDraft[id];document.activeElement?.blur?.();await loadAll();status('Letter order sent! We’ll email you a payment link shortly.');return}
+    CRQ=null;delete crqDraft[id];document.activeElement?.blur?.();await loadAll();status('Letter order saved. Taking you to Square to pay…');sqPay('letters',id);return}
 });
 
 // Keep what people type in address forms when the page redraws (e.g. after switching apps), until it's saved or closed.
@@ -1489,11 +1489,11 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-sudo
 let CSVP={},CSVOPEN=null;const CSV_PRICE=19.99;
 function csvUnlocked(id){const c=CSVP[id],o=CO[id];return IS_ADMIN||c&&(c.status==='paid'||c.status==='free')||o&&(o.status==='paid'||o.status==='mailed')}
 function csvBox(l){if(CSVOPEN!==l.id||csvUnlocked(l.id))return '';const c=CSVP[l.id];
-  if(c&&c.status==='requested')return `<div class="crq"><b>Mailing list: waiting for payment ($${(+c.price).toFixed(2)})</b><div class="note2">${c.link?`<a class="btn primary" href="${esc(c.link)}" target="_blank" rel="noopener">Pay $${(+c.price).toFixed(2)} with Square</a> `:''}We’ll email you ${c.link?'as soon as your payment comes through':'a secure Square payment link'}. The download unlocks once it’s paid. Questions? <a href="mailto:hello@hometownmatch.org?subject=Mailing%20list">hello@hometownmatch.org</a></div></div>`;
+  if(c&&c.status==='requested')return `<div class="crq"><b>Mailing list: waiting for payment ($${(+c.price).toFixed(2)})</b><div class="note2"><button type="button" class="btn primary" data-sqpay="csv" data-sqfor="${esc(l.id)}">Pay $${(+c.price).toFixed(2)} with Square</button> The download unlocks as soon as it’s paid. Questions? <a href="mailto:hello@hometownmatch.org?subject=Mailing%20list">hello@hometownmatch.org</a></div></div>`;
   return `<div class="crq"><h4 style="margin:0 0 4px">Get the thank-you mailing list</h4>
     <div class="note2">A spreadsheet (CSV) of every business that gave: name, mailing address and exactly what they gave, plus your return address. Ready for a mail merge, label printing or a mailing service. <b>$${CSV_PRICE.toFixed(2)}</b> for this fundraiser. Free if you have us mail your cards.</div>
     <div class="row" style="margin:10px 0 0"><button type="button" class="btn primary" data-csvbuy="${esc(l.id)}">Buy the mailing list · $${CSV_PRICE.toFixed(2)}</button><button type="button" class="btn outline" data-mailcsv="${esc(l.id)}">Not now</button><span class="err" data-csverr></span></div></div>`}
-document.addEventListener('click',async e=>{const t=e.target.closest('[data-csvbuy]');if(!t)return;const id=t.dataset.csvbuy;t.disabled=true;
+document.addEventListener('click',async e=>{const t=e.target.closest('[data-csvbuy]');if(!t)return;const id=t.dataset.csvbuy;if(SQ_ON){sqPay('csv',id,t);return}t.disabled=true;
   const {data,error}=await sb.rpc('request_mailing_list',{p_listing:id});t.disabled=false;
   if(error){const er=t.parentNode.querySelector('[data-csverr]');if(er)er.textContent=/request_mailing_list/.test(error.message||'')?'Run supabase/mailing_list_purchase.sql in Supabase first.':error.message;return}
   CSVP[id]={...(CSVP[id]||{}),listing_id:id,status:data?.status||'requested',price:data?.price||CSV_PRICE,link:data?.link||null};renderDash();
@@ -1562,6 +1562,18 @@ async function fixWebpLogos(){if(!me||myRole!=='organizer')return;
     try{const r=await fetch(o.logo_url);if(!r.ok)continue;const png=await readImg(await r.blob(),900,true);if(!png||png.type!=='image/png')continue;
       const url=await upImg(png);const {error}=await sb.from('org_profiles').update({logo_url:url,updated_at:new Date().toISOString()}).eq('owner',o.owner);if(!error)o.logo_url=url}catch{}}}
 {const _rrL=renderRole;renderRole=function(){_rrL();setTimeout(()=>fixWebpLogos(),1500)}}
+
+// ── Pay with Square (edge function square-checkout makes the payment link; square-webhook marks it paid) ──
+const SQ_ON=true;
+async function sqPay(kind,id,btn){if(btn)btn.disabled=true;status('Opening Square checkout…');
+  const {data,error}=await sb.functions.invoke('square-checkout',{body:{kind,listing_id:id}});
+  let msg=data?.error;if(error&&!msg){try{msg=(await error.context?.json?.())?.error}catch{}msg=msg||'Couldn’t reach Square. Please try again in a minute.'}
+  if(msg||!data?.url){if(btn)btn.disabled=false;status(msg||'Couldn’t start checkout.');return}
+  location.href=data.url}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-sqpay]');if(t)sqPay(t.dataset.sqpay,t.dataset.sqfor,t)});
+{const qp=new URLSearchParams(location.search),k=qp.get('paid');if(k){history.replaceState(null,'',location.pathname+location.hash);
+  const say=()=>status(k==='csv'?'Thanks for your payment! Your mailing list unlocks in a moment. We’ll email you too.':'Thanks for your payment! We’ll mail your letters and email you when they’re on the way.');
+  setTimeout(say,1500);let n=0;const tick=setInterval(()=>{if(++n>4)return clearInterval(tick);try{loadAll().then(()=>setTimeout(say,0))}catch{}},4000)}}
 // Links from other pages: /#signin opens sign-in, /#join opens sign-up (when signed out).
 function routeAuth(){const h=location.hash;if(h!=='#signin'&&h!=='#join')return;history.replaceState(null,'',location.pathname+location.search);if(!me)setTimeout(()=>openAuth(h==='#signin'?'in':'up'),0)}
 window.addEventListener('hashchange',routeAuth);
