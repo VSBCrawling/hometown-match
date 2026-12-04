@@ -44,3 +44,6 @@ Pay on the spot for the $19.99 mailing list and $3.50 letters instead of emailed
 - Supabase Edge Function `square-checkout`: creates a Square payment link (Checkout API) for a csv_purchases or card_orders row, with the row id as the reference.
 - Supabase Edge Function `square-webhook`: verifies Square's signature, and on a completed payment marks the row paid (unlocks the CSV / queues the letters, optionally auto-sends to Lob).
 - Site: "Pay now" button opens Square's hosted checkout; returns to the dashboard.
+- Before starting, from the owner: a Square Developer account (developer.squareup.com) with an app for the business; its access token and webhook signature key added to Supabase by the owner (not pasted in chat).
+- Decide: paid letter orders go to Lob automatically, or wait in Admin for a manual "Send with Lob".
+- Also still open: handwriting font for letters (samples in Lob: Caveat, Homemade Apple, Patrick Hand). Every letter, or the organizer chooses Typed / Handwritten?
