@@ -4,15 +4,21 @@
 -- Run AFTER multi_org.sql, co_organizers.sql, families.sql and admin_users.sql. Safe to run again.
 
 -- Every organization: each organizer account's own organization plus the extra ones made with "New organization".
+-- Only real organizations: an organizer account counts once it has fundraisers, a page, a team or families
+-- (not just any organizer login). Same-named duplicates show once: the one in use.
 create or replace function public.admin_org_options() returns table (id uuid, name text)
 language sql stable security definer set search_path = public as $$
-  select x.id, coalesce(nullif(public.org_display_name(x.id), ''), x.fallback, '(no name)')
-    from (select p.id, coalesce(p.name, u.email::text) as fallback
-            from profiles p join auth.users u on u.id = p.id where p.role = 'organizer'
-          union all
-          select g.id, g.name from organizations g) x
-   where public.is_admin()
-   order by 2;
+  select id, name from (
+    select distinct on (lower(y.name)) y.id, y.name, y.used
+      from (select x.id, coalesce(nullif(public.org_display_name(x.id), ''), x.fallback) as name,
+                   (select count(*) from listings l where l.owner = x.id) + (select count(*) from co_organizers c where c.chair = x.id)
+                   + (select count(*) from memberships m where m.org_owner = x.id) + (select count(*) from org_profiles op where op.owner = x.id) as used,
+                   x.extra
+              from (select p.id, p.name as fallback, false as extra from profiles p where p.role = 'organizer'
+                    union all select g.id, g.name, true from organizations g) x) y
+     where public.is_admin() and y.name is not null and (y.extra or y.used > 0)
+     order by lower(y.name), y.used desc) z
+   order by name;
 $$;
 revoke all on function public.admin_org_options() from public, anon;
 grant execute on function public.admin_org_options() to authenticated;
