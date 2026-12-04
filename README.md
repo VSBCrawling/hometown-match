@@ -317,9 +317,9 @@ Optional: save a fixed Square payment link so organizers can pay right away: `se
 
 ## Letters through Lob
 
-Run `supabase/lob.sql` (installed). The Lob key is in Vault as `lob_api_key` (test key now). On Admin → **Thank-you card orders**, set an order to **Paid**, then tap **Send with Lob**. Each business gets a one-page color letter, First Class, in Lob's window envelope. The letter has the organization's logo and name, the organizer's message with `{business}`/`{gift}` filled in, and a "Your gift: …" box. **Lob results** shows accepted (with expected delivery) or failed (with Lob's reason). Pressing Send again skips letters already sent. With a live key the order is marked Mailed. **Letters CSV** is still there for uploading by hand.
+Run `supabase/lob.sql` (installed). The Lob key is in Vault as `lob_api_key` (test key now). On Admin → **Thank-you card orders**, set an order to **Paid**, then tap **Send with Lob**. Each business gets a one-page black-and-white letter, USPS Standard mail, in Lob's window envelope. The letter has the organization's logo and name, the organizer's message with `{business}`/`{gift}` filled in, and a "Your gift: …" box. **Lob results** shows accepted (with expected delivery) or failed (with Lob's reason). Pressing Send again skips letters already sent. With a live key the order is marked Mailed. **Letters CSV** is still there for uploading by hand.
 Go live: `select vault.update_secret((select id from vault.secrets where name='lob_api_key'), 'live_...');`
-Optional: `select vault.create_secret('usps_standard', 'lob_mail_type');` for cheaper, slower postage.
+Optional: `select vault.create_secret('usps_first_class', 'lob_mail_type');` for faster First Class postage.
 
 ## Pricing: letters $3.50, mailing list $19.99
 
