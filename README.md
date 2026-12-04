@@ -315,11 +315,11 @@ Run `supabase/volunteer_approval.sql` (installed). A family's sign-up starts as 
 Run `supabase/mailing_list_purchase.sql` (installed). Organizers see **Mailing list (CSV) · $19.99** under Send thank-yous. Tapping **Buy** emails the admins; send a Square link, then on Admin → **Thank-you card orders** tap **Mark paid** (or **Give free**). The organizer is emailed and the download unlocks. It's free with a paid mailed-card order. The database hides street addresses until it's unlocked, so it can't be bypassed from the browser.
 Optional: save a fixed Square payment link so organizers can pay right away: `select vault.create_secret('https://square.link/u/XXXX', 'csv_payment_link');`
 
-## Letters for Lob (per fundraiser, once the organization pays)
+## Letters through Lob
 
-Run `supabase/lob.sql` (installed). On Admin → **Thank-you card orders**, set an order to **Paid**, then tap **Download letters CSV**. You get one row per business with its address and its own letter. The letter uses `{business}` and `{gift}` from the organizer's message, and adds "Your gift: …" if `{gift}` isn't used. Upload that file to Lob, then set the order to **Mailed**.
-Columns: name, company, address_line1, address_line2, address_city, address_state, address_zip, address_country, gift, fundraiser, message, and from_* (the organization's return address).
-(lob.sql also has an optional direct-to-Lob sender, `admin_lob_send`. It isn't used by the site and does nothing without a `lob_api_key` in Vault.)
+Run `supabase/lob.sql` (installed). The Lob key is in Vault as `lob_api_key` (test key now). On Admin → **Thank-you card orders**, set an order to **Paid**, then tap **Send with Lob**. Each business gets a one-page color letter, First Class, in Lob's window envelope. The letter has the organization's logo and name, the organizer's message with `{business}`/`{gift}` filled in, and a "Your gift: …" box. **Lob results** shows accepted (with expected delivery) or failed (with Lob's reason). Pressing Send again skips letters already sent. With a live key the order is marked Mailed. **Letters CSV** is still there for uploading by hand.
+Go live: `select vault.update_secret((select id from vault.secrets where name='lob_api_key'), 'live_...');`
+Optional: `select vault.create_secret('usps_standard', 'lob_mail_type');` for cheaper, slower postage.
 
 ## Pricing: letters $3.50, mailing list $19.99
 
