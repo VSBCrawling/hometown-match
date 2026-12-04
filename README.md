@@ -295,3 +295,9 @@ Run `supabase/card_orders.sql` after `mailing.sql`.
 ## Declining invitations
 
 `supabase/invitation_decline.sql` adds `invitations.declined_at` and `decline_invitation(id, decline)`. A business taps **Not this time** on an invitation; it moves to **Declined** at the bottom of its invitations, where **Bring back** restores it. Declined invitations don't count toward the badge. The organizer's invite list shows the business as "Declined".
+
+## Admin: hide or remove accounts and organizations
+
+Run `supabase/admin_moderation.sql` (installed). On the Admin page, every account in **Hometown users** and every organization in **Organizations** has:
+- **Hide**: takes it off the site (profile, fundraisers, offers, pledges) and blocks posting, pledging and signing up. Nothing is deleted; **Restore** brings it back.
+- **Remove**: permanent. You type the name to confirm. An account takes everything it owns with it; an organization removes its page, fundraisers, team and families but keeps the chair's account. Admins get an email record.

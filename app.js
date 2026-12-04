@@ -276,6 +276,7 @@ async function loadAll(){
     try{OINV=IS_ADMIN?await q(sb.from('organizer_invites').select('*').order('created_at',{ascending:false}).limit(300)):[]}catch{OINV=[]}
     try{SUMOFF=signed?(await q(sb.from('summary_optout').select('user_id').eq('user_id',me))).length>0:null}catch{SUMOFF=null}
     try{THX=signed?Object.fromEntries((await q(sb.from('thank_yous').select('pledge_id,sent_at').limit(5000))).map(t=>[t.pledge_id,t.sent_at])):{}}catch{THX={}}
+    try{HID=IS_ADMIN?Object.fromEntries((await q(sb.from('hidden_accounts').select('*'))).map(h=>[h.id,h])):{}}catch{HID={}}
     USERS_ERR='';try{USERS=IS_ADMIN?await q(sb.rpc('admin_users')):[]}catch(e){USERS=[];USERS_ERR=e?.message||String(e)}
     PEND_ERR='';try{PEND=!IS_ADMIN?[]:await q(sb.rpc('admin_pending_list')).catch(()=>q(sb.rpc('admin_pending_invites')))}catch(e){PEND=[];PEND_ERR=e?.message||String(e)}
     try{ORGP=Object.fromEntries((await q(sb.from('org_profiles').select('*').limit(1000))).map(o=>[o.owner,o]))}catch{ORGP={}}
@@ -848,6 +849,7 @@ function renderAdmin(){
       ${done.length?`<details><summary class="note2">All organizers (${done.length})</summary>${done.map(orgRow).join('')}</details>`:''}</div></div>
     <div class="drow"><div class="dtop">${collBtn('adm:reps')}<div><h3>Reported posts</h3><div class="dmeta">Look at the post, then remove it or dismiss the report.</div></div>${REPORTS.length?`<span class="dstat" style="background:#fff1d6;color:#8a4b00">${REPORTS.length} open</span>`:''}</div><div data-collbody="adm:reps"${isColl('adm:reps')?' hidden':''}>${reps||'<div class="note2">No reports. ✓</div>'}</div></div>
     ${peopleCard()}
+    ${orgsCard()}
     ${pendingCard()}
     <div class="drow"><div class="dtop">${collBtn('adm:add')}<div><h3>Add an organizer</h3><div class="dmeta">They get an email invitation and are approved automatically when they sign up as an Organizer with that email.</div></div>${OINV.filter(i=>!i.claimed_by).length?`<span class="dstat">${OINV.filter(i=>!i.claimed_by).length} invited</span>`:''}</div>
       <div data-collbody="adm:add"${isColl('adm:add')?' hidden':''}>
@@ -1123,7 +1125,7 @@ function dirEntries(){const out=[],today=new Date().toISOString().slice(0,10),se
   for(const p of Object.values(ORGP)){const ls=LIST.filter(l=>l.uid===p.owner),up=ls.filter(l=>l.status!=='done'&&(!l.eventDate||l.eventDate>=today)).length;
     seen.add(p.owner+'|'+String(p.name).trim().toLowerCase());
     out.push({type:'org',zip:p.zip||'',name:p.name,town:p.town||ls[0]?.town||'',logo:p.logo_url,href:'#org-'+p.slug,meta:up?`${up} open fundraiser${up===1?'':'s'}`:'Organization page',about:p.about||''})}
-  const byOrg={};for(const l of LIST){const k=l.uid+'|'+String(l.org).trim().toLowerCase();if(seen.has(k)||ORGP[l.uid]&&orgKey(l)===String(ORGP[l.uid].name).trim().toLowerCase())continue;(byOrg[k]??=[]).push(l)}
+  const byOrg={};for(const l of LIST){const k=l.uid+'|'+String(l.org).trim().toLowerCase();if(seen.has(k)||ORGP[l.uid])continue;(byOrg[k]??=[]).push(l)}
   for(const ls of Object.values(byOrg)){ls.sort((a,b)=>b.createdAt-a.createdAt);const l=ls[0],up=ls.filter(x=>x.status!=='done'&&(!x.eventDate||x.eventDate>=today)).length;
     out.push({type:'org',name:l.org,town:l.town,logo:ls.find(x=>x.image_url)?.image_url,href:'#l-'+l.id,meta:up?`${up} open fundraiser${up===1?'':'s'}`:`${ls.length} past fundraiser${ls.length===1?'':'s'}`,about:''})}
   const G=Object.fromEntries(givers().map(g=>[g.uid,g])),D=Object.fromEntries((DIR||[]).map(d=>[d.id,d]));
@@ -1230,9 +1232,9 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-pend
 // ── Admin: Hometown users list, grouped by account type ──────────────────────────────
 const USER_GROUPS=[['organizer','Organizers'],['business','Businesses'],['family','Families / volunteers'],['','No type chosen yet']];
 function userRows(list){const d=x=>x?new Date(x).toLocaleDateString():'never';
-  return list.map(u=>`<div class="req urow"><div class="umain"><b>${esc(u.name||u.email)}</b>${u.is_admin?' <span class="rolechip admin">Admin</span>':''}${u.role==='organizer'&&u.approval&&u.approval!=='approved'?` <span class="tag ${u.approval==='declined'?'x':'amb'}">${u.approval==='declined'?'Declined':'Waiting for approval'}</span>`:''}${u.confirmed===false?' <span class="tag amb">Email not confirmed</span>':''}
+  return list.map(u=>`<div class="req urow"><div class="umain"><b>${esc(u.name||u.email)}</b>${HID[u.id]?' <span class="tag x" title="'+esc(HID[u.id].reason||'')+'">Hidden</span>':''}${u.is_admin?' <span class="rolechip admin">Admin</span>':''}${u.role==='organizer'&&u.approval&&u.approval!=='approved'?` <span class="tag ${u.approval==='declined'?'x':'amb'}">${u.approval==='declined'?'Declined':'Waiting for approval'}</span>`:''}${u.confirmed===false?' <span class="tag amb">Email not confirmed</span>':''}
     <span class="note">${u.name?esc(u.email)+' · ':''}${u.orgs?esc(u.orgs)+' · ':''}${u.invite?esc(u.invite)+' · ':''}joined ${esc(d(u.signed_up))} · last sign-in ${esc(d(u.last_sign_in))}</span></div>
-    <div class="uact"><select aria-label="Account type for ${esc(u.email)}" data-urole="${esc(u.id)}">${[['organizer','Organizer'],['business','Business'],['family','Family / volunteer']].map(([k,v])=>`<option value="${k}"${u.role===k?' selected':''}>${v}</option>`).join('')}${u.role?'':'<option value="" selected>No type</option>'}</select><button type="button" class="ghost small" data-urolego="${esc(u.id)}" hidden>Save</button></div></div>`).join('')}
+    <div class="uact"><select aria-label="Account type for ${esc(u.email)}" data-urole="${esc(u.id)}">${[['organizer','Organizer'],['business','Business'],['family','Family / volunteer']].map(([k,v])=>`<option value="${k}"${u.role===k?' selected':''}>${v}</option>`).join('')}${u.role?'':'<option value="" selected>No type</option>'}</select><button type="button" class="ghost small" data-urolego="${esc(u.id)}" hidden>Save</button>${u.id===me?'':modBtns(u.id,'account',u.name||u.email)}</div></div>`).join('')}
 function peopleBody(){const q=userQ.trim().toLowerCase(),hit=u=>!q||[u.email,u.name,u.orgs,u.role,u.invite].join(' ').toLowerCase().includes(q);
   if(USERS_ERR)return `<div class="note2" style="color:#b42318">Couldn’t load accounts: ${esc(USERS_ERR)}. Run supabase/admin_users.sql in Supabase.</div>`;
   const g=USER_GROUPS.map(([k,t])=>{const rs=USERS.filter(u=>(u.role||'')===k&&hit(u));if(!rs.length)return '';
@@ -1250,6 +1252,28 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-urol
   t.disabled=true;const {error}=await sb.rpc('admin_set_role',{p_user:id,p_role:role});t.disabled=false;
   if(error){status(/admin_set_role/.test(error.message||'')?'Run supabase/admin_users.sql in Supabase first.':'Couldn’t change it: '+error.message);return}
   status(`${u?.name||u?.email} is now ${label}. They’ll see it the next time they open the site.`);loadAll()});
+// ── Admin: hide (restorable) or permanently remove an account or an organization ──
+let HID={};
+function modBtns(id,kind,name){return (HID[id]?`<button type="button" class="ghost small" data-modunhide="${esc(id)}">Restore</button>`:`<button type="button" class="ghost small" data-modhide="${esc(id)}" data-modkind="${kind}" data-modname="${esc(name||'')}">Hide</button>`)
+  +`<button type="button" class="ghost small danger" data-modrm="${esc(id)}" data-modkind="${kind}" data-modname="${esc(name||'')}">Remove</button>`}
+function adminOrgList(){const m=new Map();for(const o of Object.values(ORGP))m.set(o.owner,o.name);
+  for(const l of LIST)if(l.kind!=='offer'&&l.uid&&!m.get(l.uid))m.set(l.uid,LIST.filter(x=>x.uid===l.uid).sort((a,b)=>b.createdAt-a.createdAt)[0]?.org||'');
+  return [...m].map(([id,name])=>({id,name:name||'(no name)',n:LIST.filter(l=>l.uid===id&&l.kind!=='offer').length})).sort((a,b)=>a.name.localeCompare(b.name))}
+function orgsCard(){const k='adm:orgsall',os=adminOrgList(),hid=os.filter(o=>HID[o.id]).length;
+  return `<div class="drow"><div class="dtop">${collBtn(k)}<div><h3>Organizations</h3><div class="dmeta"><b>Hide</b> takes an organization and its fundraisers off the site until you restore it. <b>Remove</b> deletes its page, fundraisers, team and families for good (the chair’s account stays).</div></div><span class="dstat">${os.length}</span>${hid?`<span class="dstat" style="background:#fde2e1;color:#b42318">${hid} hidden</span>`:''}</div>
+    <div data-collbody="${k}"${isColl(k)?' hidden':''}>${os.map(o=>`<div class="req urow"><div class="umain"><b>${esc(o.name)}</b>${HID[o.id]?' <span class="tag x">Hidden</span>':''}<span class="note">${o.n} fundraiser${o.n===1?'':'s'}${HID[o.id]?.reason?' · hidden: '+esc(HID[o.id].reason):''}</span></div><div class="uact">${modBtns(o.id,'organization',o.name)}</div></div>`).join('')||'<div class="note2">No organizations yet.</div>'}</div></div>`}
+document.addEventListener('click',async e=>{const t=e.target.closest('[data-modhide],[data-modunhide],[data-modrm]');if(!t)return;
+  const id=t.dataset.modhide||t.dataset.modunhide||t.dataset.modrm,kind=t.dataset.modkind,name=t.dataset.modname||'this '+kind;
+  const fail=err=>status(/admin_(hide|unhide|remove)/.test(err.message||'')?'Run supabase/admin_moderation.sql in Supabase first.':'Couldn’t do that: '+err.message);
+  if(t.dataset.modunhide){t.disabled=true;const {error}=await sb.rpc('admin_unhide',{p_id:id});t.disabled=false;if(error)return fail(error);
+    delete HID[id];renderAdmin();setTimeout(()=>status('Restored. It’s back on the site.'),0);loadAll();return}
+  if(t.dataset.modhide){const why=prompt(`Hide ${name}?\n\n${kind==='account'?'Their profile, fundraisers and offers disappear from the site and they can’t post, pledge or sign up.':'Its page and fundraisers disappear from the site.'} Nothing is deleted. You can restore it any time.\n\nReason (optional, only admins see it):`,'');
+    if(why===null)return;t.disabled=true;const {error}=await sb.rpc('admin_hide',{p_id:id,p_kind:kind,p_name:name,p_reason:why});t.disabled=false;if(error)return fail(error);
+    HID[id]={id,kind,name,reason:why};renderAdmin();setTimeout(()=>status(`${name} is hidden. Use Restore to bring it back.`),0);loadAll();return}
+  const typed=prompt(`Permanently remove ${name}?\n\n${kind==='account'?'This deletes the account and everything it owns: its profile, fundraisers, organizations it created, pledges, sign-ups and invitations.':'This deletes the organization’s page, fundraisers, team and families. The chair’s account stays.'} It can’t be undone.\n\nType the name to confirm:\n${name}`,'');
+  if(typed===null)return;if(typed.trim().toLowerCase()!==name.trim().toLowerCase()){status('The name didn’t match, so nothing was removed.');return}
+  t.disabled=true;const {error}=await sb.rpc(kind==='account'?'admin_remove_account':'admin_remove_org',kind==='account'?{p_user:id}:{p_owner:id});t.disabled=false;if(error)return fail(error);
+  USERS=USERS.filter(u=>u.id!==id);delete HID[id];renderAdmin();setTimeout(()=>status(`${name} was removed.`),0);loadAll()});
 // ── Gifts given offline (entered by the organizer) ──
 function giftPickList(){const m=new Map();for(const d of DIR||[])m.set(d.id,{id:d.id,name:BPF[d.id]?.name||d.org,town:BPF[d.id]?.town||d.town||''});
   for(const g of givers())if(g.uid&&!m.has(g.uid))m.set(g.uid,{id:g.uid,name:BPF[g.uid]?.name||g.org,town:BPF[g.uid]?.town||''});
