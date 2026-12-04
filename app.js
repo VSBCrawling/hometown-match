@@ -1600,7 +1600,12 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-uorg
     t.disabled=true;const {error}=await sb.rpc('admin_remove_from_org',{p_user:id,p_org:t.dataset.org,p_kind:t.dataset.kind});
     if(error){t.disabled=false;status('Couldn’t remove them: '+error.message);return}status('Removed from the organization.');await uorgLoad(id);loadAll()}});
 // ── Admin: $1 test of Square checkout (sandbox test card 4111 1111 1111 1111) ──
-function squareTestCard(){if(!IS_ADMIN)return '';return `<div class="drow"><div class="dtop"><div><h3>Square checkout test</h3><div class="dmeta">Makes a $1 payment link so you can check Square end to end. In sandbox, pay with card 4111 1111 1111 1111, any future date, CVV 111. You’ll get an email when Square confirms it.</div></div><button type="button" class="btn outline small" data-sqpay="test" data-sqfor="">Test Square checkout · $1</button></div></div>`}
+let SQP=null;
+function squareTestCard(){if(!IS_ADMIN)return '';if(SQP===null){SQP=false;sb.from('square_payments').select('*').order('created_at',{ascending:false}).limit(50).then(({data})=>{SQP=data||[];renderAdmin()})}
+  const k='adm:sqp',ps=(SQP||[]).filter(x=>x.status==='paid'||x.kind!=='test'),W={csv:'Mailing list',letters:'Letters',test:'Test'};
+  const row=x=>{const l=LIST.find(y=>y.id===x.listing_id);return `<div class="req arow"><div class="umain"><b>${W[x.kind]||x.kind} · ${money(x.amount_cents/100)}</b><span class="note">${l?esc(l.title)+' · '+esc(l.org)+' · ':''}${esc(new Date(x.created_at).toLocaleString())}</span></div><div class="uact"><span class="tag ${x.status==='paid'?'g':'amb'}">${x.status==='paid'?'Paid':'Link opened, not paid'}</span></div></div>`};
+  return `<div class="drow"><div class="dtop">${collBtn(k)}<div><h3>Square payments</h3><div class="dmeta">Payments made on the site. Refunds are done in your Square Dashboard. The $1 test button charges a real card while Square is live.</div></div><button type="button" class="btn outline small" data-sqpay="test" data-sqfor="">Test · $1</button></div>
+    <div data-collbody="${k}"${isColl(k)?' hidden':''}>${SQP===false?'<div class="note2">Loading…</div>':ps.map(row).join('')||'<div class="note2">No payments yet.</div>'}</div></div>`}
 // Links from other pages: /#signin opens sign-in, /#join opens sign-up (when signed out).
 function routeAuth(){const h=location.hash;if(h!=='#signin'&&h!=='#join')return;history.replaceState(null,'',location.pathname+location.search);if(!me)setTimeout(()=>openAuth(h==='#signin'?'in':'up'),0)}
 window.addEventListener('hashchange',routeAuth);
