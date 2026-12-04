@@ -49,7 +49,6 @@ Deno.serve(async (req) => {
       headers: {
         Authorization: `Bearer ${Deno.env.get("SQUARE_ACCESS_TOKEN")}`,
         "Content-Type": "application/json",
-        "Square-Version": "2025-10-16",
       },
       body: JSON.stringify(body),
     });
