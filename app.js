@@ -860,7 +860,7 @@ function renderAdmin(){
     <div class="drow"><div class="dtop">${collBtn('adm:reps')}<div><h3>Reported posts</h3><div class="dmeta">Look at the post, then remove it or dismiss the report.</div></div>${REPORTS.length?`<span class="dstat" style="background:#fff1d6;color:#8a4b00">${REPORTS.length} open</span>`:''}</div><div data-collbody="adm:reps"${isColl('adm:reps')?' hidden':''}>${reps||'<div class="note2">No reports. ✓</div>'}</div></div>
     ${peopleCard()}
     ${orgsCard()}
-    ${cardOrdersCard()}
+    ${cardOrdersCard()}${squareTestCard()}
     ${pendingCard()}
     <div class="drow"><div class="dtop">${collBtn('adm:add')}<div><h3>Add an organizer</h3><div class="dmeta">They get an email invitation and are approved automatically when they sign up as an Organizer with that email.</div></div>${OINV.filter(i=>!i.claimed_by).length?`<span class="dstat">${OINV.filter(i=>!i.claimed_by).length} invited</span>`:''}</div>
       <div data-collbody="adm:add"${isColl('adm:add')?' hidden':''}>
@@ -1245,7 +1245,7 @@ const USER_GROUPS=[['organizer','Organizers'],['business','Businesses'],['family
 function userRows(list){const d=x=>x?new Date(x).toLocaleDateString():'never';
   return list.map(u=>`<div class="req urow"><div class="umain"><b>${esc(u.name||u.email)}</b>${HID[u.id]?' <span class="tag x" title="'+esc(HID[u.id].reason||'')+'">Hidden</span>':''}${u.is_admin?' <span class="rolechip admin">Admin</span>':''}${u.role==='organizer'&&u.approval&&u.approval!=='approved'?` <span class="tag ${u.approval==='declined'?'x':'amb'}">${u.approval==='declined'?'Declined':'Waiting for approval'}</span>`:''}${u.confirmed===false?' <span class="tag amb">Email not confirmed</span>':''}
     <span class="note">${u.name?esc(u.email)+' · ':''}${u.orgs?esc(u.orgs)+' · ':''}${u.invite?esc(u.invite)+' · ':''}joined ${esc(d(u.signed_up))} · last sign-in ${esc(d(u.last_sign_in))}</span></div>
-    <div class="uact"><select aria-label="Account type for ${esc(u.email)}" data-urole="${esc(u.id)}">${[['organizer','Organizer'],['business','Business'],['family','Family / volunteer']].map(([k,v])=>`<option value="${k}"${u.role===k?' selected':''}>${v}</option>`).join('')}${u.role?'':'<option value="" selected>No type</option>'}</select><button type="button" class="ghost small" data-urolego="${esc(u.id)}" hidden>Save</button>${u.id===me?'':modBtns(u.id,'account',u.name||u.email)}</div></div>`).join('')}
+    <div class="uact"><select aria-label="Account type for ${esc(u.email)}" data-urole="${esc(u.id)}">${[['organizer','Organizer'],['business','Business'],['family','Family / volunteer']].map(([k,v])=>`<option value="${k}"${u.role===k?' selected':''}>${v}</option>`).join('')}${u.role?'':'<option value="" selected>No type</option>'}</select><button type="button" class="ghost small" data-urolego="${esc(u.id)}" hidden>Save</button><button type="button" class="ghost small" data-uorgs="${esc(u.id)}">${UORG===u.id?'Close':'Organizations'}</button>${u.id===me?'':modBtns(u.id,'account',u.name||u.email)}</div></div>${UORG===u.id?uorgPanel(u):''}`).join('')}
 function peopleBody(){const q=userQ.trim().toLowerCase(),hit=u=>!q||[u.email,u.name,u.orgs,u.role,u.invite].join(' ').toLowerCase().includes(q);
   if(USERS_ERR)return `<div class="note2" style="color:#b42318">Couldn’t load accounts: ${esc(USERS_ERR)}. Run supabase/admin_users.sql in Supabase.</div>`;
   const g=USER_GROUPS.map(([k,t])=>{const rs=USERS.filter(u=>(u.role||'')===k&&hit(u));if(!rs.length)return '';
@@ -1566,14 +1566,41 @@ async function fixWebpLogos(){if(!me||myRole!=='organizer')return;
 // ── Pay with Square (edge function square-checkout makes the payment link; square-webhook marks it paid) ──
 const SQ_ON=true;
 async function sqPay(kind,id,btn){if(btn)btn.disabled=true;status('Opening Square checkout…');
-  const {data,error}=await sb.functions.invoke('square-checkout',{body:{kind,listing_id:id}});
+  const {data,error}=await sb.functions.invoke('square-checkout',{body:{kind,listing_id:id||null}});
   let msg=data?.error;if(error&&!msg){try{msg=(await error.context?.json?.())?.error}catch{}msg=msg||'Couldn’t reach Square. Please try again in a minute.'}
   if(msg||!data?.url){if(btn)btn.disabled=false;status(msg||'Couldn’t start checkout.');return}
   location.href=data.url}
 document.addEventListener('click',e=>{const t=e.target.closest('[data-sqpay]');if(t)sqPay(t.dataset.sqpay,t.dataset.sqfor,t)});
 {const qp=new URLSearchParams(location.search),k=qp.get('paid');if(k){history.replaceState(null,'',location.pathname+location.hash);
-  const say=()=>status(k==='csv'?'Thanks for your payment! Your mailing list unlocks in a moment. We’ll email you too.':'Thanks for your payment! We’ll mail your letters and email you when they’re on the way.');
+  const say=()=>status(k==='test'?'Test payment done. You’ll get an email when Square confirms it (usually within a minute).':k==='csv'?'Thanks for your payment! Your mailing list unlocks in a moment. We’ll email you too.':'Thanks for your payment! We’ll mail your letters and email you when they’re on the way.');
   setTimeout(say,1500);let n=0;const tick=setInterval(()=>{if(++n>4)return clearInterval(tick);try{loadAll().then(()=>setTimeout(say,0))}catch{}},4000)}}
+
+// ── Admin: add people to an organization (co-organizer or volunteer family) ──
+let UORG=null,ORGOPTS=null;const UORGS={};
+function uorgPanel(u){const cur=UORGS[u.id];
+  return `<div class="crq" style="margin:0 0 10px"><b>${esc(u.name||u.email)}’s organizations</b>
+    <div class="note2" style="margin:6px 0">${!cur?'Loading…':cur.length?cur.map(c=>`<div class="row" style="margin:4px 0;align-items:center"><span>${esc(c.name||'(no name)')} · ${c.kind==='family'?'Volunteer family':'Co-organizer'}${c.status&&c.status!=='active'&&c.status!=='approved'?' ('+esc(c.status)+')':''}</span><button type="button" class="ghost small danger" data-uorgrm="${esc(u.id)}" data-org="${esc(c.org)}" data-kind="${esc(c.kind)}">Remove</button></div>`).join(''):'Not part of any organization yet.'}</div>
+    <div class="row" style="margin:8px 0 0;align-items:center;flex-wrap:wrap;gap:6px"><select data-uorgpick aria-label="Organization">${ORGOPTS?'<option value="">Choose an organization…</option>'+ORGOPTS.map(o=>`<option value="${esc(o.id)}">${esc(o.name)}</option>`).join(''):'<option value="">Loading…</option>'}</select>
+    <select data-uorgas aria-label="Add as"><option value="co-organizer">as a co-organizer</option><option value="family">as a volunteer family</option></select>
+    <button type="button" class="btn primary small" data-uorgadd="${esc(u.id)}">Add</button></div>
+    <div class="note" style="margin-top:4px">Co-organizers can run the organization’s fundraisers (their account becomes an approved Organizer). Families are approved right away and can sign up to volunteer. We email them either way.</div></div>`}
+async function uorgLoad(id){const [a,b]=await Promise.all([ORGOPTS?{data:ORGOPTS}:sb.rpc('admin_org_options'),sb.rpc('admin_user_orgs',{p_user:id})]);
+  if(a.error||b.error){const m=(a.error||b.error).message||'';status(/admin_(org_options|user_orgs)/.test(m)?'Run supabase/admin_org_members.sql in Supabase first.':'Couldn’t load organizations: '+m);UORGS[id]=[];}
+  else{ORGOPTS=a.data||[];UORGS[id]=b.data||[]}const bd=document.querySelector('[data-ubody]');if(bd)bd.innerHTML=peopleBody()}
+document.addEventListener('click',async e=>{const t=e.target.closest('[data-uorgs],[data-uorgadd],[data-uorgrm]');if(!t)return;const bd=()=>{const x=document.querySelector('[data-ubody]');if(x)x.innerHTML=peopleBody()};
+  if(t.dataset.uorgs){const id=t.dataset.uorgs;UORG=UORG===id?null:id;bd();if(UORG)uorgLoad(id);return}
+  if(t.dataset.uorgadd){const id=t.dataset.uorgadd,box=t.closest('.crq'),org=box.querySelector('[data-uorgpick]').value,as=box.querySelector('[data-uorgas]').value,u=USERS.find(x=>x.id===id),on=ORGOPTS.find(o=>o.id===org)?.name;
+    if(!org){status('Choose an organization first.');return}
+    if(as==='co-organizer'&&u?.role!=='organizer'&&!confirm(`Make ${u?.name||u?.email} a co-organizer of ${on}? Their account type will change to Organizer.`))return;
+    t.disabled=true;const {data,error}=await sb.rpc('admin_add_to_org',{p_user:id,p_org:org,p_as:as});t.disabled=false;
+    if(error){status(/admin_add_to_org/.test(error.message||'')?'Run supabase/admin_org_members.sql in Supabase first.':'Couldn’t add them: '+error.message);return}
+    status(data==='already'?`${u?.name||u?.email} is already a co-organizer of ${on}.`:`${u?.name||u?.email} is now ${as==='family'?'a volunteer family with':'a co-organizer of'} ${on}. We emailed them.`);
+    await uorgLoad(id);loadAll();return}
+  if(t.dataset.uorgrm){const id=t.dataset.uorgrm;if(t.dataset.sure!=='1'){t.dataset.sure='1';t.textContent='Tap again to remove';return}
+    t.disabled=true;const {error}=await sb.rpc('admin_remove_from_org',{p_user:id,p_org:t.dataset.org,p_kind:t.dataset.kind});
+    if(error){t.disabled=false;status('Couldn’t remove them: '+error.message);return}status('Removed from the organization.');await uorgLoad(id);loadAll()}});
+// ── Admin: $1 test of Square checkout (sandbox test card 4111 1111 1111 1111) ──
+function squareTestCard(){if(!IS_ADMIN)return '';return `<div class="drow"><div class="dtop"><div><h3>Square checkout test</h3><div class="dmeta">Makes a $1 payment link so you can check Square end to end. In sandbox, pay with card 4111 1111 1111 1111, any future date, CVV 111. You’ll get an email when Square confirms it.</div></div><button type="button" class="btn outline small" data-sqpay="test" data-sqfor="">Test Square checkout · $1</button></div></div>`}
 // Links from other pages: /#signin opens sign-in, /#join opens sign-up (when signed out).
 function routeAuth(){const h=location.hash;if(h!=='#signin'&&h!=='#join')return;history.replaceState(null,'',location.pathname+location.search);if(!me)setTimeout(()=>openAuth(h==='#signin'?'in':'up'),0)}
 window.addEventListener('hashchange',routeAuth);

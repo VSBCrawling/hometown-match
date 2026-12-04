@@ -335,3 +335,7 @@ Organizers pay on the site for the mailing list ($19.99) and for mailed letters.
 - Square calls `square-webhook` (event `payment.updated`). It checks Square's signature, then `square_mark_paid()` unlocks the mailing list (and emails the organizer) or marks the letter order Paid and emails the admins. Letters still wait for an admin to press **Send with Lob**.
 - Edge Function secrets: `SQUARE_ACCESS_TOKEN`, `SQUARE_ENV` (`sandbox` or `production`), `SQUARE_LOCATION_ID`, `SQUARE_WEBHOOK_SIGNATURE_KEY`. Deploy `square-webhook` with JWT verification off.
 - Webhook URL: `https://lrnxhfgtumqhgzgjpagw.supabase.co/functions/v1/square-webhook`. Payments are logged in the `square_payments` table. Admins can still mark things paid by hand.
+
+## Admin: add people to an organization
+Admin > Hometown users > **Organizations** on any account shows what they belong to, lets you add them to any organization as a **co-organizer** (their account becomes an approved Organizer) or a **volunteer family** (approved right away), and remove them. They get an email. File: `supabase/admin_org_members.sql`.
+The Admin page also has **Square checkout test** ($1) to check Square end to end.

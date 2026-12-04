@@ -9,7 +9,7 @@
 
 create table if not exists public.square_payments (
   id           uuid primary key default gen_random_uuid(),
-  kind         text not null check (kind in ('csv', 'letters')),
+  kind         text not null,
   ref_id       uuid not null,                 -- csv_purchases.id or card_orders.id
   listing_id   uuid references public.listings(id) on delete cascade,
   amount_cents int not null,
@@ -22,6 +22,8 @@ create table if not exists public.square_payments (
   created_at   timestamptz not null default now(),
   paid_at      timestamptz
 );
+alter table public.square_payments drop constraint if exists square_payments_kind_check;
+alter table public.square_payments add constraint square_payments_kind_check check (kind in ('csv', 'letters', 'test'));
 create index if not exists square_payments_ref on public.square_payments (ref_id);
 alter table public.square_payments enable row level security;
 drop policy if exists "see square payments" on public.square_payments;
@@ -63,6 +65,12 @@ create or replace function public.square_prepare(p_kind text, p_listing uuid) re
 language plpgsql security definer set search_path = public as $$
 declare l record; c record; o record; em text; amt int; nm text; ref uuid; sp record;
 begin
+  if p_kind = 'test' then   -- admins: a $1 payment to check Square end to end (use a sandbox test card)
+    if not public.is_admin() then raise exception 'Admins only'; end if;
+    select email into em from auth.users where id = auth.uid();
+    return jsonb_build_object('kind', 'test', 'ref_id', gen_random_uuid(), 'listing_id', null, 'amount_cents', 100,
+                              'name', 'Hometown Match test payment', 'email', em, 'existing_url', null);
+  end if;
   select * into l from listings where id = p_listing;
   if l.id is null or not public.manages(l.owner) then raise exception 'Only this fundraiser''s organizers can pay for this'; end if;
   select email into em from auth.users where id = auth.uid();
@@ -110,7 +118,10 @@ begin
   if sp.status = 'paid' then return 'already paid'; end if;
   if p_amount is not null and p_amount < sp.amount_cents then return 'amount too low'; end if;
   update square_payments set status = 'paid', payment_id = p_payment_id, paid_at = now() where id = sp.id;
-  if sp.kind = 'csv' then
+  if sp.kind = 'test' then
+    perform public.email_admins('Square test payment received ($' || to_char(sp.amount_cents / 100.0, 'FM990.00') || ')',
+      '<p>Square checkout is working: the test payment came through and the webhook was verified.</p>', 'square-test');
+  elsif sp.kind = 'csv' then
     perform public.csv_unlock(sp.ref_id, 'paid');
   else
     update card_orders set status = 'paid' where id = sp.ref_id and status in ('requested', 'invoiced') returning * into o;
