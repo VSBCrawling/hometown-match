@@ -315,12 +315,8 @@ Run `supabase/volunteer_approval.sql` (installed). A family's sign-up starts as 
 Run `supabase/mailing_list_purchase.sql` (installed). Organizers see **Mailing list (CSV) · $19.99** under Send thank-yous. Tapping **Buy** emails the admins; send a Square link, then on Admin → **Thank-you card orders** tap **Mark paid** (or **Give free**). The organizer is emailed and the download unlocks. It's free with a paid mailed-card order. The database hides street addresses until it's unlocked, so it can't be bypassed from the browser.
 Optional: save a fixed Square payment link so organizers can pay right away: `select vault.create_secret('https://square.link/u/XXXX', 'csv_payment_link');`
 
-## Sending cards through Lob
+## Letters for Lob (per fundraiser, once the organization pays)
 
-Run `supabase/lob.sql` (installed). Add your Lob key to Vault in the Supabase SQL editor (start with the **test** key):
-`select vault.create_secret('test_...', 'lob_api_key');`
-On Admin → **Thank-you card orders**, set an order to **Paid**, then:
-- **Send with Lob**: one postcard per business, with its name and exactly what it gave ("Your gift: …", or put `{gift}` in the message). 4x6 for postcard orders, 6x9 for "folded" orders (Lob doesn't print folded cards). Already-sent businesses are skipped, so it's safe to press again after fixing an address. With a live key the order is marked Mailed.
-- **Lob results**: accepted (with expected delivery date) or failed (with Lob's reason) per business.
-- **Lob CSV**: the same personalized cards as a CSV for Lob's campaign upload.
-To go live: `select vault.update_secret((select id from vault.secrets where name='lob_api_key'), 'live_...');`
+Run `supabase/lob.sql` (installed). On Admin → **Thank-you card orders**, set an order to **Paid**, then tap **Download letters CSV**. You get one row per business with its address and its own letter. The letter uses `{business}` and `{gift}` from the organizer's message, and adds "Your gift: …" if `{gift}` isn't used. Upload that file to Lob, then set the order to **Mailed**.
+Columns: name, company, address_line1, address_line2, address_city, address_state, address_zip, address_country, gift, fundraiser, message, and from_* (the organization's return address).
+(lob.sql also has an optional direct-to-Lob sender, `admin_lob_send`. It isn't used by the site and does nothing without a `lob_api_key` in Vault.)

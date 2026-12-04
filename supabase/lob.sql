@@ -122,18 +122,20 @@ end $$;
 revoke all on function public.admin_lob_results(uuid) from public, anon;
 grant execute on function public.admin_lob_results(uuid) to authenticated;
 
--- Admin: the same cards as rows for Lob's CSV campaign upload (or any mail house), one personalized message each.
-create or replace function public.admin_lob_csv(p_order uuid)
+-- Admin: one row per business for Lob's CSV upload: its address and its own letter, naming what it gave.
+drop function if exists public.admin_lob_csv(uuid);
+create function public.admin_lob_csv(p_order uuid)
 returns table (name text, company text, address_line1 text, address_line2 text, address_city text, address_state text, address_zip text,
-               address_country text, gift text, message text, from_name text, from_address_line1 text, from_address_line2 text,
+               address_country text, gift text, fundraiser text, message text, from_name text, from_address_line1 text, from_address_line2 text,
                from_address_city text, from_address_state text, from_address_zip text)
 language plpgsql security definer set search_path = public as $$
-declare o record;
+declare o record; t text;
 begin
   if not public.is_admin() then raise exception 'Admins only'; end if;
   select * into o from card_orders where id = p_order;
+  select title into t from listings where id = o.listing_id;
   return query
-  select m.business, m.attn, m.line1, m.line2, m.city, m.state, m.zip, 'US'::text, m.gift,
+  select m.business, m.attn, m.line1, m.line2, m.city, m.state, m.zip, 'US'::text, m.gift, t,
          replace(replace(o.message, '{business}', coalesce(m.business, 'friend')), '{gift}', coalesce(nullif(m.gift, ''), 'your gift'))
            || case when o.message like '%{gift}%' or coalesce(m.gift, '') = '' then '' else E'\n\nYour gift: ' || m.gift end,
          m.from_org, m.from_line1, m.from_line2, m.from_city, m.from_state, m.from_zip
