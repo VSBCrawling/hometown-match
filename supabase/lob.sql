@@ -71,7 +71,11 @@ begin
   if o.id is null then raise exception 'Order not found'; end if;
   if o.status not in ('paid', 'mailed') then raise exception 'Mark the order paid first'; end if;
   select * into l from listings where id = o.listing_id;
+  -- letterhead: the organization's logo, else this fundraiser's own image (lob_letter_html skips .webp files)
   select logo_url into logo from org_profiles where owner = l.owner;
+  if coalesce(logo, '') = '' or logo ~* '\.webp($|\?)' then
+    logo := case when coalesce(l.image_url, '') !~* '\.webp($|\?)' and l.image_url is not null then l.image_url else logo end;
+  end if;
   auth_h := 'Basic ' || replace(encode(convert_to(key || ':', 'utf8'), 'base64'), E'\n', '');
   for r in select * from public.thank_you_mailing_list(o.listing_id) m where m.has_address loop
     if exists (select 1 from lob_sends s left join net._http_response h on h.id = s.request_id

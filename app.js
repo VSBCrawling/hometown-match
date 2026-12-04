@@ -233,7 +233,7 @@ $('fCancel').onclick=()=>{$('form').hidden=true;editingId=null};
 $('fImgRemove').onclick=()=>{fImgBlob=null;showFImg(null)};
 $('fImg').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
   try{const img=await createImageBitmap(f),s=Math.min(1,800/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);
-    c.getContext('2d').drawImage(img,0,0,c.width,c.height);fImgBlob=await new Promise(r=>c.toBlob(r,'image/webp',.85))||await new Promise(r=>c.toBlob(r,'image/png'));showFImg(URL.createObjectURL(fImgBlob))}
+    const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);fImgBlob=await new Promise(r=>c.toBlob(r,'image/jpeg',.9))||await new Promise(r=>c.toBlob(r,'image/png'));showFImg(URL.createObjectURL(fImgBlob))}
   catch{$('fErr').textContent='That image could not be read. Try a PNG or JPG.'}};
 $('q').oninput=render;
 $('cat').onchange=e=>{filterCat=e.target.value;render()};
@@ -326,7 +326,7 @@ $('form').addEventListener('submit',async e=>{e.preventDefault();
   else if(formKind==='season')Object.assign(row,{tiers,season:v('fSeason')||null,date:v('fDate')||null,cats:['sponsor'],cat:'sponsor'});
   else Object.assign(row,{cat:$('fCat').value,cats:[$('fCat').value],date:v('fDate')||null,perks:formKind==='need'?(v('fPerks')||null):null});
   $('fSubmit').disabled=true;
-  try{if(fImgBlob){const path=`${me}/${uid4()}.${fImgBlob.type==='image/png'?'png':'webp'}`;const up=await sb.storage.from('event-images').upload(path,fImgBlob,{contentType:fImgBlob.type});if(up.error)throw up.error;row.image_url=sb.storage.from('event-images').getPublicUrl(path).data.publicUrl}
+  try{if(fImgBlob){const path=`${me}/${uid4()}.${fImgBlob.type==='image/png'?'png':fImgBlob.type==='image/jpeg'?'jpg':'webp'}`;const up=await sb.storage.from('event-images').upload(path,fImgBlob,{contentType:fImgBlob.type});if(up.error)throw up.error;row.image_url=sb.storage.from('event-images').getPublicUrl(path).data.publicUrl}
     else if(fImgBlob===null&&editingId)row.image_url=null;
     else if(!editingId&&fImgBlob===undefined&&fImgCurrent)row.image_url=fImgCurrent;}
   catch(err){$('fErr').textContent=/bucket|not found|row-level/i.test(err.message||'')?'Image uploads aren\u2019t switched on yet. Post without an image, or try again later.':'Could not upload the image: '+(err.message||'');$('fSubmit').disabled=false;return}
@@ -1553,6 +1553,15 @@ function logoLetterNote(owner){const u=ORGP[owner]?.logo_url;
   if(!u)return '<div class="note2" style="margin-top:6px">🖼️ Add your logo (a <b>PNG or JPG</b> file) on your organization page and it’s printed at the top of every letter. Without one, your organization’s name is used.</div>';
   if(logoWebp(u))return '<div class="note2" style="margin-top:6px;color:#8a4b00">🖼️ Your logo needs to be uploaded again as a <b>PNG or JPG</b> file to print on your letters (open your organization page and tap Upload). Until then, your organization’s name is used.</div>';return ''}
 {const _cob=cardOrderBox;cardOrderBox=function(l){const h=_cob(l);return h&&CRQ===l.id&&!CO[l.id]?h.replace('<div class="crqsum"',logoLetterNote(l.uid)+'<div class="crqsum"'):h}}
+// Old logos saved as .webp can't be printed on mailed letters: convert them to PNG in the background
+// the next time one of the organization's organizers opens the site.
+const logoFixed=new Set();
+async function fixWebpLogos(){if(!me||myRole!=='organizer')return;
+  for(const o of Object.values(ORGP)){if(!logoWebp(o.logo_url)||logoFixed.has(o.owner))continue;let mine=false;try{mine=o.owner===me||MANAGE.has(o.owner)||ORGS.some(g=>g.id===o.owner)}catch{}
+    if(!mine)continue;logoFixed.add(o.owner);
+    try{const r=await fetch(o.logo_url);if(!r.ok)continue;const png=await readImg(await r.blob(),900,true);if(!png||png.type!=='image/png')continue;
+      const url=await upImg(png);const {error}=await sb.from('org_profiles').update({logo_url:url,updated_at:new Date().toISOString()}).eq('owner',o.owner);if(!error)o.logo_url=url}catch{}}}
+{const _rrL=renderRole;renderRole=function(){_rrL();setTimeout(()=>fixWebpLogos(),1500)}}
 // Links from other pages: /#signin opens sign-in, /#join opens sign-up (when signed out).
 function routeAuth(){const h=location.hash;if(h!=='#signin'&&h!=='#join')return;history.replaceState(null,'',location.pathname+location.search);if(!me)setTimeout(()=>openAuth(h==='#signin'?'in':'up'),0)}
 window.addEventListener('hashchange',routeAuth);
