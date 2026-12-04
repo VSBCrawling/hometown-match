@@ -35,13 +35,17 @@ $$;
 -- The letter (8.5x11, one page). The organization's logo is the letterhead (top right). Lob can't print .webp images,
 -- so a .webp logo (uploaded before logos were saved as PNG) shows the organization's name instead. Lob prints the recipient's address at the top of the page (address_placement
 -- top_first_page), so the letter body starts below it.
-create or replace function public.lob_letter_html(p_message text, p_business text, p_gift text, p_org text, p_logo text) returns text
+drop function if exists public.lob_letter_html(text, text, text, text, text);
+create or replace function public.lob_letter_html(p_message text, p_business text, p_gift text, p_org text, p_logo text, p_font text default null) returns text
 language sql immutable as $$
-  select '<html><head><meta charset="UTF-8"><style>'
+  select '<html><head><meta charset="UTF-8">'
+    || case when p_font is not null then '<link href="https://fonts.googleapis.com/css2?family=' || replace(p_font, ' ', '+') || '&display=block" rel="stylesheet">' else '' end
+    || '<style>'
     || '@page{size:8.5in 11in;margin:0}*{box-sizing:border-box}body{margin:0;width:8.5in;height:11in;font-family:Georgia,serif;color:#101828}'
     || '.p{position:absolute;left:.85in;right:.85in;top:3.9in;bottom:.7in;font-size:13pt;line-height:1.5;overflow:hidden}'
     || '.h{position:absolute;right:.6in;top:.5in;width:3.2in;height:2.6in;display:flex;align-items:flex-start;justify-content:flex-end;font-family:Arial,sans-serif}'
     || '.h img{max-width:3.2in;max-height:2.2in;object-fit:contain;display:block}.h b{font-size:16pt;color:#101828;text-align:right}'
+    || case when p_font is not null then '.m{font-family:''' || replace(p_font, '''', '') || ''',cursive;font-size:' || case when p_font in ('Caveat', 'Reenie Beanie', 'Nothing You Could Do') then '19pt' else '15pt' end || ';line-height:1.45;color:#1a2b6b}' else '' end
     || '.m{white-space:pre-line}.g{margin-top:14pt;padding:8pt 12pt;border-left:3pt solid #0a5cff;background:#f2f6ff;font-family:Arial,sans-serif;font-size:11pt}'
     || '.f{position:absolute;left:.85in;right:.85in;bottom:.45in;text-align:center;font-family:Arial,sans-serif;font-size:8.5pt;color:#8a94a6}</style></head><body>'
     || '<div class="h">' || case when coalesce(p_logo, '') ~ '^https://' and p_logo !~* '\.webp($|\?)' then '<img src="' || html_escape(p_logo) || '" alt="">'

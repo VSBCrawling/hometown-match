@@ -37,3 +37,10 @@
 - [x] Pledges with accept, decline and received; trophies and supporters wall; company profiles.
 - [x] Email alerts and invitations from hello@hometownmatch.org; own domain hometownmatch.org.
 - [x] Event and organization logos; dashboard grouped by organization.
+
+## Square checkout (LATER)
+Pay on the spot for the $19.99 mailing list and $3.50 letters instead of emailed links.
+- Square: production access token + webhook signature key (stored as Supabase secrets, never in code).
+- Supabase Edge Function `square-checkout`: creates a Square payment link (Checkout API) for a csv_purchases or card_orders row, with the row id as the reference.
+- Supabase Edge Function `square-webhook`: verifies Square's signature, and on a completed payment marks the row paid (unlocks the CSV / queues the letters, optionally auto-sends to Lob).
+- Site: "Pay now" button opens Square's hosted checkout; returns to the dashboard.
