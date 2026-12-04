@@ -136,3 +136,10 @@ begin
   return 'ok';
 end $$;
 revoke all on function public.square_mark_paid(text, text, int) from public, anon, authenticated;
+
+-- What the webhook saw (admins only): helps when a payment doesn't show up.
+create table if not exists public.square_webhook_log (
+  id bigserial primary key, at timestamptz not null default now(), event_type text, result text, detail text);
+alter table public.square_webhook_log enable row level security;
+drop policy if exists "admins see webhook log" on public.square_webhook_log;
+create policy "admins see webhook log" on public.square_webhook_log for select to authenticated using (public.is_admin());
