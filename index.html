@@ -18,8 +18,8 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0a5cff">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon.svg?v=202612051402" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon-192.png?v=202612051402">
+<link rel="icon" href="icon.svg?v=202612051523" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png?v=202612051523">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Hometown Match">
 <link rel="preload" as="image" href="main-street.webp" type="image/webp">
@@ -472,6 +472,13 @@ body.dashpage #orgBar{position:sticky;top:calc(65px + env(safe-area-inset-top,0p
 .uact button,.uact .btn,.uact .tag{white-space:nowrap}.uact select{width:170px;max-width:100%}
 .urow .umain .tag,.urow .umain .rolechip{margin-left:0!important}.arow .afull{grid-column:1/-1}.arow .afull:empty{display:none}
 @media(max-width:820px){.urow,.arow{grid-template-columns:1fr}.urow .uact,.arow .uact{flex-wrap:wrap;justify-content:flex-start}}
+.admtabs{position:sticky;top:64px;z-index:5;display:flex;gap:4px;overflow-x:auto;background:var(--bg,#f5f7fb);padding:8px 0;margin:0 0 12px;border-bottom:1px solid var(--rule)}
+.admtabs button{flex:0 0 auto;border:0;background:transparent;font:inherit;font-weight:600;font-size:.95rem;padding:8px 14px;border-radius:999px;color:#5d6b82;cursor:pointer;white-space:nowrap}
+.admtabs button:hover{background:#eef2fa;color:var(--ink)}.admtabs button.on{background:#0a5cff;color:#fff}
+.admn{display:inline-block;min-width:20px;padding:0 6px;border-radius:999px;background:#fff1d6;color:#8a4b00;font-size:.78rem;line-height:20px;text-align:center;margin-left:4px}
+.admtabs button.on .admn{background:#fff;color:#0a5cff}
+.admtodo{display:flex;align-items:center;gap:8px;width:100%;text-align:left;border:1px solid var(--rule);background:#fff;border-radius:10px;padding:10px 14px;margin:6px 0 0;font:inherit;cursor:pointer;color:var(--ink)}
+.admtodo:hover{border-color:#0a5cff;background:#f5f8ff}.admtodo b{font-size:1.05rem;color:#0a5cff;min-width:22px}.admtodo span{margin-left:auto;color:#8a94a6;font-size:1.2rem}
 @media(max-width:760px){.how{grid-template-columns:1fr;gap:18px}.postgroup .btn{flex:1 1 auto}}
 @media(max-width:600px){.nav .authbar .btn.primary{display:none}.nav .authbar .rolechip,.nav .authbar .who{display:none}}
 @media(max-width:760px){.nav .authbar .who{max-width:14ch}}
@@ -480,7 +487,7 @@ body.dashpage #orgBar{position:sticky;top:calc(65px + env(safe-area-inset-top,0p
 </head>
 <body>
 <header class="nav"><div class="navin">
-  <a class="logo" href="#top"><img src="icon.svg?v=202612051402" alt="" width="36" height="36"><span>Hometown Match<small>Local fundraising</small></span></a>
+  <a class="logo" href="#top"><img src="icon.svg?v=202612051523" alt="" width="36" height="36"><span>Hometown Match<small>Local fundraising</small></span></a>
   <button type="button" class="menubtn" id="menuBtn" aria-expanded="false" aria-controls="navLinks" aria-label="Menu"><span></span><span></span><span></span></button>
   <nav class="links" id="navLinks" aria-label="Sections"><a href="#fundraisers">Fundraisers</a><a href="#sponsorships">Sponsorships</a><a href="#supporters">Thank-you wall</a><a href="#find">Find</a><a href="#board">Hometown help needed</a><a href="#about">About</a></nav>
   <div class="authbar" id="authbar"></div>
@@ -763,13 +770,13 @@ body.dashpage #orgBar{position:sticky;top:calc(65px + env(safe-area-inset-top,0p
 <div class="overlay" id="bizView" hidden role="dialog" aria-modal="true" aria-labelledby="bizTitle"><div class="sheet" id="bizSheet"></div></div>
 
 <footer class="footer"><div class="wrap footin">
-  <div class="logo"><img src="icon.svg?v=202612051402" alt="" width="36" height="36"><span>Hometown Match<small>Local fundraising</small></span></div>
+  <div class="logo"><img src="icon.svg?v=202612051523" alt="" width="36" height="36"><span>Hometown Match<small>Local fundraising</small></span></div>
   <p>People helping people through fundraising.</p>
   <p class="small">Sponsorships and donations are arranged directly between businesses and organizers. To report a post, use its Report button.</p>
   <p class="small"><a href="/for-businesses/" style="color:#c9d4ec">For businesses</a> · <a href="/thank-you-cards/" style="color:#c9d4ec">Thank-you cards</a> · <a href="/privacy/" style="color:#c9d4ec">Privacy Policy</a> · <a href="/terms/" style="color:#c9d4ec">Terms of Use</a> · <a href="mailto:hello@hometownmatch.org" style="color:#c9d4ec">hello@hometownmatch.org</a></p>
 </div></footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="config.js?v=202612051402"></script>
-<script src="app.js?v=202612051402"></script>
+<script src="config.js?v=202612051523"></script>
+<script src="app.js?v=202612051523"></script>
 </body>
 </html>

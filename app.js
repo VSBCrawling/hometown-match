@@ -1615,6 +1615,33 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-pend
   if(error){status(/admin_remind_invite/.test(error.message||'')?'Run supabase/invite_reminders.sql in Supabase first.':'Couldn’t send it: '+error.message);return}
   if(!data){status('That invitation was already answered or removed.');loadAll();return}
   const k=kind+'|'+id;REMS[k]={n:(REMS[k]?.n||0)+1,last_sent:new Date().toISOString()};renderAdmin();setTimeout(()=>status('Reminder sent.'),0)});
+
+// ── Admin: tabs and a "needs your attention" list so the page isn't one long scroll ──
+let ADMTAB='overview';try{ADMTAB=localStorage.getItem('hm-admtab')||'overview'}catch{}
+const ADM_TABS=[['overview','Overview'],['people','People'],['orgs','Organizations'],['money','Orders & payments'],['invites','Invites']];
+const ADM_SEC={'Reported posts':'overview','Organizers':'people','Hometown users':'people','Organizations':'orgs','Thank-you card orders':'money','Square payments':'money','Pending invitations':'invites','Add an organizer':'invites'};
+function admTodo(){const co=Object.values(CO||{}),cs=Object.values(CSVP||{});
+  return [[ADM.filter(o=>o.status==='pending').length,'organizer','organizers','waiting for approval','people'],
+    [REPORTS.length,'reported post','reported posts','to review','overview'],
+    [co.filter(o=>o.status==='paid').length,'paid letter order','paid letter orders','ready to Send with Lob','money'],
+    [co.filter(o=>o.status==='requested'||o.status==='invoiced').length,'letter order','letter orders','waiting for payment','money'],
+    [cs.filter(c=>c.status==='requested').length,'mailing list','mailing lists','waiting for payment','money'],
+    [(PEND||[]).filter(r=>r.kind==='family request').length,'family','families','waiting for an organizer','invites'],
+    [(PEND||[]).filter(r=>r.kind!=='family request').length,'invitation','invitations','not answered yet','invites']].filter(x=>x[0]>0)}
+function admTabCount(k){return admTodo().filter(x=>x[4]===k&&x[3]!=='not answered yet').reduce((a,x)=>a+x[0],0)}
+{const _ra=renderAdmin;renderAdmin=function(){_ra.apply(this,arguments);const box=$('adminList');if(!IS_ADMIN||!box)return;
+  if(!ADM_TABS.some(t=>t[0]===ADMTAB))ADMTAB='overview';
+  const todo=admTodo();
+  const bar=document.createElement('div');bar.className='admtabs';bar.setAttribute('role','tablist');
+  bar.innerHTML=ADM_TABS.map(([k,t])=>{const n=admTabCount(k);return `<button type="button" role="tab" aria-selected="${ADMTAB===k}" class="${ADMTAB===k?'on':''}" data-admtab="${k}">${t}${n?` <span class="admn">${n}</span>`:''}</button>`}).join('');
+  const att=document.createElement('div');att.className='drow admatt';att.dataset.admtabof='overview';
+  att.innerHTML=`<div class="dtop"><div><h3>Needs your attention</h3></div></div>${todo.length?todo.map(([n,s1,pl,what,tab])=>`<button type="button" class="admtodo" data-admtab="${tab}"><b>${n}</b> ${n===1?s1:pl} ${what}<span aria-hidden="true">›</span></button>`).join(''):'<div class="note2">All caught up. ✓</div>'}`;
+  const st=box.querySelector('.astats');if(st){st.dataset.admtabof='overview';st.after(att)}else box.prepend(att);
+  box.prepend(bar);
+  box.querySelectorAll('.drow').forEach(d=>{if(d.dataset.admtabof)return;const h=d.querySelector('h3')?.textContent.trim();d.dataset.admtabof=ADM_SEC[h]||'overview'});
+  box.querySelectorAll('[data-admtabof]').forEach(d=>d.hidden=d.dataset.admtabof!==ADMTAB)}}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-admtab]');if(!t)return;ADMTAB=t.dataset.admtab;try{localStorage.setItem('hm-admtab',ADMTAB)}catch{}
+  renderAdmin();const bar=document.querySelector('.admtabs');if(bar&&bar.getBoundingClientRect().top<0)bar.scrollIntoView({block:'start'})});
 // Links from other pages: /#signin opens sign-in, /#join opens sign-up (when signed out).
 function routeAuth(){const h=location.hash;if(h!=='#signin'&&h!=='#join')return;history.replaceState(null,'',location.pathname+location.search);if(!me)setTimeout(()=>openAuth(h==='#signin'?'in':'up'),0)}
 window.addEventListener('hashchange',routeAuth);
