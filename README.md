@@ -339,3 +339,6 @@ Organizers pay on the site for the mailing list ($19.99) and for mailed letters.
 ## Admin: add people to an organization
 Admin > Hometown users > **Organizations** on any account shows what they belong to, lets you add them to any organization as a **co-organizer** (their account becomes an approved Organizer) or a **volunteer family** (approved right away), and remove them. They get an email. File: `supabase/admin_org_members.sql`.
 The Admin page also has **Square checkout test** ($1) to check Square end to end.
+
+## Invite reminders
+Invitations nobody has answered (organizers, co-organizers, businesses, families) get a reminder email after 48 hours, then every 48 hours, at most 3 (`supabase/invite_reminders.sql`, checked hourly by pg_cron). Admins can also press **Remind** on any pending invite; the list shows how many reminders each has had.

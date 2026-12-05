@@ -284,6 +284,7 @@ async function loadAll(){
     try{HID=IS_ADMIN?Object.fromEntries((await q(sb.from('hidden_accounts').select('*'))).map(h=>[h.id,h])):{}}catch{HID={}}
     USERS_ERR='';try{USERS=IS_ADMIN?await q(sb.rpc('admin_users')):[]}catch(e){USERS=[];USERS_ERR=e?.message||String(e)}
     PEND_ERR='';try{PEND=!IS_ADMIN?[]:await q(sb.rpc('admin_pending_list')).catch(()=>q(sb.rpc('admin_pending_invites')))}catch(e){PEND=[];PEND_ERR=e?.message||String(e)}
+    try{REMS={};if(IS_ADMIN)for(const m of await q(sb.rpc('admin_invite_reminders')))REMS[m.kind+'|'+m.invite_id]=m}catch{REMS={}}
     try{ORGP=Object.fromEntries((await q(sb.from('org_profiles').select('*').limit(1000))).map(o=>[o.owner,o]))}catch{ORGP={}}
     try{TEAM=signed?await q(sb.from('co_organizers').select('*').limit(500)):[]}catch{TEAM=[]}
     try{ORGS=signed?await q(sb.from('organizations').select('*').eq('created_by',me).order('created_at')):[]}catch{ORGS=[]}
@@ -835,7 +836,7 @@ const PEND_KINDS=[['organizer','Organizers invited','haven’t created their acc
 function pendingCard(){const k='adm:pend',ago=d=>{const n=Math.floor((Date.now()-new Date(d))/864e5);return n<1?'today':n===1?'1 day ago':n+' days ago'};
   const groups=PEND_KINDS.map(([kind,title,sub])=>{const rows=PEND.filter(r=>r.kind===kind);if(!rows.length)return '';
     return `<details class="pendgrp"${rows.length<=5?' open':''}><summary><b>${esc(title)}</b> <span class="dstat">${rows.length}</span> <span class="note">${esc(sub)}</span></summary>
-      ${rows.map(r=>`<div class="req"><b>${esc(r.name||r.email)}</b><span class="note">${r.name&&r.email?esc(r.email)+' · ':''}${r.org?esc(r.org)+' · ':''}${kind==='business'&&r.detail?'for '+esc(r.detail)+' · ':''}${kind==='family request'&&r.detail?esc(r.detail)+' · ':''}${r.invited_by?'by '+esc(r.invited_by)+' · ':''}${esc(ago(r.created_at))}</span>${r.id?`<button type="button" class="ghost small" data-pendrm="${esc(kind)}|${esc(r.id)}">Remove</button>`:''}</div>`).join('')}</details>`}).join('');
+      ${rows.map(r=>`<div class="req"><b>${esc(r.name||r.email)}</b><span class="note">${r.name&&r.email?esc(r.email)+' · ':''}${r.org?esc(r.org)+' · ':''}${kind==='business'&&r.detail?'for '+esc(r.detail)+' · ':''}${kind==='family request'&&r.detail?esc(r.detail)+' · ':''}${r.invited_by?'by '+esc(r.invited_by)+' · ':''}${esc(ago(r.created_at))}</span>${r.id&&kind!=='family request'?`<span class="note">${REMS[kind+'|'+r.id]?'reminded '+REMS[kind+'|'+r.id].n+'× · last '+esc(ago(REMS[kind+'|'+r.id].last_sent)):'no reminders yet'}</span><button type="button" class="ghost small" data-pendremind="${esc(kind)}|${esc(r.id)}">Remind</button>`:''}${r.id?`<button type="button" class="ghost small" data-pendrm="${esc(kind)}|${esc(r.id)}">Remove</button>`:''}</div>`).join('')}</details>`}).join('');
   return `<div class="drow"><div class="dtop">${collBtn(k)}<div><h3>Pending invitations</h3><div class="dmeta">Everyone invited who hasn’t joined yet, across all organizations, and families waiting for an organizer’s answer.</div></div>${PEND.length?`<span class="dstat" style="background:#fff1d6;color:#8a4b00">${PEND.length} pending</span>`:''}</div>
     <div data-collbody="${k}"${isColl(k)?' hidden':''}>${PEND_ERR?`<div class="note2" style="color:#b42318">Couldn’t load the pending list: ${esc(PEND_ERR)}. Run supabase/admin_invites.sql, then supabase/multi_org.sql, in Supabase.</div>`:''}${groups||(PEND_ERR?'':'<div class="note2">Nothing pending. ✓</div>')}</div></div>`}
 // ── Admin page (#admin): only the admin tools, opened from the Admin button ──
@@ -1606,6 +1607,14 @@ function squareTestCard(){if(!IS_ADMIN)return '';if(SQP===null){SQP=false;sb.fro
   const row=x=>{const l=LIST.find(y=>y.id===x.listing_id);return `<div class="req arow"><div class="umain"><b>${W[x.kind]||x.kind} · ${money(x.amount_cents/100)}</b><span class="note">${l?esc(l.title)+' · '+esc(l.org)+' · ':''}${esc(new Date(x.created_at).toLocaleString())}</span></div><div class="uact"><span class="tag ${x.status==='paid'?'g':'amb'}">${x.status==='paid'?'Paid':'Link opened, not paid'}</span></div></div>`};
   return `<div class="drow"><div class="dtop">${collBtn(k)}<div><h3>Square payments</h3><div class="dmeta">Payments made on the site. Refunds are done in your Square Dashboard. The $1 test button charges a real card while Square is live.</div></div><button type="button" class="btn outline small" data-sqpay="test" data-sqfor="">Test · $1</button></div>
     <div data-collbody="${k}"${isColl(k)?' hidden':''}>${SQP===false?'<div class="note2">Loading…</div>':ps.map(row).join('')||'<div class="note2">No payments yet.</div>'}</div></div>`}
+
+// ── Admin: send a reminder for a pending invite (automatic ones go out every 48 hours, up to 3) ──
+let REMS={};
+document.addEventListener('click',async e=>{const t=e.target.closest('[data-pendremind]');if(!t)return;const [kind,id]=t.dataset.pendremind.split('|');
+  t.disabled=true;const {data,error}=await sb.rpc('admin_remind_invite',{p_kind:kind,p_id:id});t.disabled=false;
+  if(error){status(/admin_remind_invite/.test(error.message||'')?'Run supabase/invite_reminders.sql in Supabase first.':'Couldn’t send it: '+error.message);return}
+  if(!data){status('That invitation was already answered or removed.');loadAll();return}
+  const k=kind+'|'+id;REMS[k]={n:(REMS[k]?.n||0)+1,last_sent:new Date().toISOString()};renderAdmin();setTimeout(()=>status('Reminder sent.'),0)});
 // Links from other pages: /#signin opens sign-in, /#join opens sign-up (when signed out).
 function routeAuth(){const h=location.hash;if(h!=='#signin'&&h!=='#join')return;history.replaceState(null,'',location.pathname+location.search);if(!me)setTimeout(()=>openAuth(h==='#signin'?'in':'up'),0)}
 window.addEventListener('hashchange',routeAuth);
