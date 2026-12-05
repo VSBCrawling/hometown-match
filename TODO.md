@@ -50,7 +50,7 @@
 - [x] Email alerts and invitations from hello@hometownmatch.org; own domain hometownmatch.org.
 - [x] Event and organization logos; dashboard grouped by organization.
 
-## Legal entity: move Hometown Match out of VSB Entertainment LLC
+## Legal entity: move Hometown Match out of VSB Entertainment LLC (January 2027)
 - [ ] Ask the lawyer/accountant: separate LLC owned by me directly or by VSB Entertainment LLC? Tax treatment? Insurance needed (general liability, cyber/data breach)?
 - [ ] Until then: register "Hometown Match" as a fictitious name (DBA) of VSB Entertainment LLC with the PA Department of State.
 - [ ] Form **Hometown Match LLC** (PA Certificate of Organization, about $125; annual report each year).
