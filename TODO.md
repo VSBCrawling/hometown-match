@@ -1,5 +1,12 @@
 # Hometown Match to-do list
 
+## Monday (Dec 7): get Hometown Match on Google
+- [x] robots.txt and sitemap.xml added (Dec 5).
+- [ ] Google Search Console: add Domain property hometownmatch.org, verify with the DNS TXT record at the registrar, submit `sitemap.xml`, Request indexing for the home page.
+- [ ] Links: ask each club to link its Hometown Match page from its website and Facebook; list with the local chamber of commerce and township sites; pitch local news / Patch.
+- [ ] Later (after the LLC): Google Business Profile as a service-area business.
+- [ ] Bigger project, maybe: separate pages Google can read for each club and fundraiser.
+
 ## Monday (Dec 7): weekly database backup (NEXT)
 - [ ] Create a **private** GitHub repo `VSBCrawling/hometown-match-backups` (github.com/new, Private, add a README).
 - [ ] Supabase → Connect → **Session pooler** URI (with the database password; reset it under Project Settings → Database if needed) → save in that repo as Actions secret `SUPABASE_DB_URL`.
