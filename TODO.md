@@ -12,6 +12,10 @@
 - [ ] Supabase → Connect → **Session pooler** URI (with the database password; reset it under Project Settings → Database if needed) → save in that repo as Actions secret `SUPABASE_DB_URL`.
 - [ ] Then Claude adds the weekly backup job (Sunday nights, keeps 12 weeks) and runs the first backup. Images in Storage aren't included yet.
 
+## Around Dec 21: email (spam) follow-up
+- [ ] DMARC: in Cloudflare DNS change the `_dmarc` TXT to `v=DMARC1; p=quarantine; rua=mailto:rua@dmarc.brevo.com`. First tell Claude if you ever send as hello@hometownmatch.org from Gmail, Zoho or anywhere other than the site.
+- [ ] Optional: re-test at mail-tester.com (was 8.1/10 on Dec 7, after adding the footer and slogan; DKIM, SPF and DMARC all pass).
+
 ## Next up
 - [ ] (Open: pick the next item from Ideas.)
 
@@ -26,6 +30,7 @@
 - [ ] Automate mailed thank-you cards (orders are taken now and fulfilled by hand): send the thank-you mailing list and each personal message to a print-and-mail partner's API (e.g. Lob, PostGrid or Click2Mail; compare current prices), take the organization's payment first with Square (payment link or Checkout API; access token kept in Supabase Vault), priced as partner cost (print and postage) plus a Hometown Match service fee. Also: card design and message editor, proof preview, sales tax, refunds or credits for undeliverable cards, and address checking (CASS/NCOA) through the partner. Groundwork done: required mailing addresses and the mailing list CSV.
 - [ ] AI event planner (chat): the organizer describes the event in plain words ("bingo night Feb 19, need baskets and 8 volunteers") and Claude drafts the fundraiser (title, details, date, wish list, volunteer jobs, sponsor levels) into the normal Post form to review and edit; nothing posts by itself. Supabase Edge Function + Anthropic API key in Edge Function Secrets (added by you). About $0.10 to $0.25 per conversation on Claude Opus 5.5; daily cap per organizer. About one session to build.
 - [ ] Possible paid add-on "Hometown Match Plus" (~$200/year per organization, Square): AI event planner plus other time-savers. Decide later; see notes in chat (Dec 7).
+- [ ] Organization logo at the top of emails sent "from" a club to businesses (invitations, reminders, thank-yous): small (~80px), alt text = organization name, falls back to the name in bold when there is no logo. About 15 minutes.
 - [ ] Paid plans (LATER, once towns are busy, e.g. 10+ active organizations in a town). Keep the core free: posting, pledging, giving and being thanked stay free for everyone.
   - Now: earn from services (mailed thank-you cards) and learn what organizations will pay for.
   - Organizations: optional paid plan (starting guess $10–$20/month or a yearly price) with organization admin and co-chair roles, unlimited co-organizers, custom branding on pages and flyers, reports and exports, and a discount on mailed cards.
