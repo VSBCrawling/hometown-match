@@ -55,7 +55,7 @@ begin
     body := jsonb_build_object('sender', jsonb_build_object('name', 'Hometown Match', 'email', sender),
               'to', jsonb_build_array(jsonb_build_object('email', b.email, 'name', b.org)),
               'subject', left(subj, 150),
-              'htmlContent', '<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#101828"><p>Hi ' || html_escape(b.org) || ',</p><p>' || body || '</p><p><a href="' || site || '#l-' || l.id || '" style="color:#0a5cff;font-weight:bold">Open the fundraiser</a></p><p style="color:#8a94a6;font-size:12px">Sent by Hometown Match.</p></div>',
+              'htmlContent', '<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#101828"><p>Hi ' || html_escape(b.org) || ',</p><p>' || body || '</p><p><a href="' || site || '#l-' || l.id || '" style="color:#0a5cff;font-weight:bold">Open the fundraiser</a></p><p style="color:#8a94a6;font-size:12px">Sent by <a href="https://hometownmatch.org/" style="color:#8a94a6">Hometown Match</a>, where local schools, clubs and teams connect with the businesses and families who support them. You are getting this email because of your account or an invitation on Hometown Match. Questions? Write to hello@hometownmatch.org.</p></div>',
               'textContent', regexp_replace(body, '<[^>]+>', '', 'g') || ' ' || site || '#l-' || l.id)
   ) into req;
   insert into alert_log (listing_id, business, email, request_id, channel) values (l.id, p.owner, b.email, req, 'pledge-' || p_kind);

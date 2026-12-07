@@ -118,7 +118,7 @@ begin
     body := jsonb_build_object('sender', jsonb_build_object('name', 'Hometown Match', 'email', sender),
               'to', jsonb_build_array(jsonb_build_object('email', p_to, 'name', coalesce(p_name, p_to))),
               'subject', left(p_subject, 150),
-              'htmlContent', '<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#101828">' || p_html || '<p style="color:#8a94a6;font-size:12px;margin-top:24px">Sent by Hometown Match.</p></div>',
+              'htmlContent', '<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#101828">' || p_html || '<p style="color:#8a94a6;font-size:12px;margin-top:24px">Sent by <a href="https://hometownmatch.org/" style="color:#8a94a6">Hometown Match</a>, where local schools, clubs and teams connect with the businesses and families who support them. You are getting this email because of your account or an invitation on Hometown Match. Questions? Write to hello@hometownmatch.org.</p></div>',
               'textContent', regexp_replace(p_html, '<[^>]+>', ' ', 'g'))
   ) into req;
   insert into alert_log (listing_id, business, email, request_id, channel) values (p_listing, public.org_chair(p_who), p_to, req, p_channel);
