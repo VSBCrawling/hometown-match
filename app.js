@@ -34,7 +34,7 @@ const TPL={
   carnival:{label:'Community carnival or festival',title:'Community Carnival',items:[['Food vendors','food',6],['Game prizes','goods',20],['Ride or bounce house sponsor','sponsor',3],['Raffle baskets','goods',10],['Tents, tables and chairs','venue',1]],jobs:[['Game booths','11:00 AM to 2:00 PM',8],['Game booths','2:00 to 5:00 PM',8],['Ticket booth','11:00 AM to 5:00 PM',2],['Set up and clean up','9:00 AM and 5:00 PM',8]],perks:'Your business on a banner at the carnival, a booth spot if you like, and a spot on the thank-you wall.'},
   blank:{label:'Blank event',title:'',items:[['','goods',1]],jobs:[],perks:''}};
 TPL.bingo.label='Basket bingo';TPL.gameday.label='Game day (like Warriors Day)';
-function addItemRow(name='',cat='goods',qty=1){const d=document.createElement('div');d.className='shrow';d.innerHTML=`<input aria-label="Item" maxlength="70" placeholder="e.g. Gift baskets" value="${esc(name)}"><select aria-label="Kind of help">${CATS.map(([k,v])=>`<option value="${k}"${k===cat?' selected':''}>${v}</option>`).join('')}</select><input aria-label="How many" type="number" min="1" max="500" value="${esc(qty)}"><button type="button" class="ghost small" data-rmshift>Remove</button>`;$('fItems').appendChild(d)}
+function addItemRow(name='',cat='goods',qty=1){const d=document.createElement('div');d.className='shrow';d.innerHTML=`<input aria-label="Item" maxlength="70" placeholder="e.g. Gift baskets" value="${esc(name)}"><select aria-label="Kind of help">${CATS.map(([k,v])=>`<option value="${k}"${k===cat?' selected':''}>${v}</option>`).join('')}</select><input aria-label="How many (0 for no limit)" title="How many you need. 0 = no limit" type="number" min="0" max="500" value="${esc(qty)}"><button type="button" class="ghost small" data-rmshift>Remove</button>`;$('fItems').appendChild(d)}
 let HINT0=null;
 function applyTpl(k){if(HINT0===null)HINT0=$('formHint').textContent;if(String(k).startsWith('copy:')){copyEvent(k.slice(5));return}$('formHint').textContent=HINT0;const t=TPL[k];if(!t)return;
   if(!$('fTitle').value.trim()||Object.values(TPL).some(x=>x.title===$('fTitle').value.trim()))$('fTitle').value=t.title;
@@ -104,7 +104,8 @@ function ownerBtns(l){const mine=isMine(l),done=l.status==='done';
   return `<div class="mine">${mine&&!done&&l.kind!=='offer'?`<button type="button" class="bn small" data-goinvite="${esc(l.id)}">Invite businesses</button><button type="button" class="ghost small" data-giftopen="${esc(l.id)}" data-giftwhere="page">${openGift===l.id&&giftWhere==='page'?'Close':'Add a gift given offline'}</button>`:''}<button type="button" class="ghost small" data-share="${esc(l.id)}">Share</button><button type="button" class="ghost small" data-qr="${esc(l.id)}">QR code</button>${mine?`<button type="button" class="bn small" data-edit="${esc(l.id)}">Edit</button><button type="button" class="ghost small" data-done="${esc(l.id)}">${done?'Reopen':l.kind==='event'||l.kind==='season'?'Mark finished':'Mark fulfilled'}</button><button type="button" class="ghost small" data-del="${esc(l.id)}">Remove</button>`:canWrite?`<button type="button" class="ghost small" data-report="${esc(l.id)}">Report</button>`:''}</div>${mine&&openGift===l.id&&giftWhere==='page'?giftPanel(l):''}`}
 
 function progress(l,ps){const wl=Array.isArray(l.items)&&l.items.length?l.items:null;
-  if(wl){const need=wl.reduce((s,it)=>s+Math.max(1,+it.qty||1),0),have=wl.reduce((s,it)=>s+Math.min(Math.max(1,+it.qty||1),ps.filter(p=>p.itemId===it.id).reduce((a,p)=>a+Math.max(1,+p.qty||1),0)),0),extra=ps.filter(p=>!p.itemId).length;
+  if(wl){const lim=wl.filter(it=>+it.qty!==0),need=lim.reduce((s,it)=>s+Math.max(1,+it.qty||1),0),have=lim.reduce((s,it)=>s+Math.min(Math.max(1,+it.qty||1),ps.filter(p=>p.itemId===it.id).reduce((a,p)=>a+Math.max(1,+p.qty||1),0)),0),extra=ps.filter(p=>!p.itemId).length;
+    if(!need)return ps.length?`<div class="note">${ps.length} gift${ps.length===1?'':'s'} pledged so far</div>`:'';
     return `<div class="prog"><div style="width:${Math.min(100,have/need*100)}%"></div></div><div class="note">${have} of ${need} wish-list item${need===1?'':'s'} pledged${extra?` · plus ${extra} other gift${extra===1?'':'s'}`:''}</div>`}
   return ps.length?`<div class="note">${ps.length} gift${ps.length===1?'':'s'} pledged so far</div>`:''}
 
@@ -129,7 +130,7 @@ function eventCard(l){
   const covered=k=>ps.some(p=>p.cat===k);
   const wl=Array.isArray(l.items)&&l.items.length?l.items:null;
   const got=it=>ps.filter(p=>p.itemId===it.id).reduce((s,p)=>s+(Math.max(1,+p.qty||1)),0);
-  const asks=wl?wl.map(it=>{const n=got(it),q=Math.max(1,+it.qty||1),ok=n>=q;return `<li class="${ok?'ok':''}"><i>${ok?'✓':''}</i><span>${esc(it.name)}${q>1||n?` <b class="slots${ok?' full':''}">${n} of ${q}</b>`:''}</span></li>`}).join(''):catsOf(l).map(k=>`<li class="${covered(k)?'ok':''}"><i>${covered(k)?'✓':''}</i><span>${esc(CN[k]||k)}${covered(k)?' (pledged)':''}</span></li>`).join('');
+  const asks=wl?wl.map(it=>{const n=got(it),un=+it.qty===0,q=Math.max(1,+it.qty||1),ok=!un&&n>=q;return `<li class="${ok?'ok':''}"><i>${ok?'✓':''}</i><span>${esc(it.name)}${un?` <b class="slots">${n?n+' pledged · ':''}as many as you can</b>`:q>1||n?` <b class="slots${ok?' full':''}">${n} of ${q}</b>`:''}</span></li>`}).join(''):catsOf(l).map(k=>`<li class="${covered(k)?'ok':''}"><i>${covered(k)?'✓':''}</i><span>${esc(CN[k]||k)}${covered(k)?' (pledged)':''}</span></li>`).join('');
   const conf=l.confirmed||[];
   const thanks=ps.filter(p=>conf.includes(p.id)).map(p=>esc(p.org)).join(', ');
   const act=done?'':(canPledge()&&!isMine(l)?`<button type="button" class="bn small" data-pledge="${esc(l.id)}">Support this event</button>`:'');
@@ -314,7 +315,7 @@ async function act(fn){try{await fn();await loadAll()}catch(err){fail(err)}}
 $('form').addEventListener('submit',async e=>{e.preventDefault();
   if(!me){openAuth();return}
   const v=id=>$(id).value.trim();
-  const witems=[...$('fItems').querySelectorAll('.shrow')].map(r=>[r.querySelector('input'),r.querySelector('select'),r.querySelectorAll('input')[1],r]).filter(x=>x[0].value.trim()).map(([n,c,qq,r])=>({id:r.dataset.id||uid4(),name:n.value.trim(),cat:c.value,qty:Math.min(500,Math.max(1,+qq.value||1))}));
+  const witems=[...$('fItems').querySelectorAll('.shrow')].map(r=>[r.querySelector('input'),r.querySelector('select'),r.querySelectorAll('input')[1],r]).filter(x=>x[0].value.trim()).map(([n,c,qq,r])=>({id:r.dataset.id||uid4(),name:n.value.trim(),cat:c.value,qty:qq.value.trim()===''?1:Math.min(500,Math.max(0,Math.round(+qq.value)||0))}));
   const asks=[...new Set(witems.map(i=>i.cat))];
   {const miss=[['fOrg','Organization name'],['fTown','Town or area'],['fTitle',formKind==='event'?'Event name':'Title'],['fContact','Contact']].filter(([id])=>!v(id));
     document.querySelectorAll('.missing').forEach(x=>x.classList.remove('missing'));
@@ -1095,7 +1096,7 @@ async function daySheet(id){const l=LIST.find(x=>x.id===id);if(!l)return;
   }else{
     const items=l.items||[];
     gifts=items.map(it=>{const s=ps.filter(p=>p.itemId===it.id),got=s.reduce((n,p)=>n+(+p.qty||1),0);
-      return `<h3>${esc(it.name)} <span class="s">${got} of ${+it.qty||1} pledged${got<(+it.qty||1)?' · still need '+((+it.qty||1)-got):' · covered ✓'}</span></h3>${s.length?`<table>${head}${s.map(pRow).join('')}</table>`:''}`}).join('');
+      return `<h3>${esc(it.name)} <span class="s">${+it.qty===0?got+' pledged · no limit':`${got} of ${+it.qty||1} pledged${got<(+it.qty||1)?' · still need '+((+it.qty||1)-got):' · covered ✓'}`}</span></h3>${s.length?`<table>${head}${s.map(pRow).join('')}</table>`:''}`}).join('');
     const other=ps.filter(p=>!items.some(i=>i.id===p.itemId));
     if(other.length)gifts+=`<h3>Other gifts</h3><table>${head}${other.map(pRow).join('')}</table>`;
   }
