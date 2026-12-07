@@ -1487,8 +1487,8 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-sudo
   if(error){status(/decide_signup/.test(error.message||'')?'Run supabase/volunteer_approval.sql in Supabase first.':'Couldn’t do that: '+error.message);return}
   const r=rows.signups.find(x=>x.id===t.dataset.sudo);if(r)r.status=data||(ok?'approved':'declined');rebuild();render();
   setTimeout(()=>status(ok?`${r?.family||'They'} ${r?.family?'is':'are'} approved. We emailed them.`:`Declined. We let ${r?.family||'them'} know, and the spot is open again.`),0);loadAll()});
-// ── Thank-you mailing list (CSV): $19.99 per fundraiser, free with a paid card order ──
-let CSVP={},CSVOPEN=null;const CSV_PRICE=19.99;
+// ── Thank-you mailing list (CSV): $25 per fundraiser, free with a paid card order ──
+let CSVP={},CSVOPEN=null;const CSV_PRICE=25;
 function csvUnlocked(id){const c=CSVP[id],o=CO[id];return IS_ADMIN||c&&(c.status==='paid'||c.status==='free')||o&&(o.status==='paid'||o.status==='mailed')}
 function csvBox(l){if(CSVOPEN!==l.id||csvUnlocked(l.id))return '';const c=CSVP[l.id];
   if(c&&c.status==='requested')return `<div class="crq"><b>Mailing list: waiting for payment ($${(+c.price).toFixed(2)})</b><div class="note2"><button type="button" class="btn primary" data-sqpay="csv" data-sqfor="${esc(l.id)}">Pay $${(+c.price).toFixed(2)} with Square</button> The download unlocks as soon as it’s paid. Questions? <a href="mailto:hello@hometownmatch.org?subject=Mailing%20list">hello@hometownmatch.org</a></div></div>`;

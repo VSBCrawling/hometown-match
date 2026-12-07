@@ -310,9 +310,9 @@ Run `supabase/radius.sql`, then `supabase/zip_codes_data.sql` (every US ZIP; ins
 
 Run `supabase/volunteer_approval.sql` (installed). A family's sign-up starts as **Waiting**; the organizer and co-organizers get an email and see "N volunteers to approve" on the dashboard. On the fundraiser's volunteer jobs they tap **Approve** or **Decline** (and can change their mind). The family is emailed either way and sees the status on Your volunteering. Waiting and approved sign-ups hold a spot; declined ones free it. Organizers who sign themselves up are approved automatically.
 
-## Mailing list: $19.99 per fundraiser
+## Mailing list: $25 per fundraiser
 
-Run `supabase/mailing_list_purchase.sql` (installed). Organizers see **Mailing list (CSV) · $19.99** under Send thank-yous. Tapping **Buy** emails the admins; send a Square link, then on Admin → **Thank-you card orders** tap **Mark paid** (or **Give free**). The organizer is emailed and the download unlocks. It's free with a paid mailed-card order. The database hides street addresses until it's unlocked, so it can't be bypassed from the browser.
+Run `supabase/mailing_list_purchase.sql` (installed). Organizers see **Mailing list (CSV) · $25** under Send thank-yous. Tapping **Buy** emails the admins; send a Square link, then on Admin → **Thank-you card orders** tap **Mark paid** (or **Give free**). The organizer is emailed and the download unlocks. It's free with a paid mailed-card order. The database hides street addresses until it's unlocked, so it can't be bypassed from the browser.
 Optional: save a fixed Square payment link so organizers can pay right away: `select vault.create_secret('https://square.link/u/XXXX', 'csv_payment_link');`
 
 ## Letters through Lob
@@ -321,16 +321,16 @@ Run `supabase/lob.sql` (installed). The Lob key is in Vault as `lob_api_key` (te
 Go live: `select vault.update_secret((select id from vault.secrets where name='lob_api_key'), 'live_...');`
 Optional: `select vault.create_secret('usps_first_class', 'lob_mail_type');` for faster First Class postage.
 
-## Pricing: letters $3.50, mailing list $19.99
+## Pricing: letters $3.50, mailing list $25
 
-Run `supabase/card_letters.sql` (installed). Organizers order **thank-you letters at $3.50 each** (printing, envelope and postage; $25 minimum), or buy the **mailing list for $19.99** to mail their own. Older postcard/folded orders keep their price.
+Run `supabase/card_letters.sql` (installed). Organizers order **thank-you letters at $3.50 each** (printing, envelope and postage; $25 minimum), or buy the **mailing list for $25** to mail their own. Older postcard/folded orders keep their price.
 
 ## Auto-approve volunteers
 
 Run `supabase/volunteer_auto.sql` (installed). In the dashboard's **Families** section, organizers can turn on **Automatically approve volunteers**. Turning it on also approves everyone currently waiting. Off (the default) means each sign-up waits for an organizer or co-organizer.
 
 ## Paying with Square
-Organizers pay on the site for the mailing list ($19.99) and for mailed letters. Files: `supabase/square.sql`, `supabase/functions/square-checkout`, `supabase/functions/square-webhook`.
+Organizers pay on the site for the mailing list ($25) and for mailed letters. Files: `supabase/square.sql`, `supabase/functions/square-checkout`, `supabase/functions/square-webhook`.
 - **Pay with Square** calls `square-checkout`, which makes a Square payment link (Checkout API) for exactly what's owed and sends the organizer to Square's checkout page. Afterward they come back to the dashboard.
 - Square calls `square-webhook` (event `payment.updated`). It checks Square's signature, then `square_mark_paid()` unlocks the mailing list (and emails the organizer) or marks the letter order Paid and emails the admins. Letters still wait for an admin to press **Send with Lob**.
 - Edge Function secrets: `SQUARE_ACCESS_TOKEN`, `SQUARE_ENV` (`sandbox` or `production`), `SQUARE_LOCATION_ID`, `SQUARE_WEBHOOK_SIGNATURE_KEY`. Deploy `square-webhook` with JWT verification off.

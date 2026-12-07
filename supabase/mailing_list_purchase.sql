@@ -1,4 +1,4 @@
--- Hometown Match: the thank-you mailing list (CSV) costs $19.99 per fundraiser.
+-- Hometown Match: the thank-you mailing list (CSV) costs $25 per fundraiser.
 -- Run AFTER mailing.sql and card_orders.sql. Safe to run again.
 --   The organizer asks to buy it; admins get an email and send a Square payment link (or the organizer pays a fixed
 --   Square link you save in Vault as 'csv_payment_link'). When an admin marks it paid, the organizer gets an email and
@@ -9,7 +9,7 @@ create table if not exists public.csv_purchases (
   id           uuid primary key default gen_random_uuid(),
   listing_id   uuid not null unique references public.listings(id) on delete cascade,
   requested_by uuid default auth.uid() references auth.users(id) on delete set null,
-  price        numeric(8,2) not null default 19.99,
+  price        numeric(8,2) not null default 25,
   status       text not null default 'requested' check (status in ('requested', 'paid', 'free', 'canceled')),
   created_at   timestamptz not null default now(),
   paid_at      timestamptz

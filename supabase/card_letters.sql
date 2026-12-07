@@ -4,7 +4,7 @@ alter table public.card_orders drop constraint if exists card_orders_style_check
 alter table public.card_orders add constraint card_orders_style_check check (style in ('letter', 'postcard', 'folded'));
 
 create or replace function public.card_prices() returns jsonb language sql immutable as $$
-  select '{"letter": 3.50, "minimum": 25, "csv": 19.99}'::jsonb
+  select '{"letter": 3.50, "minimum": 25, "csv": 25}'::jsonb
 $$;
 grant execute on function public.card_prices() to anon, authenticated;
 

@@ -1,4 +1,4 @@
--- Hometown Match: organizers pay with Square right on the site, for the $19.99 mailing list and for mailed letters.
+-- Hometown Match: organizers pay with Square right on the site, for the $25 mailing list and for mailed letters.
 -- Run AFTER card_orders.sql, mailing_list_purchase.sql and card_letters.sql. Safe to run again.
 -- Works with two Supabase Edge Functions (supabase/functions/square-checkout and square-webhook):
 --   square-checkout: the organizer taps "Pay now"; it asks square_prepare() what's owed, creates a Square payment link,
