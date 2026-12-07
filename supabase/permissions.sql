@@ -112,7 +112,7 @@ begin
     || case when l.event_date is not null then '<p style="margin:0 0 12px">' || to_char(l.event_date, 'FMDay, FMMonth FMDD, YYYY') || ' in ' || html_escape(l.town) || '</p>' else '' end
     || case when coalesce(l.details,'') <> '' then '<p style="margin:0 0 16px">' || html_escape(left(l.details, 400)) || '</p>' else '' end
     || '<p><a href="' || link || '" style="display:inline-block;background:#0a5cff;color:#fff;text-decoration:none;padding:12px 20px;border-radius:8px;font-weight:bold">Help with one tap</a></p>'
-    || '<p style="color:#8a94a6;font-size:12px;margin-top:24px">Sent by Hometown Match. You can stop organizers inviting you under "Get alerts" on the site.</p></div>';
+    || '<p style="color:#8a94a6;font-size:12px;margin-top:24px"><b style="color:#0a5cff;font-size:13px">People helping people through fundraising.</b><br>Sent by Hometown Match. You can stop organizers inviting you under "Get alerts" on the site.</p></div>';
   select net.http_post(
     url := 'https://api.brevo.com/v3/smtp/email',
     headers := jsonb_build_object('api-key', api_key, 'content-type', 'application/json', 'accept', 'application/json'),

@@ -71,7 +71,7 @@ begin
         'to', jsonb_build_array(jsonb_build_object('email', b.email, 'name', b.org)),
         'subject', left('Thank you from ' || org_name, 150),
         'htmlContent', '<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#101828;line-height:1.5">' || html
-          || '<p style="color:#8a94a6;font-size:12px;margin-top:24px">Sent by ' || html_escape(org_name) || ' through Hometown Match. Reply to this email to reach them.</p></div>',
+          || '<p style="color:#8a94a6;font-size:12px;margin-top:24px"><b style="color:#0a5cff;font-size:13px">People helping people through fundraising.</b><br>Sent by ' || html_escape(org_name) || ' through Hometown Match. Reply to this email to reach them.</p></div>',
         'textContent', replace(p_message, '{business}', b.org) || E'\n\n' || l.title || ' · ' || org_name || E'\n' || site || '#l-' || l.id)
         || case when reply is not null then jsonb_build_object('replyTo', jsonb_build_object('email', reply, 'name', org_name)) else '{}'::jsonb end
     ) into req;
