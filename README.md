@@ -342,3 +342,9 @@ The Admin page also has **Square checkout test** ($1) to check Square end to end
 
 ## Invite reminders
 Invitations nobody has answered (organizers, co-organizers, businesses, families) get a reminder email after 48 hours, then every 48 hours, at most 3 (`supabase/invite_reminders.sql`, checked hourly by pg_cron). Admins can also press **Remind** on any pending invite; the list shows how many reminders each has had.
+
+## Event reminders
+Every morning at 7:07 am Eastern (`supabase/event_reminders.sql`, pg_cron):
+- **Families** with approved sign-ups get an email 7 days before and the morning of the event: date, time, place and each job they signed up for.
+- **Organizers** (chair and co-organizers) get an email 7 days before: items still to pick up from businesses (pledged, not yet marked received) with each business's contact and address, and the volunteer roster with open spots and sign-ups waiting for approval.
+Each email goes once per person per event (`event_reminders` table).
