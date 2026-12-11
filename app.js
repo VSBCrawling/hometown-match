@@ -344,7 +344,7 @@ $('form').addEventListener('submit',async e=>{e.preventDefault();
 document.addEventListener('click',async e=>{
   const t=e.target.closest('button');if(!t)return;
   if(t.id==='signIn'||t.id==='signUp'){openAuth(t.id==='signIn'?'in':'up');return}
-  if(t.id==='signOut'){await sb.auth.signOut();return}
+  if(t.id==='signOut'){t.disabled=true;try{await Promise.race([sb.auth.signOut({scope:'local'}),new Promise(r=>setTimeout(r,3000))])}catch{}try{Object.keys(localStorage).filter(k=>/^sb-.*-auth-token/.test(k)).forEach(k=>localStorage.removeItem(k))}catch{}location.hash='';location.reload();return}
   if(t.dataset.open){if(!me){openAuth();return}if(myRole&&myRole!=='organizer'){status('Only organizer accounts can post fundraisers.');return}if(!canPost()){status(APPROVAL==='declined'?'Your organizer account wasn\u2019t approved. Write to hello@hometownmatch.org if you think this is a mistake.':'Your organizer account is waiting for approval. We\u2019ll email you as soon as you can post.');return}if(MAIL_OK&&!MAIL[ACT||me]){mailEdit=ACT||me;if(location.hash!=='#dash')location.hash='#dash';render();setTimeout(()=>{const m=document.querySelector('[data-mailfor]');if(m){m.scrollIntoView({block:'center',behavior:'smooth'});m.querySelector('[data-a1]')?.focus({preventScroll:true})}},150);status('First add your organization’s mailing address. It’s needed for thank-you cards.');return}openForm(t.dataset.open);return}
   if(t.dataset.cat){filterCat=filterCat===t.dataset.cat?'':t.dataset.cat;$('cat').value=filterCat;render();return}
   if(t.dataset.pledge){if(!me){openAuth();return}const id=t.dataset.pledge,inCard=!!t.closest('#l-'+CSS.escape(id));openPledge=id;openTier=t.dataset.tier||null;render();
