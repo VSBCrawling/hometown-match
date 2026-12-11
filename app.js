@@ -36,7 +36,7 @@ const TPL={
 TPL.bingo.label='Basket bingo';TPL.gameday.label='Game day (like Warriors Day)';
 function addItemRow(name='',cat='goods',qty=1){const d=document.createElement('div');d.className='shrow';d.innerHTML=`<input aria-label="Item" maxlength="70" placeholder="e.g. Gift baskets" value="${esc(name)}"><select aria-label="Kind of help">${CATS.map(([k,v])=>`<option value="${k}"${k===cat?' selected':''}>${v}</option>`).join('')}</select><input aria-label="How many (0 for no limit)" title="How many you need. 0 = no limit" type="number" min="0" max="500" value="${esc(qty)}"><button type="button" class="ghost small" data-rmshift>Remove</button>`;$('fItems').appendChild(d)}
 let HINT0=null;
-function applyTpl(k){if(HINT0===null)HINT0=$('formHint').textContent;if(String(k).startsWith('copy:')){copyEvent(k.slice(5));return}$('formHint').textContent=HINT0;const t=TPL[k];if(!t)return;
+function applyTpl(k){if(HINT0===null)HINT0=$('formHint').textContent;if(String(k).startsWith('copy:')){copyEvent(k.slice(5));return}$('formHint').textContent=HINT0;const t=TPL[k];if(!t)return;$('fEtype').value=k==='blank'?'':k;
   if(!$('fTitle').value.trim()||Object.values(TPL).some(x=>x.title===$('fTitle').value.trim()))$('fTitle').value=t.title;
   $('fItems').innerHTML='';t.items.forEach(i=>addItemRow(...i));
   $('fShifts').innerHTML='';t.jobs.forEach(j=>addShiftRow(...j));
@@ -325,7 +325,7 @@ $('form').addEventListener('submit',async e=>{e.preventDefault();
   if(formKind==='season'&&!tiers.length){$('fErr').textContent='Add at least one sponsor level.';return}
   if(formKind==='event'&&(!asks.length||!v('fEDate'))){$('fErr').textContent='Add the event date and at least one wish list item.';return}
   const row={owner:ACT||me,kind:formKind,org:v('fOrg'),town:v('fTown'),title:v('fTitle'),amount:Math.max(0,+$('fAmt').value||0),contact:v('fContact'),details:v('fDetails')};
-  if(formKind==='event')Object.assign(row,{items:witems,shifts:[...$('fShifts').querySelectorAll('.shrow')].map(r=>[r.querySelectorAll('input'),r]).filter(([i])=>i[0].value.trim()).map(([i,r])=>({id:r.dataset.id||uid4(),job:i[0].value.trim(),time:i[1].value.trim(),spots:Math.min(50,Math.max(1,+i[2].value||1))})),cats:asks,cat:asks[0],event_date:v('fEDate'),time:v('fTime')||null,venue:v('fVenue')||null,perks:v('fPerks')||null});
+  if(formKind==='event')Object.assign(row,{etype:$('fEtype').value||null,items:witems,shifts:[...$('fShifts').querySelectorAll('.shrow')].map(r=>[r.querySelectorAll('input'),r]).filter(([i])=>i[0].value.trim()).map(([i,r])=>({id:r.dataset.id||uid4(),job:i[0].value.trim(),time:i[1].value.trim(),spots:Math.min(50,Math.max(1,+i[2].value||1))})),cats:asks,cat:asks[0],event_date:v('fEDate'),time:v('fTime')||null,venue:v('fVenue')||null,perks:v('fPerks')||null});
   else if(formKind==='season')Object.assign(row,{tiers,season:v('fSeason')||null,date:v('fDate')||null,cats:['sponsor'],cat:'sponsor'});
   else Object.assign(row,{cat:$('fCat').value,cats:[$('fCat').value],date:v('fDate')||null,perks:formKind==='need'?(v('fPerks')||null):null});
   $('fSubmit').disabled=true;
@@ -491,6 +491,10 @@ function applyRole(){const r=viewRole();document.body.dataset.role=r;
   $('findTitle').textContent=r==='organizer'?'Find a cause or post your own':r==='guest'?'Find a cause or post your own':'Find a cause';}
 const fmtDate=d=>d?new Date(d+'T12:00').toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'}):'';
 const KIND={event:'Fundraiser',season:'Season sponsorship',need:'Need',offer:'Offer'};
+const etLabel=k=>k==='other-event'?'Other event':(TPL[k]&&TPL[k].label)||KIND[k]||k;
+const etKey=l=>l.kind==='event'?(l.etype&&TPL[l.etype]?l.etype:'other-event'):l.kind;
+const etOpts=(list,sel)=>{const m=new Map();for(const l of list){const k=etKey(l);if(KIND[k]!==undefined&&k==='offer')continue;m.set(k,(m.get(k)||0)+1)}
+  return `<option value="">All kinds (${list.length})</option>`+[...m].sort((a,b)=>etLabel(a[0]).localeCompare(etLabel(b[0]))).map(([k,n])=>`<option value="${esc(k)}"${sel===k?' selected':''}>${esc(etLabel(k))} (${n})</option>`).join('')};
 // ── Dashboard page (#dash): an organizer's own page for running their organizations ──
 let goDash=false;const PLT=new Set();
 function dashPage(){const ok=!!me&&myRole==='organizer',on=ok&&location.hash==='#dash',was=document.body.classList.contains('dashpage');
@@ -519,11 +523,11 @@ function renderDash(){dashPage();
       <div class="row" style="margin:0"><button type="button" class="btn outline" data-sendfam="1">Email invitation</button><span class="err" data-fierr></span></div></div></div>`;
   const mine=LIST.filter(l=>l.uid===(ACT||me)&&l.kind!=='offer').sort((a,b)=>(a.status==='done')-(b.status==='done')||String(a.eventDate||a.date||'9').localeCompare(String(b.eventDate||b.date||'9')));
   if(!mine.length){$('dashList').innerHTML='<div class="dempty"><b>You haven’t posted anything yet.</b><span>Post your first fundraiser with a wish list and volunteer jobs.</span><button class="btn primary" data-open="event">Post a fundraiser</button></div>'.replace('<div class="dempty">',approvalNote()+'<div class="dempty">')+famHtml+teamHtml();return}
-  const fams=(orgs[me]?.members||[]).length,kinds=[...new Set(mine.map(l=>l.kind))].filter(k=>KIND[k]);if(DKIND&&!kinds.includes(DKIND))DKIND='';
-  const kindSel=kinds.length>1?`<label class="kindfilter"><span>Show</span><select data-dkind aria-label="Kind of event"><option value="">All kinds (${mine.length})</option>${kinds.map(k=>`<option value="${esc(k)}"${DKIND===k?' selected':''}>${esc(KIND[k])} (${mine.filter(l=>l.kind===k).length})</option>`).join('')}</select></label>`:'';
-  $('dashList').innerHTML=approvalNote()+kindSel+groupByOrg(DKIND?mine.filter(l=>l.kind===DKIND):mine,l=>{const all=PL.filter(p=>p.listingId===l.id),ps=all.filter(p=>p.state!=='declined'),todo=all.filter(p=>p.state==='pending').length,inv=INV.filter(i=>i.listing_id===l.id);
+  const fams=(orgs[me]?.members||[]).length,keys=new Set(mine.map(etKey));if(DKIND&&!keys.has(DKIND))DKIND='';
+  const kindSel=keys.size>1?`<label class="kindfilter"><span>Show</span><select data-dkind aria-label="Kind of event">${etOpts(mine,DKIND)}</select></label>`:'';
+  $('dashList').innerHTML=approvalNote()+kindSel+groupByOrg(DKIND?mine.filter(l=>etKey(l)===DKIND):mine,l=>{const all=PL.filter(p=>p.listingId===l.id),ps=all.filter(p=>p.state!=='declined'),todo=all.filter(p=>p.state==='pending').length,inv=INV.filter(i=>i.listing_id===l.id);
     const total=ps.reduce((s,p)=>s+(+p.amount||0),0),jobs=(l.shifts||[]).reduce((s,j)=>s+(shiftN(l.id,j.id)),0),spots=(l.shifts||[]).reduce((s,j)=>s+(+j.spots||0),0);
-    return `<div class="drow"><div class="dtop"><div><h3 class="dtitle">${l.image_url?`<img class="dthumb" src="${esc(l.image_url)}" alt="" loading="lazy">`:''}${esc(l.title)}</h3><div class="dmeta">${countdown(l,true)}${esc(KIND[l.kind]||'')}${l.eventDate?' · '+esc(fmtDate(l.eventDate)):''} · ${esc(l.town)}${l.status==='done'?' · finished':''}</div></div>
+    return `<div class="drow"><div class="dtop"><div><h3 class="dtitle">${l.image_url?`<img class="dthumb" src="${esc(l.image_url)}" alt="" loading="lazy">`:''}${esc(l.title)}</h3><div class="dmeta">${countdown(l,true)}${esc(l.kind==='event'&&l.etype&&TPL[l.etype]?etLabel(l.etype):KIND[l.kind]||'')}${l.eventDate?' · '+esc(fmtDate(l.eventDate)):''} · ${esc(l.town)}${l.status==='done'?' · finished':''}</div></div>
       <div class="dstats">${todo?`<span class="dstat" style="background:#fff1d6;color:#8a4b00">${todo} to review</span>`:''}${(()=>{const n=rows.signups.filter(x=>x.listing_id===l.id&&x.status==='pending').length;return n?`<a class="dstat" style="background:#fff1d6;color:#8a4b00;text-decoration:none" href="#l-${esc(l.id)}" data-gojobs="${esc(l.id)}">${n} volunteer${n===1?'':'s'} to approve</a>`:''})()}<span class="dstat">${ps.length} pledge${ps.length===1?'':'s'}</span><span class="dstat">${l.confirmed.length} received</span>${spots?`<span class="dstat">${jobs} of ${spots} volunteer spots</span>`:''}<span class="dstat">${inv.length+EI.filter(e=>e.listing_id===l.id&&!e.claimed_by).length} invited</span></div></div>
       <div class="dacts">${all.length?`<button type="button" class="btn ${plOpen(l.id,todo)?'primary':'outline'}" data-plt="${esc(l.id)}" data-todo="${todo}">${plOpen(l.id,todo)?'Hide pledges':`Pledges (${all.length})`}${todo?` <span class="dstat" style="background:#fff1d6;color:#8a4b00">${todo} to review</span>`:''}</button>`:''}<button type="button" class="btn primary" data-invite="${esc(l.id)}">${openInvite===l.id?'Close':'Invite businesses'}</button><button type="button" class="btn outline" data-giftopen="${esc(l.id)}">${openGift===l.id?'Close':'Add a gift given offline'}</button><button type="button" class="btn outline" data-edit="${esc(l.id)}">Edit</button>${l.kind==='event'?`<button type="button" class="btn outline" data-copyev="${esc(l.id)}">Copy</button>`:''}<button type="button" class="btn outline" data-qr="${esc(l.id)}">QR code</button><button type="button" class="btn outline" data-dayof="${esc(l.id)}">Print day-of sheet</button>${ps.length?`<button type="button" class="btn outline" data-thanks="${esc(l.id)}">${openThanks===l.id?'Close thank-yous':'Send thank-yous'}${(()=>{const n=ps.filter(p=>p.state==='received'&&!THX[p.id]).length;return n?` <span class="dstat" style="background:#fff1d6;color:#8a4b00">${n}</span>`:''})()}</button>`:''}<a class="btn outline" href="#l-${esc(l.id)}">View public page</a></div>
       ${plOpen(l.id,todo)?`<div class="dpl">${pledgeList(l,ps)}</div>`:''}${openInvite===l.id?invitePanel(l,inv):''}${openGift===l.id&&giftWhere==='dash'?giftPanel(l):''}${openThanks===l.id?thanksPanel(l,ps):''}</div>`})+famHtml+teamHtml();
@@ -756,7 +760,7 @@ function editListing(l){
   $('formTitle').textContent=l.kind==='event'?'Edit fundraiser':l.kind==='season'?'Edit sponsor levels':'Edit need';
   $('formHint').textContent='Change anything and tap Save changes. Pledges and volunteer sign-ups are kept.';
   $('fTpl').closest('label').hidden=true;
-  set('fOrg',l.org);set('fTown',l.town);set('fTitle',l.title);set('fAmt',+l.amount||'');set('fContact',l.contact);set('fDetails',l.details);
+  set('fOrg',l.org);set('fTown',l.town);set('fTitle',l.title);set('fAmt',+l.amount||'');set('fContact',l.contact);set('fDetails',l.details);set('fEtype',l.etype);
   if(l.kind==='event'){set('fEDate',l.eventDate);set('fTime',/^\d{1,2}:\d{2}$/.test(l.time||'')?l.time:'');set('fVenue',l.venue);set('fPerks',l.perks);
     $('fItems').innerHTML='';(l.items||[]).forEach(it=>{addItemRow(it.name,it.cat,it.qty);$('fItems').lastElementChild.dataset.id=it.id});if(!(l.items||[]).length)addItemRow();
     $('fShifts').innerHTML='';(l.shifts||[]).forEach(s=>{addShiftRow(s.job,s.time,s.spots);$('fShifts').lastElementChild.dataset.id=s.id})}
@@ -861,12 +865,19 @@ function adminStats(){const orgIds=new Set(LIST.filter(l=>l.kind!=='offer').map(
   const biz=new Set(PL.map(p=>p.uid)),fam=new Set((rows.memberships||[]).filter(m=>m.status==='approved').map(m=>m.member)),ps=PL.filter(p=>p.state!=='declined');
   const tile=(n,t)=>`<div class="astat"><b>${n}</b><span>${t}</span></div>`;
   return `<div class="astats">${tile(ADM.filter(o=>o.status==='approved').length,'approved organizers')}${tile(orgIds.size,'organizations posting')}${tile(open.length,'open fundraisers')}${tile(biz.size,'businesses pledging')}${tile(ps.length,'pledges')}${tile(PL.filter(p=>p.state==='received').length,'gifts received')}</div>`}
+let ADKIND='';
+document.addEventListener('change',e=>{if(e.target.matches&&e.target.matches('[data-adkind]')){ADKIND=e.target.value;renderAdmin()}});
+function fundCard(){const all=LIST.filter(l=>l.kind!=='offer').sort((a,b)=>(a.status==='done')-(b.status==='done')||String(b.eventDate||b.date||'').localeCompare(String(a.eventDate||a.date||'')));
+  if(ADKIND&&!all.some(l=>etKey(l)===ADKIND))ADKIND='';const k='adm:fund',shown=ADKIND?all.filter(l=>etKey(l)===ADKIND):all;
+  const row=l=>`<div class="req"><b><a class="plink" href="#l-${esc(l.id)}">${esc(l.title)}</a></b><span class="note">${esc(l.org)} · ${esc(l.kind==='event'?etLabel(etKey(l)):KIND[l.kind])}${l.eventDate?' · '+esc(fmtDate(l.eventDate)):''}${l.status==='done'?' · finished':''} · ${PL.filter(p=>p.listingId===l.id&&p.state!=='declined').length} pledges</span><button type="button" class="ghost small" data-admdel="${esc(l.id)}">Remove post</button></div>`;
+  return `<div class="drow"><div class="dtop">${collBtn(k)}<div><h3>Fundraisers</h3><div class="dmeta">Everything organizations have posted. Filter by kind of event.</div></div><span class="dstat">${all.length}</span></div>
+    <div data-collbody="${k}"${isColl(k)?' hidden':''}><label class="kindfilter"><span>Show</span><select data-adkind aria-label="Kind of event">${etOpts(all,ADKIND)}</select></label>${shown.map(row).join('')||'<div class="note2">Nothing posted yet.</div>'}</div></div>`}
 function renderAdmin(){
   adminPage();if(!IS_ADMIN){$('adminList').innerHTML='';return}
   const pend=ADM.filter(o=>o.status==='pending'),done=ADM.filter(o=>o.status!=='pending');
   const orgRow=o=>`<div class="req"><b>${esc(o.name||'(no name)')}</b><span class="note">${esc(o.email)} · joined ${esc(new Date(o.signed_up).toLocaleDateString())}</span>${o.status==='pending'?`<span class="tag amb">Waiting</span><button type="button" class="bn small" data-orgok="${esc(o.id)}">Approve</button><button type="button" class="ghost small" data-orgno="${esc(o.id)}">Decline</button>`:o.status==='approved'?`<span class="tag g">Approved</span><button type="button" class="ghost small" data-orgno="${esc(o.id)}">Revoke</button>`:`<span class="tag x">Declined</span><button type="button" class="ghost small" data-orgok="${esc(o.id)}">Approve instead</button>`}</div>`;
   const reps=REPORTS.map(r=>{const l=LIST.find(x=>x.id===r.listing_id);return `<div class="req"><b>${l?`<a class="plink" href="#l-${esc(l.id)}">${esc(l.title)}</a>`:'(post already removed)'}</b><span class="note">${l?esc(l.org)+' · ':''}“${esc(r.reason)}” · ${esc(new Date(r.created_at).toLocaleDateString())}</span>${l?`<button type="button" class="ghost small" data-admdel="${esc(l.id)}">Remove post</button>`:''}<button type="button" class="ghost small" data-repok="${esc(r.id)}">Dismiss</button></div>`}).join('');
-  $('adminList').innerHTML=adminStats()+`<div class="drow"><div class="dtop">${collBtn('adm:orgs')}<div><h3>Organizers</h3><div class="dmeta">New organizers can’t post until you approve them.</div></div>${pend.length?`<span class="dstat" style="background:#fff1d6;color:#8a4b00">${pend.length} waiting</span>`:''}</div>
+  $('adminList').innerHTML=adminStats()+fundCard()+`<div class="drow"><div class="dtop">${collBtn('adm:orgs')}<div><h3>Organizers</h3><div class="dmeta">New organizers can’t post until you approve them.</div></div>${pend.length?`<span class="dstat" style="background:#fff1d6;color:#8a4b00">${pend.length} waiting</span>`:''}</div>
       <div data-collbody="adm:orgs"${isColl('adm:orgs')?' hidden':''}>${pend.map(orgRow).join('')||'<div class="note2">No one is waiting for approval.</div>'}
       ${done.length?`<details><summary class="note2">All organizers (${done.length})</summary>${done.map(orgRow).join('')}</details>`:''}</div></div>
     <div class="drow"><div class="dtop">${collBtn('adm:reps')}<div><h3>Reported posts</h3><div class="dmeta">Look at the post, then remove it or dismiss the report.</div></div>${REPORTS.length?`<span class="dstat" style="background:#fff1d6;color:#8a4b00">${REPORTS.length} open</span>`:''}</div><div data-collbody="adm:reps"${isColl('adm:reps')?' hidden':''}>${reps||'<div class="note2">No reports. ✓</div>'}</div></div>
@@ -1025,13 +1036,14 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button,a')
 function fillTplOptions(){
   const order=['bingo','poker','golf','run','soccer','dinner','trivia','raffle','breakfast','carwash','bbq','auction','carnival','gameday','blank'];
   const mineEv=LIST.filter(l=>isMine(l)&&l.kind==='event').sort((a,b)=>String(b.eventDate).localeCompare(String(a.eventDate)));
+  $('fEtype').innerHTML='<option value="">Other</option>'+order.filter(k=>k!=='blank').map(k=>`<option value="${k}">${esc(TPL[k].label)}</option>`).join('');
   $('fTpl').innerHTML=`<optgroup label="Start from a template">${order.map(k=>`<option value="${k}">${esc(TPL[k].label)}</option>`).join('')}</optgroup>`
     +(mineEv.length?`<optgroup label="Copy one of your events">${mineEv.map(l=>`<option value="copy:${esc(l.id)}">${esc(l.title)}${l.eventDate?' ('+esc(fmtDate(l.eventDate))+')':''}</option>`).join('')}</optgroup>`:'');
 }
 function copyEvent(id){const l=LIST.find(x=>x.id===id);if(!l)return;
   const set=(i,v)=>{$(i).value=v??''};
   set('fOrg',l.org);set('fTown',l.town);set('fTitle',l.title);set('fAmt',+l.amount||'');set('fContact',l.contact);set('fDetails',l.details);
-  set('fTime',/^\d{1,2}:\d{2}$/.test(l.time||'')?l.time:'');set('fVenue',l.venue);set('fPerks',l.perks);set('fEDate','');
+  set('fTime',/^\d{1,2}:\d{2}$/.test(l.time||'')?l.time:'');set('fVenue',l.venue);set('fPerks',l.perks);set('fEDate','');set('fEtype',l.etype);
   $('fItems').innerHTML='';(l.items||[]).forEach(it=>addItemRow(it.name,it.cat,it.qty));if(!(l.items||[]).length)addItemRow();
   $('fShifts').innerHTML='';(l.shifts||[]).forEach(s=>addShiftRow(s.job,s.time,s.spots));
   fImgBlob=undefined;fImgCurrent=l.image_url||null;showFImg(fImgCurrent);
@@ -1646,7 +1658,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-pend
 // ── Admin: tabs and a "needs your attention" list so the page isn't one long scroll ──
 let ADMTAB='overview';try{ADMTAB=localStorage.getItem('hm-admtab')||'overview'}catch{}
 const ADM_TABS=[['overview','Overview'],['people','People & organizations'],['money','Orders & payments'],['invites','Invites']];
-const ADM_SEC={'Reported posts':'overview','Organizers':'people','Hometown users':'people','Organizations':'people','Thank-you card orders':'money','Square payments':'money','Pending invitations':'invites','Add an organizer':'invites'};
+const ADM_SEC={'Reported posts':'overview','Fundraisers':'overview','Organizers':'people','Hometown users':'people','Organizations':'people','Thank-you card orders':'money','Square payments':'money','Pending invitations':'invites','Add an organizer':'invites'};
 function admTodo(){const co=Object.values(CO||{}),cs=Object.values(CSVP||{});
   return [[ADM.filter(o=>o.status==='pending').length,'organizer','organizers','waiting for approval','people'],
     [REPORTS.length,'reported post','reported posts','to review','overview'],
