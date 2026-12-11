@@ -285,6 +285,7 @@ async function loadAll(){
     try{HID=IS_ADMIN?Object.fromEntries((await q(sb.from('hidden_accounts').select('*'))).map(h=>[h.id,h])):{}}catch{HID={}}
     USERS_ERR='';try{USERS=IS_ADMIN?await q(sb.rpc('admin_users')):[]}catch(e){USERS=[];USERS_ERR=e?.message||String(e)}
     PEND_ERR='';try{PEND=!IS_ADMIN?[]:await q(sb.rpc('admin_pending_list')).catch(()=>q(sb.rpc('admin_pending_invites')))}catch(e){PEND=[];PEND_ERR=e?.message||String(e)}
+    try{ORGPEND=me?await q(sb.rpc('org_pending_list')):[]}catch{ORGPEND=[]}
     try{REMS={};if(IS_ADMIN)for(const m of await q(sb.rpc('admin_invite_reminders')))REMS[m.kind+'|'+m.invite_id]=m}catch{REMS={}}
     try{ORGP=Object.fromEntries((await q(sb.from('org_profiles').select('*').limit(1000))).map(o=>[o.owner,o]))}catch{ORGP={}}
     try{TEAM=signed?await q(sb.from('co_organizers').select('*').limit(500)):[]}catch{TEAM=[]}
@@ -820,7 +821,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
 });
 
 // ── Organizer approval and admin ────────────────────────────────────────────
-let APPROVAL=null,IS_ADMIN=false,ADM=[],REPORTS=[],OINV=[],PEND=[],PEND_ERR='',USERS=[],USERS_ERR='',userQ='';
+let APPROVAL=null,IS_ADMIN=false,ADM=[],REPORTS=[],OINV=[],PEND=[],ORGPEND=[],PEND_ERR='',USERS=[],USERS_ERR='',userQ='';
 async function loadApproval(){APPROVAL=null;if(!me||myRole!=='organizer')return;try{const r=await q(sb.from('organizer_approvals').select('status').eq('user_id',me));APPROVAL=r[0]?.status||'pending'}catch{APPROVAL=null}
   // Connect any organizer invite sent to this email, even for accounts that are already approved.
   if(APPROVAL!=='declined'&&oiClaimTried!==me){oiClaimTried=me;try{if((await sb.rpc('claim_organizer_invite')).data===true){const was=APPROVAL;APPROVAL='approved';status(was==='pending'?'You\u2019re approved to post. Welcome to Hometown Match!':'Your invitation is connected. Its organization is now in your Organization menu.');setTimeout(loadAll,0)}}catch{}}}
@@ -834,10 +835,16 @@ function approvalNote(){
 
 const PEND_KINDS=[['organizer','Organizers invited','haven’t created their account yet'],['co-organizer','Co-organizers invited','haven’t joined their team yet'],
   ['business','Businesses invited','haven’t joined yet'],['business on site','Businesses asked to support','haven’t pledged yet'],['gift invite','Businesses thanked for an offline gift','haven’t joined yet'],['family','Families invited','haven’t joined yet'],['family request','Families asking to join','waiting for the organizer to approve']];
-function pendingCard(){const k='adm:pend',ago=d=>{const n=Math.floor((Date.now()-new Date(d))/864e5);return n<1?'today':n===1?'1 day ago':n+' days ago'};
-  const groups=PEND_KINDS.map(([kind,title,sub])=>{const rows=PEND.filter(r=>r.kind===kind);if(!rows.length)return '';
+const pendAgo=d=>{const n=Math.floor((Date.now()-new Date(d))/864e5);return n<1?'today':n===1?'1 day ago':n+' days ago'};
+function pendGroups(list,org){const px=org?'data-opend':'data-pend';
+  return PEND_KINDS.map(([kind,title,sub])=>{const rows=list.filter(r=>r.kind===kind);if(!rows.length)return '';
     return `<details class="pendgrp"${rows.length<=5?' open':''}><summary><b>${esc(title)}</b> <span class="dstat">${rows.length}</span> <span class="note">${esc(sub)}</span></summary>
-      ${rows.map(r=>`<div class="req"><b>${esc(r.name||r.email)}</b><span class="note">${r.name&&r.email?esc(r.email)+' · ':''}${r.org?esc(r.org)+' · ':''}${(kind==='business'||kind==='gift invite')&&r.detail?'for '+esc(r.detail)+' · ':''}${kind==='family request'&&r.detail?esc(r.detail)+' · ':''}${r.invited_by?'by '+esc(r.invited_by)+' · ':''}${esc(ago(r.created_at))}</span>${r.id&&kind!=='family request'?`<span class="note">${REMS[kind+'|'+r.id]?'reminded '+REMS[kind+'|'+r.id].n+'× · last '+esc(ago(REMS[kind+'|'+r.id].last_sent)):'no reminders yet'}</span><button type="button" class="ghost small" data-pendremind="${esc(kind)}|${esc(r.id)}">Remind</button>`:''}${r.id?`<button type="button" class="ghost small" data-pendrm="${esc(kind)}|${esc(r.id)}">Remove</button>`:''}</div>`).join('')}</details>`}).join('');
+      ${rows.map(r=>{const rm=org?(r.reminders?{n:r.reminders,last_sent:r.last_sent}:null):REMS[kind+'|'+r.id];
+        return `<div class="req"><b>${esc(r.name||r.email)}</b><span class="note">${r.name&&r.email?esc(r.email)+' · ':''}${r.org?esc(r.org)+' · ':''}${(kind==='business'||kind==='gift invite')&&r.detail?'for '+esc(r.detail)+' · ':''}${kind==='family request'&&r.detail?esc(r.detail)+' · ':''}${r.invited_by?'by '+esc(r.invited_by)+' · ':''}${esc(pendAgo(r.created_at))}</span>${r.id&&kind!=='family request'?`<span class="note rem">${rm?'reminded '+rm.n+'× · last '+esc(pendAgo(rm.last_sent)):'no reminders yet'}</span><button type="button" class="ghost small" ${px}remind="${esc(kind)}|${esc(r.id)}">Remind</button>`:''}${r.id?`<button type="button" class="ghost small" ${px}rm="${esc(kind)}|${esc(r.id)}">Remove</button>`:''}</div>`}).join('')}</details>`}).join('')}
+function orgPendCard(){if(!ORGPEND.length)return '';const k='org:pend';
+  return `<div class="drow" style="margin-bottom:12px"><div class="dtop">${collBtn(k)}<div><h3>Pending invitations</h3><div class="dmeta">People you invited who haven’t joined or pledged yet. Send a reminder or remove them.</div></div><span class="dstat" style="background:#fff1d6;color:#8a4b00">${ORGPEND.length} pending</span></div>
+    <div data-collbody="${k}"${isColl(k)?' hidden':''}>${pendGroups(ORGPEND,true)}</div></div>`}
+function pendingCard(){const k='adm:pend',groups=pendGroups(PEND,false);
   return `<div class="drow"><div class="dtop">${collBtn(k)}<div><h3>Pending invitations</h3><div class="dmeta">Everyone invited who hasn’t joined yet, across all organizations, and families waiting for an organizer’s answer.</div></div>${PEND.length?`<span class="dstat" style="background:#fff1d6;color:#8a4b00">${PEND.length} pending</span>`:''}</div>
     <div data-collbody="${k}"${isColl(k)?' hidden':''}>${PEND_ERR?`<div class="note2" style="color:#b42318">Couldn’t load the pending list: ${esc(PEND_ERR)}. Run supabase/admin_invites.sql, then supabase/multi_org.sql, in Supabase.</div>`:''}${groups||(PEND_ERR?'':'<div class="note2">Nothing pending. ✓</div>')}</div></div>`}
 // ── Admin page (#admin): only the admin tools, opened from the Admin button ──
@@ -935,6 +942,7 @@ function renderOrgCard(){
   box.innerHTML=(p?`<div class="pcard"><div class="logoprev">${p.logo_url?`<img src="${esc(p.logo_url)}" alt="">`:esc(initials(p.name))}</div><div style="flex:1;min-width:0"><h3 style="margin:0">${esc(p.name)}</h3><div class="note2">hometownmatch.org/#org-${esc(p.slug)} · ${(p.levels||[]).length} sponsorship level${(p.levels||[]).length===1?'':'s'}</div></div><div class="dacts"><button type="button" class="btn outline" data-editorg="1">Edit page</button><a class="btn outline" href="#org-${esc(p.slug)}">View page</a><button type="button" class="btn primary" data-shareorg="${esc(p.owner)}">Share page</button></div></div>`
     :`<div class="dempty" style="margin-bottom:12px"><b>Create your organization page</b><span>Your own page with a link to share: logo, cover photo, about us, upcoming events, sponsorship levels and the businesses that gave.</span><button class="btn primary" data-editorg="1">Create page</button></div>`);
   box.insertAdjacentHTML('beforeend',mailCard(ACT||me,'org'));
+  box.insertAdjacentHTML('beforeend',orgPendCard());
 }
 function addLevelRow(name='',price='',spots=0,benefits=''){const d=document.createElement('div');d.className='tirow';d.innerHTML=`<input aria-label="Level name" maxlength="30" placeholder="Level name" value="${esc(name)}"><input aria-label="Price" type="number" min="0" step="1" placeholder="Price $" value="${esc(price)}"><input aria-label="Spots" type="number" min="0" max="500" value="${esc(spots)}"><button type="button" class="ghost small" data-rmlevel>Remove</button><textarea aria-label="What this level gets" rows="2" maxlength="400" placeholder="What this level gets">${esc(benefits)}</textarea>`;$('opLevels').appendChild(d)}
 $('opAddLevel').onclick=()=>addLevelRow();
@@ -1248,6 +1256,13 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-pend
   t.disabled=true;const {error}=await sb.rpc('admin_remove_pending',{p_kind:kind,p_id:id});
   if(error){t.disabled=false;status(/admin_remove_pending/.test(error.message||'')?'Run supabase/pending_cleanup.sql in Supabase first.':'Couldn’t remove it: '+error.message);return}
   PEND=PEND.filter(x=>x.id!==id);OINV=OINV.filter(x=>x.id!==id);renderAdmin();status('Removed.');loadAll()});
+document.addEventListener('click',async e=>{const t=e.target.closest('[data-opendrm],[data-opendremind]');if(!t)return;
+  const rem=!!t.dataset.opendremind,[kind,id]=(t.dataset.opendrm||t.dataset.opendremind).split('|'),r=ORGPEND.find(x=>x.id===id);
+  if(!rem&&!confirm(`Remove the invitation for ${r?.name||r?.email||'this person'}?`))return;
+  t.disabled=true;const {data,error}=await sb.rpc(rem?'org_remind_invite':'org_remove_pending',{p_kind:kind,p_id:id});
+  if(error){t.disabled=false;status('Couldn’t do that: '+error.message);return}
+  if(rem){if(r){r.reminders=(r.reminders||0)+1;r.last_sent=new Date().toISOString()}renderOrgCard();status(data?'Reminder sent.':'That invitation was already answered or removed.');if(!data)loadAll();return}
+  ORGPEND=ORGPEND.filter(x=>x.id!==id);renderOrgCard();status('Removed.');loadAll()});
 // ── Admin: Hometown users list, grouped by account type ──────────────────────────────
 const USER_GROUPS=[['organizer','Organizers'],['business','Businesses'],['family','Families / volunteers'],['','No type chosen yet']];
 function userRows(list){const d=x=>x?new Date(x).toLocaleDateString():'never';
