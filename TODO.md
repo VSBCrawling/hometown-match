@@ -16,6 +16,16 @@
 - [ ] DMARC: in Cloudflare DNS change the `_dmarc` TXT to `v=DMARC1; p=quarantine; rua=mailto:rua@dmarc.brevo.com`. First tell Claude if you ever send as hello@hometownmatch.org from Gmail, Zoho or anywhere other than the site.
 - [ ] Optional: re-test at mail-tester.com (was 8.1/10 on Dec 7, after adding the footer and slogan; DKIM, SPF and DMARC all pass).
 
+## Outreach to businesses and organizations (kits DONE Dec 11; next: send)
+- [x] Outreach kit (scripts, emails, one-pager, live organizations): https://claude.ai/artifact/2X8NZLnqPjiC4pLGHGtqsf
+- [x] Email campaigns (5 emails for organizations, 5 for businesses, replies, strategy): https://claude.ai/artifact/WfFoxMU6L6HhRW62VqS2Hn
+- [x] QR cards: `flyers/business-signup-qr` and `flyers/organizer-signup-qr` (PNG for the phone, PDF to print).
+- [ ] Fill in the kits' brackets: your name, phone, mailing address, legal sender name; get the Warriors' details (ages, size, this season's needs) and ask each group before naming it.
+- [ ] Decide how to send: one at a time from your own mailbox in waves of 10 to 25, not Brevo campaigns. If sending as @hometownmatch.org from another service, add its SPF/DKIM in Cloudflare first (and before the DMARC change).
+- [ ] Build a list of about 25 local businesses and a few more organizations, and start wave 1.
+- [ ] Hand your wife the business QR card (phone or printed) and the business flyer.
+- [ ] Optional: a QR card with her name and number; a Warwick Fire Company page; a lawyer check of the email compliance footer.
+
 ## Next up
 - [ ] (Open: pick the next item from Ideas.)
 
