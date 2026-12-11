@@ -1246,8 +1246,9 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-pend
 const USER_GROUPS=[['organizer','Organizers'],['business','Businesses'],['family','Families / volunteers'],['','No type chosen yet']];
 function userRows(list){const d=x=>x?new Date(x).toLocaleDateString():'never';
   return list.map(u=>`<div class="req urow"><div class="umain"><b>${esc(u.name||u.email)}</b>${HID[u.id]?' <span class="tag x" title="'+esc(HID[u.id].reason||'')+'">Hidden</span>':''}${u.is_admin?' <span class="rolechip admin">Admin</span>':''}${u.role==='organizer'&&u.approval&&u.approval!=='approved'?` <span class="tag ${u.approval==='declined'?'x':'amb'}">${u.approval==='declined'?'Declined':'Waiting for approval'}</span>`:''}${u.confirmed===false?' <span class="tag amb">Email not confirmed</span>':''}
-    <span class="note">${u.name?esc(u.email)+' · ':''}${u.orgs?esc(u.orgs)+' · ':''}${u.invite?esc(u.invite)+' · ':''}joined ${esc(d(u.signed_up))} · last sign-in ${esc(d(u.last_sign_in))}</span></div>
-    <div class="uact"><select aria-label="Account type for ${esc(u.email)}" data-urole="${esc(u.id)}">${[['organizer','Organizer'],['business','Business'],['family','Family / volunteer']].map(([k,v])=>`<option value="${k}"${u.role===k?' selected':''}>${v}</option>`).join('')}${u.role?'':'<option value="" selected>No type</option>'}</select><button type="button" class="ghost small" data-urolego="${esc(u.id)}" hidden>Save</button><button type="button" class="ghost small" data-uorgs="${esc(u.id)}">${UORG===u.id?'Close':'Organizations'}</button>${u.id===me?'':modBtns(u.id,'account',u.name||u.email)}</div></div>${UORG===u.id?uorgPanel(u):''}`).join('')}
+    <span class="note">${u.name?esc(u.email)+' · ':''}${u.orgs?esc(u.orgs):'joined '+esc(d(u.signed_up))}</span></div>
+    <div class="uact"><button type="button" class="ghost small" data-uman="${esc(u.id)}" aria-expanded="${UMAN===u.id}">${UMAN===u.id||UORG===u.id?'Close':'Manage'}</button></div>
+    ${UMAN===u.id||UORG===u.id?`<div class="afull umanage"><div class="note" style="margin-bottom:8px">${u.invite?esc(u.invite)+' · ':''}joined ${esc(d(u.signed_up))} · last sign-in ${esc(d(u.last_sign_in))}</div><div class="uact"><select aria-label="Account type for ${esc(u.email)}" data-urole="${esc(u.id)}">${[['organizer','Organizer'],['business','Business'],['family','Family / volunteer']].map(([k,v])=>`<option value="${k}"${u.role===k?' selected':''}>${v}</option>`).join('')}${u.role?'':'<option value="" selected>No type</option>'}</select><button type="button" class="ghost small" data-urolego="${esc(u.id)}" hidden>Save</button><button type="button" class="ghost small" data-uorgs="${esc(u.id)}">${UORG===u.id?'Hide organizations':'Organizations'}</button>${u.id===me?'':modBtns(u.id,'account',u.name||u.email)}</div></div>`:''}</div>${UORG===u.id?uorgPanel(u):''}`).join('')}
 function peopleBody(){const q=userQ.trim().toLowerCase(),hit=u=>!q||[u.email,u.name,u.orgs,u.role,u.invite].join(' ').toLowerCase().includes(q);
   if(USERS_ERR)return `<div class="note2" style="color:#b42318">Couldn’t load accounts: ${esc(USERS_ERR)}. Run supabase/admin_users.sql in Supabase.</div>`;
   const g=USER_GROUPS.map(([k,t])=>{const rs=USERS.filter(u=>(u.role||'')===k&&hit(u));if(!rs.length)return '';
@@ -1578,7 +1579,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-sqpay]');i
   setTimeout(say,1500);let n=0;const tick=setInterval(()=>{if(++n>4)return clearInterval(tick);try{loadAll().then(()=>setTimeout(say,0))}catch{}},4000)}}
 
 // ── Admin: add people to an organization (co-organizer or volunteer family) ──
-let UORG=null,ORGOPTS=null;const UORGS={};
+let UMAN=null,UORG=null,ORGOPTS=null;const UORGS={};
 function uorgPanel(u){const cur=UORGS[u.id];
   return `<div class="crq" style="margin:0 0 10px"><b>${esc(u.name||u.email)}’s organizations</b>
     <div class="note2" style="margin:6px 0">${!cur?'Loading…':cur.length?cur.map(c=>`<div class="row" style="margin:4px 0;align-items:center"><span>${esc(c.name||'(no name)')} · ${c.kind==='family'?'Volunteer family':'Co-organizer'}${c.status&&c.status!=='active'&&c.status!=='approved'?' ('+esc(c.status)+')':''}</span><button type="button" class="ghost small danger" data-uorgrm="${esc(u.id)}" data-org="${esc(c.org)}" data-kind="${esc(c.kind)}">Remove</button></div>`).join(''):'Not part of any organization yet.'}</div>
@@ -1589,6 +1590,7 @@ function uorgPanel(u){const cur=UORGS[u.id];
 async function uorgLoad(id){const [a,b]=await Promise.all([ORGOPTS?{data:ORGOPTS}:sb.rpc('admin_org_options'),sb.rpc('admin_user_orgs',{p_user:id})]);
   if(a.error||b.error){const m=(a.error||b.error).message||'';status(/admin_(org_options|user_orgs)/.test(m)?'Run supabase/admin_org_members.sql in Supabase first.':'Couldn’t load organizations: '+m);UORGS[id]=[];}
   else{ORGOPTS=a.data||[];UORGS[id]=b.data||[]}const bd=document.querySelector('[data-ubody]');if(bd)bd.innerHTML=peopleBody()}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-uman]');if(!t)return;const id=t.dataset.uman;const open=UMAN===id||UORG===id;UMAN=open?null:id;if(open)UORG=null;const x=document.querySelector('[data-ubody]');if(x)x.innerHTML=peopleBody()});
 document.addEventListener('click',async e=>{const t=e.target.closest('[data-uorgs],[data-uorgadd],[data-uorgrm]');if(!t)return;const bd=()=>{const x=document.querySelector('[data-ubody]');if(x)x.innerHTML=peopleBody()};
   if(t.dataset.uorgs){const id=t.dataset.uorgs;UORG=UORG===id?null:id;bd();if(UORG)uorgLoad(id);return}
   if(t.dataset.uorgadd){const id=t.dataset.uorgadd,box=t.closest('.crq'),org=box.querySelector('[data-uorgpick]').value,as=box.querySelector('[data-uorgas]').value,u=USERS.find(x=>x.id===id),on=ORGOPTS.find(o=>o.id===org)?.name;
@@ -1619,8 +1621,8 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-pend
 
 // ── Admin: tabs and a "needs your attention" list so the page isn't one long scroll ──
 let ADMTAB='overview';try{ADMTAB=localStorage.getItem('hm-admtab')||'overview'}catch{}
-const ADM_TABS=[['overview','Overview'],['people','People'],['orgs','Organizations'],['money','Orders & payments'],['invites','Invites']];
-const ADM_SEC={'Reported posts':'overview','Organizers':'people','Hometown users':'people','Organizations':'orgs','Thank-you card orders':'money','Square payments':'money','Pending invitations':'invites','Add an organizer':'invites'};
+const ADM_TABS=[['overview','Overview'],['people','People & organizations'],['money','Orders & payments'],['invites','Invites']];
+const ADM_SEC={'Reported posts':'overview','Organizers':'people','Hometown users':'people','Organizations':'people','Thank-you card orders':'money','Square payments':'money','Pending invitations':'invites','Add an organizer':'invites'};
 function admTodo(){const co=Object.values(CO||{}),cs=Object.values(CSVP||{});
   return [[ADM.filter(o=>o.status==='pending').length,'organizer','organizers','waiting for approval','people'],
     [REPORTS.length,'reported post','reported posts','to review','overview'],
@@ -1639,7 +1641,7 @@ function admTabCount(k){return admTodo().filter(x=>x[4]===k&&x[3]!=='not answere
   att.innerHTML=`<div class="dtop"><div><h3>Needs your attention</h3></div></div>${todo.length?todo.map(([n,s1,pl,what,tab])=>`<button type="button" class="admtodo" data-admtab="${tab}"><b>${n}</b> ${n===1?s1:pl} ${what}<span aria-hidden="true">›</span></button>`).join(''):'<div class="note2">All caught up. ✓</div>'}`;
   const st=box.querySelector('.astats');if(st){st.dataset.admtabof='overview';st.after(att)}else box.prepend(att);
   box.prepend(bar);
-  box.querySelectorAll('.drow').forEach(d=>{if(d.dataset.admtabof)return;const h=d.querySelector('h3')?.textContent.trim();d.dataset.admtabof=ADM_SEC[h]||'overview'});
+  box.querySelectorAll('.drow').forEach(d=>{if(!REPORTS.length&&d.querySelector('h3')?.textContent.trim()==='Reported posts'){d.remove();return}if(d.dataset.admtabof)return;const h=d.querySelector('h3')?.textContent.trim();d.dataset.admtabof=ADM_SEC[h]||'overview'});
   box.querySelectorAll('[data-admtabof]').forEach(d=>d.hidden=d.dataset.admtabof!==ADMTAB)}}
 document.addEventListener('click',e=>{const t=e.target.closest('[data-admtab]');if(!t)return;ADMTAB=t.dataset.admtab;try{localStorage.setItem('hm-admtab',ADMTAB)}catch{}
   renderAdmin();const bar=document.querySelector('.admtabs');if(bar&&bar.getBoundingClientRect().top<0)bar.scrollIntoView({block:'start'})});
