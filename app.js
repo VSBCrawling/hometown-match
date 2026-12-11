@@ -893,6 +893,12 @@ document.addEventListener('submit',async e=>{if(e.target.id!=='oiForm')return;e.
   btn.disabled=false;if(error){msg.textContent=/organizer_invites/.test(error.message||'')&&/exist|schema/.test(error.message||'')?'Run supabase/admin_invites.sql in Supabase first.':'Couldn’t send: '+error.message;return}
   status('Invitation sent to '+email+'.');loadAll()});
 
+document.addEventListener('submit',async e=>{if(e.target.id!=='qoForm')return;e.preventDefault();const f=e.target,msg=$('qoMsg'),name=f.elements.name.value.trim(),email=f.elements.email.value.trim();
+  if(!name){msg.textContent='Enter the organization’s name.';f.elements.name.focus();return}
+  const btn=f.querySelector('button[type=submit]');btn.disabled=true;msg.textContent='Adding…';
+  const {data,error}=await sb.rpc('admin_add_org',{p_name:name,p_email:email||null});btn.disabled=false;
+  if(error){msg.textContent=/admin_add_org/.test(error.message||'')&&/function|schema/.test(error.message||'')?'Run supabase/admin_add_org.sql in Supabase first.':error.message;return}
+  status(data==='invited'?name+' added. An invitation was emailed to '+email+'.':name+' added'+(email?' to '+email+'’s account':'')+'.');loadAll()});
 // ── Dashboard grouped by organization, and organization logos ──────────────
 const orgKey=l=>String(l.org||'').trim().toLowerCase();
 function orgLogo(key){const l=LIST.filter(x=>isMine(x)&&orgKey(x)===key&&x.image_url).sort((a,b)=>b.createdAt-a.createdAt)[0];return l?l.image_url:null}
@@ -1275,7 +1281,7 @@ function adminOrgList(){const m=new Map();for(const o of Object.values(ORGP))m.s
   return [...m].map(([id,name])=>({id,name:name||'(no name)',n:LIST.filter(l=>l.uid===id&&l.kind!=='offer').length})).sort((a,b)=>a.name.localeCompare(b.name))}
 function orgsCard(){const k='adm:orgsall',os=adminOrgList(),hid=os.filter(o=>HID[o.id]).length;
   return `<div class="drow"><div class="dtop">${collBtn(k)}<div><h3>Organizations</h3><div class="dmeta"><b>Hide</b> takes an organization and its fundraisers off the site until you restore it. <b>Remove</b> deletes its page, fundraisers, team and families for good (the chair’s account stays).</div></div><span class="dstat">${os.length}</span>${hid?`<span class="dstat" style="background:#fde2e1;color:#b42318">${hid} hidden</span>`:''}</div>
-    <div data-collbody="${k}"${isColl(k)?' hidden':''}>${os.map(o=>`<div class="req urow"><div class="umain"><b>${esc(o.name)}</b>${HID[o.id]?' <span class="tag x">Hidden</span>':''}<span class="note">${o.n} fundraiser${o.n===1?'':'s'}${HID[o.id]?.reason?' · hidden: '+esc(HID[o.id].reason):''}</span></div><div class="uact">${modBtns(o.id,'organization',o.name)}</div></div>`).join('')||'<div class="note2">No organizations yet.</div>'}</div></div>`}
+    <div data-collbody="${k}"${isColl(k)?' hidden':''}><form id="qoForm" class="qoform" novalidate><input name="name" maxlength="80" placeholder="New organization name" aria-label="New organization name" required><input name="email" type="email" maxlength="120" placeholder="Chair's email (optional)" aria-label="Chair's email, optional"><button type="submit" class="btn primary small">Add</button></form><div class="note" id="qoMsg" role="status" style="min-height:1.2em">Leave the email blank to run it from your own account, or add the chair's email to put it in their account (they're emailed or invited).</div>${os.map(o=>`<div class="req urow"><div class="umain"><b>${esc(o.name)}</b>${HID[o.id]?' <span class="tag x">Hidden</span>':''}<span class="note">${o.n} fundraiser${o.n===1?'':'s'}${HID[o.id]?.reason?' · hidden: '+esc(HID[o.id].reason):''}</span></div><div class="uact">${modBtns(o.id,'organization',o.name)}</div></div>`).join('')||'<div class="note2">No organizations yet.</div>'}</div></div>`}
 document.addEventListener('click',async e=>{const t=e.target.closest('[data-modhide],[data-modunhide],[data-modrm]');if(!t)return;
   const id=t.dataset.modhide||t.dataset.modunhide||t.dataset.modrm,kind=t.dataset.modkind,name=t.dataset.modname||'this '+kind;
   const fail=err=>status(/admin_(hide|unhide|remove)/.test(err.message||'')?'Run supabase/admin_moderation.sql in Supabase first.':'Couldn’t do that: '+err.message);
