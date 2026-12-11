@@ -604,7 +604,7 @@ function renderVol(){volBadge();
   let h=evs.map(l=>{const jobs=(l.shifts||[]),mine=mySign.filter(s=>s.eventId===l.id).map(s=>{const j=jobs.find(j=>j.id===s.shiftId);return j&&{...j,st:s.status}}).filter(Boolean);
     return `<div class="drow"><div class="dtop"><div><h3 class="dtitle">${l.image_url?`<img class="dthumb" src="${esc(l.image_url)}" alt="" loading="lazy">`:''}${esc(l.title)}</h3><div class="dmeta">${esc(l.org)} · ${esc(fmtDate(l.eventDate))}${l.time?' · '+esc(l.time):''}</div></div>${mine.length?(mine.some(j=>j.st==='pending')?'<span class="tag amb">Waiting for approval</span>':mine.some(j=>j.st==='approved')?'<span class="tag g">Approved ✓</span>':'<span class="tag x">Not needed this time</span>'):''}</div>
       <div class="note2">${mine.length?'Your job'+(mine.length>1?'s':'')+': '+mine.map(j=>esc(j.job)+(j.time?' ('+esc(j.time)+')':'')+(j.st==='pending'?' · waiting for the organizer to approve':j.st==='declined'?' · they have this one covered, so pick another job':' · approved')).join(', '):jobs.length?'You haven’t picked a job yet.':'No volunteer jobs posted yet.'}</div>
-      <div class="dacts"><a class="btn ${mine.length?'outline':'primary'}" href="#l-${esc(l.id)}">${mine.length?'See event':'Choose a job'}</a></div></div>`}).join('');
+      <div class="dacts"><a class="btn ${mine.length?'outline':'primary'}" href="#l-${esc(l.id)}">${mine.length?'See event':'Choose a job'}</a>${mine.some(j=>j.st!=='declined')?`<button class="btn outline" data-cal="${esc(l.id)}">📅 Add to calendar</button><a class="btn outline" target="_blank" rel="noopener" href="${esc(calGoogle(l,mine))}">Google Calendar</a>`:''}</div></div>`}).join('');
   h+=pend.map(m=>{const l=LIST.find(x=>x.uid===m.org_owner);return `<div class="drow"><div class="dmeta">Waiting for ${esc(l?l.org:'the organizer')} to approve ${esc(m.family)}.</div></div>`}).join('');
   if(!h)h=appr.length?'<div class="dempty"><b>No upcoming events yet.</b><span>When your organization posts an event, it will appear here.</span></div>':'<div class="dempty"><b>You haven’t joined an organization yet.</b><span>Find your school or team’s fundraiser below and tap “I’m a family member: ask to join”.</span><a class="btn primary" href="#fundraisers">Find your organization</a></div>';
   $('volList').innerHTML=h;
@@ -1651,6 +1651,19 @@ function admTabCount(k){return admTodo().filter(x=>x[4]===k&&x[3]!=='not answere
   box.querySelectorAll('[data-admtabof]').forEach(d=>d.hidden=d.dataset.admtabof!==ADMTAB)}}
 document.addEventListener('click',e=>{const t=e.target.closest('[data-admtab]');if(!t)return;ADMTAB=t.dataset.admtab;try{localStorage.setItem('hm-admtab',ADMTAB)}catch{}
   renderAdmin();const bar=document.querySelector('.admtabs');if(bar&&bar.getBoundingClientRect().top<0)bar.scrollIntoView({block:'start'})});
+// Add to calendar
+function calWhen(l,mine){const jt=(mine||[]).filter(j=>j.st!=='declined'&&j.time).map(j=>j.time)[0];const x=eventStart({eventDate:l.eventDate,time:jt||l.time});const base=l.eventDate.replace(/-/g,'');
+  if(!x||!x.timed)return{s:base,e:new Date(+new Date(l.eventDate+'T00:00')+864e5),allDay:true};
+  const p=n=>String(n).padStart(2,'0'),f=d=>d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'T'+p(d.getHours())+p(d.getMinutes())+'00';const st=new Date(x.at);return{s:f(st),e:f(new Date(+st+36e5*2)),allDay:false}}
+function calInfo(l,mine){const w=calWhen(l,mine);const p=n=>String(n).padStart(2,'0');const e=w.allDay?w.e.getFullYear()+p(w.e.getMonth()+1)+p(w.e.getDate()):w.e;
+  const jobs=(mine||[]).filter(j=>j.st!=='declined').map(j=>j.job+(j.time?' ('+j.time+')':'')).join(', ');
+  return{s:w.s,e,allDay:w.allDay,title:l.title+(l.org?' – '+l.org:''),loc:l.venue||'',desc:(jobs?'Your volunteer job: '+jobs+'. ':'')+'Hometown Match'}}
+function calGoogle(l,mine){const c=calInfo(l,mine);return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(c.title)+'&dates='+c.s+'/'+c.e+'&details='+encodeURIComponent(c.desc)+'&location='+encodeURIComponent(c.loc)}
+function calIcs(l,mine){const c=calInfo(l,mine),q=t=>String(t).replace(/\\/g,'\\\\').replace(/[,;]/g,'\\$&').replace(/\r?\n/g,'\\n'),k=c.allDay?';VALUE=DATE':'';
+  return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Hometown Match//EN','BEGIN:VEVENT','UID:'+l.id+'@hometownmatch.org','DTSTAMP:'+new Date().toISOString().replace(/[-:]|\.\d+/g,''),'DTSTART'+k+':'+c.s,'DTEND'+k+':'+c.e,'SUMMARY:'+q(c.title),'LOCATION:'+q(c.loc),'DESCRIPTION:'+q(c.desc),'END:VEVENT','END:VCALENDAR'].join('\r\n')}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-cal]');if(!t)return;const l=LIST.find(x=>x.id===t.dataset.cal);if(!l)return;
+  const mine=(signups[me]||[]).filter(s=>s.eventId===l.id).map(s=>{const j=(l.shifts||[]).find(j=>j.id===s.shiftId);return j&&{...j,st:s.status}}).filter(Boolean);
+  const u=URL.createObjectURL(new Blob([calIcs(l,mine)],{type:'text/calendar'})),a=document.createElement('a');a.href=u;a.download='event.ics';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)});
 // Links from other pages: /#signin opens sign-in, /#join opens sign-up (when signed out).
 function routeAuth(){const h=location.hash;if(h!=='#signin'&&h!=='#join')return;history.replaceState(null,'',location.pathname+location.search);if(!me)setTimeout(()=>openAuth(h==='#signin'?'in':'up'),0)}
 window.addEventListener('hashchange',routeAuth);
