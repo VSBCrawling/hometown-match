@@ -38,3 +38,12 @@ begin
     execute n;
   end loop;
 end $$;
+
+-- Also on the "thank you, claim your spot" email sent for gifts given offline.
+do $$ declare d text; a text := $a$'<p>Hi ' || html_escape(p.org) || ',</p>'$a$;
+begin
+  select pg_get_functiondef('public.invite_manual_gift(uuid)'::regprocedure) into d;
+  if d like '%org_logo_html%' then return; end if;
+  if position(a in d)=0 then raise exception 'anchor not found'; end if;
+  execute replace(d, a, $b$public.org_logo_html(l.owner) || $b$ || a);
+end $$;
