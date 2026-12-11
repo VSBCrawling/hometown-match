@@ -1301,8 +1301,8 @@ function giftPickList(){const m=new Map();for(const d of DIR||[])m.set(d.id,{id:
 function giftPickOpts(){const L=giftPickList();return `<option value="">${DIR===null?'Loading businesses…':L.length?'New business, or not on the site yet (type it below)':'No businesses on the site yet (type it below)'}</option>${L.map(b=>`<option value="${esc(b.id)}">${esc(b.name)}${b.town?' · '+esc(b.town):''}</option>`).join('')}`}
 function giftPanel(l){const wl=Array.isArray(l.items)&&l.items.length?l.items:null,season=l.kind==='season',cs=catsOf(l);
   const pick=season&&(l.tiers||[]).length?`<label>Sponsor level<select data-gtier>${l.tiers.map(t=>`<option value="${esc(t.id)}" data-price="${+t.price||0}">${esc(t.name)} (${money(+t.price||0)})</option>`).join('')}<option value="__other">Something else</option></select></label>`
-    :wl?`<label>What they gave *<select data-gwish>${wl.map(it=>`<option value="${esc(it.id)}">${esc(it.name)}</option>`).join('')}<option value="__other">Other</option></select></label><label>How many<input data-gqty type="number" min="1" max="500" value="1"></label>`
-    :`<label>What they gave *<select data-gcat>${cs.map(k=>`<option value="${k}">${esc(CN[k]||k)}</option>`).join('')}<option value="__other">Other</option></select></label>`;
+    :wl?`<label>What they gave *<select data-gwish>${wl.map(it=>`<option value="${esc(it.id)}">${esc(it.name)}</option>`).join('')}<option value="__raffle">Raffle prize</option><option value="__other">Other</option></select></label><label>How many<input data-gqty type="number" min="1" max="500" value="1"></label>`
+    :`<label>What they gave *<select data-gcat>${cs.map(k=>`<option value="${k}">${esc(CN[k]||k)}</option>`).join('')}<option value="__raffle">Raffle prize</option><option value="__other">Other</option></select></label>`;
   const showOther=!(season&&(l.tiers||[]).length)&&!wl&&!cs.length;
   return `<div class="invpanel" data-giftfor="${esc(l.id)}"><h4 style="margin:0 0 4px">Add a gift given offline</h4>
     <div class="note2" style="margin-bottom:8px">For sponsors who gave in person, by check or cash, or dropped something off. It counts toward this fundraiser and the wish list just like an online pledge, and the business shows on the thank-you wall. Add their email to invite them to join: when they sign up with it, the gift moves to their account and counts toward their trophy.</div>
@@ -1316,7 +1316,7 @@ function giftPanel(l){const wl=Array.isArray(l.items)&&l.items.length?l.items:nu
     <label class="chk" data-ginvwrap><input type="checkbox" data-ginv checked>Email them an invitation to join Hometown Match</label>
     <div class="row" style="margin:8px 0 0"><button type="button" class="btn primary" data-giftsave="${esc(l.id)}">Add gift</button><span class="err" data-gerr></span></div></div>`}
 document.addEventListener('change',e=>{const s=e.target.closest&&e.target.closest('[data-gwish],[data-gcat],[data-gtier]');if(!s)return;const p=s.closest('[data-giftfor]');
-  p.querySelector('[data-gotherwrap]').hidden=s.value!=='__other';
+  p.querySelector('[data-gotherwrap]').hidden=!['__other','__raffle'].includes(s.value);
   if(s.matches('[data-gtier]')){const o=s.selectedOptions[0],a=p.querySelector('[data-gamt]');if(o&&o.dataset.price&&!a.dataset.touched)a.value=o.dataset.price}});
 document.addEventListener('input',e=>{if(e.target.matches&&e.target.matches('[data-gamt]'))e.target.dataset.touched='1'});
 document.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;
@@ -1329,7 +1329,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
     if(!name){er.textContent='Add the business name.';return}
     if(email&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){er.textContent='Check the email address.';return}
     const w=v('[data-gwish]'),c=v('[data-gcat]'),tr=v('[data-gtier]'),oth=!p.querySelector('[data-gotherwrap]').hidden;
-    if(oth){if(!other){er.textContent='Say what they gave.';p.querySelector('[data-gother]').focus();return}Object.assign(a,{p_gift:other,p_cat:l.cat&&CN[l.cat]?l.cat:'goods',p_qty:Math.min(500,Math.max(1,+v('[data-gqty]')||1))})}
+    if(oth){if(!other){er.textContent='Say what they gave.';p.querySelector('[data-gother]').focus();return}Object.assign(a,{p_gift:other,p_cat:(w==='__raffle'||c==='__raffle')?'raffle':l.cat&&CN[l.cat]?l.cat:'goods',p_qty:Math.min(500,Math.max(1,+v('[data-gqty]')||1))})}
     else if(w){const it=l.items.find(i=>i.id===w);if(it)Object.assign(a,{p_gift:it.name,p_item_id:it.id,p_cat:it.cat,p_qty:Math.min(500,Math.max(1,+v('[data-gqty]')||1))})}
     else if(tr){const tt=l.tiers.find(x=>x.id===tr);if(tt)Object.assign(a,{p_tier_id:tt.id,p_tier_name:tt.name,p_cat:'sponsor'})}
     else if(c){Object.assign(a,{p_gift:CN[c]||c,p_cat:c})}
