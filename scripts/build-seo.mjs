@@ -24,7 +24,7 @@ const page = ({ path, title, desc, body, ld, image }) => `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>${esc(title)}</title><meta name="description" content="${esc(desc)}"><link rel="canonical" href="${SITE}${path}">
 <meta property="og:type" content="website"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${SITE}${path}"><meta property="og:image" content="${esc(image || SITE + '/share.jpg')}">
-<meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#0a5cff"><link rel="icon" href="/icon.svg" type="image/svg+xml">
+<meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#0a5cff"><link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192"><link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Figtree:wght@700;800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 ${CSS}<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script></head><body>
 <header><a href="/"><img src="/icon-192.png" width="34" height="34" alt="">Hometown Match</a></header><main>${body}</main>
