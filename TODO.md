@@ -13,7 +13,7 @@
 - [ ] Then Claude adds the weekly backup job (Sunday nights, keeps 12 weeks) and runs the first backup. Images in Storage aren't included yet.
 
 ## Around Dec 21: email (spam) follow-up
-- [ ] DMARC: in Cloudflare DNS change the `_dmarc` TXT to `v=DMARC1; p=quarantine; rua=mailto:rua@dmarc.brevo.com`. First tell Claude if you ever send as hello@hometownmatch.org from Gmail, Zoho or anywhere other than the site.
+- [ ] DMARC: in Cloudflare DNS change the `_dmarc` TXT to `v=DMARC1; p=quarantine; rua=mailto:rua@dmarc.brevo.com`. Confirmed Dec 12: email is only sent from the site, so it's safe. Then send a test invite to yourself and check the inbox; if anything goes to spam, set it back to `p=none`.
 - [ ] Optional: re-test at mail-tester.com (was 8.1/10 on Dec 7, after adding the footer and slogan; DKIM, SPF and DMARC all pass).
 
 ## Outreach to businesses and organizations (kits DONE Dec 11; next: send)
