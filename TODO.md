@@ -7,7 +7,7 @@
 - [ ] Later (after the LLC): Google Business Profile as a service-area business.
 - [ ] Bigger project, maybe: separate pages Google can read for each club and fundraiser.
 
-## Monday (Dec 7): weekly database backup (NEXT)
+## Week of Dec 14: weekly database backup (planned)
 - [ ] Create a **private** GitHub repo `VSBCrawling/hometown-match-backups` (github.com/new, Private, add a README).
 - [ ] Supabase → Connect → **Session pooler** URI (with the database password; reset it under Project Settings → Database if needed) → save in that repo as Actions secret `SUPABASE_DB_URL`.
 - [ ] Then Claude adds the weekly backup job (Sunday nights, keeps 12 weeks) and runs the first backup. Images in Storage aren't included yet.
