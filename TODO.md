@@ -7,6 +7,10 @@
 - [ ] Later (after the LLC): Google Business Profile as a service-area business.
 - [ ] Bigger project, maybe: separate pages Google can read for each club and fundraiser.
 
+## Around Dec 19: check Google (Search Console)
+- [ ] Search Console: Pages (are the new /o/ and /fundraisers/ pages indexed?), Sitemaps (Success?), Performance (what people searched). Check if the logo shows next to hometownmatch.org on Google.
+- [ ] Ask each organization to link to its Hometown Match page from its own website and Facebook (best ranking boost).
+
 ## Week of Dec 14: weekly database backup (planned)
 - [ ] Create a **private** GitHub repo `VSBCrawling/hometown-match-backups` (github.com/new, Private, add a README).
 - [ ] Supabase → Connect → **Session pooler** URI (with the database password; reset it under Project Settings → Database if needed) → save in that repo as Actions secret `SUPABASE_DB_URL`.
