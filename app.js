@@ -2,6 +2,7 @@
 {
 const CATS=[["cash","Cash donation"],["goods","Goods & prizes"],["raffle","Raffle prize"],["venue","Venue or space"],["services","Services & skills"],["sponsor","Sponsorship"],["food","Food & drink"]];
 const CN=Object.fromEntries(CATS);
+const cap=t=>String(t||'').replace(/\b\w/g,c=>c.toUpperCase());
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=n=>'$'+Math.round(n).toLocaleString();
@@ -46,6 +47,17 @@ const listings=()=>LIST;
 const allPledges=()=>PL;
 const pledgesFor=id=>allPledges().filter(p=>p.listingId===id&&p.state!=='declined');
 const isMine=l=>!!me&&MANAGE.has(l.uid);
+function friendly(m){m=String(m||'');
+  if(/failed to fetch|networkerror|load failed|network request/i.test(m))return 'We couldn’t reach Hometown Match. Check your internet connection and try again.';
+  if(/invalid login credentials/i.test(m))return 'That email and password don’t match. Try again, or use “Forgot password”.';
+  if(/email not confirmed/i.test(m))return 'Please confirm your email first. Check your inbox for our message.';
+  if(/rate limit|too many/i.test(m))return 'Too many tries in a row. Please wait a minute and try again.';
+  if(/jwt|session (has )?expired|not authenticated|auth session missing/i.test(m))return 'Your session ended. Please sign in again.';
+  if(/row-level security|permission denied|not allowed|violates row/i.test(m))return 'You don’t have permission to do that.';
+  if(/duplicate key|already exists|unique constraint/i.test(m))return 'That already exists.';
+  if(/violates check constraint|invalid input syntax|null value in column/i.test(m))return 'Something in the form isn’t right. Please check it and try again.';
+  if(/payload too large|too large|exceeded the maximum/i.test(m))return 'That file is too large. Try a smaller one.';
+  return m}
 function status(msg){$('status').hidden=!msg;$('status').textContent=msg||''}
 
 function render(){
@@ -53,6 +65,9 @@ function render(){
   const open=L.filter(l=>l.status!=='done');
   const events=open.filter(l=>l.kind==='event'&&(l.eventDate||'')>=today);
   const needs=open.filter(l=>l.kind==='need'),offers=open.filter(l=>l.kind==='offer');
+  {const tw=[...new Set(Object.values(ORGP||{}).map(p=>cap(String(p.town||'').trim())).filter(Boolean))],no=Object.keys(ORGP||{}).length,pl=$('places'),sw=$('statwrap');
+    if(pl&&no){pl.hidden=false;pl.innerHTML=`📍 Now fundraising in <b>${tw.map(esc).join(', ')||'your area'}</b> · ${no} organization${no===1?'':'s'} · ${events.length} upcoming fundraiser${events.length===1?'':'s'}`}
+    if(sw)sw.hidden=events.length<5||offers.length<3}
   $('fEvents').textContent=events.length;$('fNeeds').textContent=needs.length;$('fOffers').textContent=offers.length;
   $('fPledged').textContent=P.filter(p=>p.state!=='declined').reduce((s,p)=>s+Math.max(1,+p.qty||1),0);
   const seasons=open.filter(l=>l.kind==='season');
@@ -139,7 +154,7 @@ function eventCard(l){
   <h3>${esc(l.title)}</h3><div class="org">${orgLink(l)}${isMine(l)?' <span class="note">(you)</span>':''}</div>${done?'':countdown(l)}
   <div class="evgrid"><div>${l.details?`<p>${esc(l.details)}</p>`:''}${progress(l,ps)}<div class="contact"><span class="note">Contact:</span> ${esc(l.contact)}</div>${docsHtml(l)}${thanks?`<div class="thanks"><b>Thank you:</b> ${thanks}</div>`:''}</div>
   <div><b style="font-size:14px">${wl?'Wish list':'Help needed'}</b><ul class="checklist">${asks}</ul>${l.perks?`<div class="perks"><b>What businesses get</b>${esc(l.perks)}</div>`:''}</div></div>
-  ${volunteerSection(l,done)}${pledgeList(l,ps)}<div class="row">${act}</div>${openPledge===l.id?pledgeForm(l):''}${ownerBtns(l)}</div></article>`}
+  ${volunteerSection(l,done)}${pledgeList(l,ps)}<div class="row">${act}${done?'':`<button type="button" class="ghost small" data-share="${esc(l.id)}">Share</button>`}</div>${openPledge===l.id?pledgeForm(l):''}${ownerBtns(l)}</div></article>`}
 
 function seasonCard(l){
   const ps=pledgesFor(l.id),done=l.status==='done',conf=l.confirmed||[];
@@ -332,12 +347,12 @@ $('form').addEventListener('submit',async e=>{e.preventDefault();
   try{if(fImgBlob){const path=`${me}/${uid4()}.${fImgBlob.type==='image/png'?'png':fImgBlob.type==='image/jpeg'?'jpg':'webp'}`;const up=await sb.storage.from('event-images').upload(path,fImgBlob,{contentType:fImgBlob.type});if(up.error)throw up.error;row.image_url=sb.storage.from('event-images').getPublicUrl(path).data.publicUrl}
     else if(fImgBlob===null&&editingId)row.image_url=null;
     else if(!editingId&&fImgBlob===undefined&&fImgCurrent)row.image_url=fImgCurrent;}
-  catch(err){$('fErr').textContent=/bucket|not found|row-level/i.test(err.message||'')?'Image uploads aren\u2019t switched on yet. Post without an image, or try again later.':'Could not upload the image: '+(err.message||'');$('fSubmit').disabled=false;return}
+  catch(err){$('fErr').textContent=/bucket|not found|row-level/i.test(err.message||'')?'Image uploads aren\u2019t switched on yet. Post without an image, or try again later.':'Could not upload the image: '+friendly(err.message||'');$('fSubmit').disabled=false;return}
   if(fDocTouched){try{const up=[];for(const {file:f,label} of fDocNew){const safe=f.name.replace(/[^A-Za-z0-9._-]+/g,'-').slice(-60);const path=`${me}/${uid4()}-${safe}`;
       const r=await sb.storage.from('event-docs').upload(path,f,{contentType:f.type});if(r.error)throw r.error;
       up.push({name:f.name.slice(0,80),label:label||null,url:sb.storage.from('event-docs').getPublicUrl(path).data.publicUrl,type:f.type,size:f.size})}
     row.docs=[...fDocs,...up];fDocNew=[];fDocs=row.docs}
-  catch(err){$('fErr').textContent=/bucket|not found|row-level/i.test(err.message||'')?'Document uploads aren’t switched on yet (run supabase/event_docs.sql). Remove the files to post without them.':'Could not upload a document: '+(err.message||'');$('fSubmit').disabled=false;return}}
+  catch(err){$('fErr').textContent=/bucket|not found|row-level/i.test(err.message||'')?'Document uploads aren’t switched on yet (run supabase/event_docs.sql). Remove the files to post without them.':'Could not upload a document: '+friendly(err.message||'');$('fSubmit').disabled=false;return}}
   try{if(editingId){delete row.kind;delete row.owner;await q(sb.from('listings').update(row).eq('id',editingId))}else await q(sb.from('listings').insert(row));$('form').reset();$('form').hidden=true;const was=editingId;editingId=null;await loadAll();if(was){status('Your changes are saved.');document.getElementById('l-'+was)?.scrollIntoView({block:'start'})}}catch(err){fail(err,$('fErr'))}
   $('fSubmit').disabled=false;
 });
@@ -348,7 +363,7 @@ document.addEventListener('click',async e=>{
   if(t.id==='signOut'){t.disabled=true;try{await Promise.race([sb.auth.signOut({scope:'local'}),new Promise(r=>setTimeout(r,3000))])}catch{}try{Object.keys(localStorage).filter(k=>/^sb-.*-auth-token/.test(k)).forEach(k=>localStorage.removeItem(k))}catch{}location.hash='';location.reload();return}
   if(t.dataset.open){if(!me){openAuth();return}if(myRole&&myRole!=='organizer'){status('Only organizer accounts can post fundraisers.');return}if(!canPost()){status(APPROVAL==='declined'?'Your organizer account wasn\u2019t approved. Write to hello@hometownmatch.org if you think this is a mistake.':'Your organizer account is waiting for approval. We\u2019ll email you as soon as you can post.');return}if(MAIL_OK&&!MAIL[ACT||me]){mailEdit=ACT||me;if(location.hash!=='#dash')location.hash='#dash';render();setTimeout(()=>{const m=document.querySelector('[data-mailfor]');if(m){m.scrollIntoView({block:'center',behavior:'smooth'});m.querySelector('[data-a1]')?.focus({preventScroll:true})}},150);status('First add your organization’s mailing address. It’s needed for thank-you cards.');return}openForm(t.dataset.open);return}
   if(t.dataset.cat){filterCat=filterCat===t.dataset.cat?'':t.dataset.cat;$('cat').value=filterCat;render();return}
-  if(t.dataset.pledge){if(!me){openAuth();return}const id=t.dataset.pledge,inCard=!!t.closest('#l-'+CSS.escape(id));openPledge=id;openTier=t.dataset.tier||null;render();
+  if(t.dataset.pledge){if(!me){try{localStorage.setItem('hm_intent',JSON.stringify({id:t.dataset.pledge,tier:t.dataset.tier||null,t:Date.now()}))}catch{}openAuth('up');const r=document.querySelector('input[name=aRole][value=business]');if(r)r.checked=true;return}const id=t.dataset.pledge,inCard=!!t.closest('#l-'+CSS.escape(id));openPledge=id;openTier=t.dataset.tier||null;render();
     if(!document.querySelector(`[data-pform="${id}"]`)){filterCat='';$('cat').value='';$('q').value='';render()}
     if(!inCard)setTimeout(()=>{const f=document.querySelector(`[data-pform="${id}"]`);if(f){f.scrollIntoView({block:'center',behavior:'smooth'});const s=f.querySelector('select,input:not([type=hidden])');s&&setTimeout(()=>s.focus({preventScroll:true}),400)}},80);return}
   if('cancelp' in t.dataset){openPledge=null;render();return}
@@ -473,7 +488,7 @@ async function loadRole(){
 $('roleForm').addEventListener('submit',async e=>{e.preventDefault();
   const role=document.querySelector('input[name=rRole]:checked')?.value;if(!role){$('rErr').textContent='Choose one.';return}
   try{await q(sb.from('profiles').upsert({id:me,role,updated_at:new Date().toISOString()},{onConflict:'id'}));myRole=role;$('roleForm').hidden=true;renderAuth();render();roleTip()}
-  catch(err){$('rErr').textContent='Could not save: '+(err.message||'')}
+  catch(err){$('rErr').textContent='Could not save: '+friendly(err.message||'')}
 });
 function roleTip(){
   if(myRole==='business'&&myPrefs)return;if(myRole==='organizer'&&LIST.some(l=>MANAGE.has(l.uid)))return;if(myRole==='family'&&(rows.memberships||[]).some(m=>m.member===me))return;
@@ -506,6 +521,21 @@ window.addEventListener('hashchange',dashPage);
 const plOpen=(id,todo)=>todo>0?!PLT.has(id):PLT.has(id);
 document.addEventListener('click',e=>{const t=e.target.closest('[data-plt]');if(!t)return;const id=t.dataset.plt;PLT.has(id)?PLT.delete(id):PLT.add(id);renderDash()});
 let DKIND='';
+function checklistHtml(mine,fm,FIa){let off=false;try{off=localStorage.getItem('hm_chk_off')==='1'}catch{}if(off)return '';
+  const p=ORGP[ACT||me],ids=new Set(mine.map(l=>l.id));
+  const st=[[!!p,'Create your organization page','Your own link to share, with your logo and story.','data-editorg="1"','Create page'],
+    [!!(p&&p.logo_url),'Add your logo','Businesses trust a page that looks like a real organization.','data-editorg="1"','Add logo'],
+    [mine.length>0,'Post your first fundraiser','List what you need and the volunteer jobs.','data-open="event"','Post it'],
+    [INV.some(i=>ids.has(i.listing_id))||PL.some(x=>ids.has(x.listingId))||ORGPEND.some(r=>/business|gift/.test(r.kind)),'Invite local businesses','Email the businesses you know. They give in a few taps.',(mine[0]?'data-goinvite="'+esc(mine[0].id)+'"':'data-open="event"'),'Invite'],
+    [fm.length>0||FIa.length>0,'Invite your families','Families sign up for volunteer jobs.','data-sendfam-go="1"','Invite families']];
+  const done=st.filter(x=>x[0]).length;if(done===st.length)return '';
+  const next=st.findIndex(x=>!x[0]);
+  return `<div class="drow chk"><div class="dtop"><div><h3>Get set up: ${done} of ${st.length} done</h3><div class="dmeta">A few quick steps and your fundraiser is ready to share.</div></div><button type="button" class="ghost small" data-chkoff="1" aria-label="Hide the setup checklist">Hide</button></div>
+    <div class="chkbar" role="progressbar" aria-valuemin="0" aria-valuemax="${st.length}" aria-valuenow="${done}"><i style="width:${Math.round(done/st.length*100)}%"></i></div>
+    <ol class="chklist">${st.map((x,i)=>`<li class="${x[0]?'ok':i===next?'next':''}"><span class="cb" aria-hidden="true">${x[0]?'✓':i+1}</span><span><b>${esc(x[1])}</b><small>${esc(x[2])}</small></span>${x[0]?'':`<button type="button" class="btn ${i===next?'primary':'outline'} small" ${x[3]}>${esc(x[4])}</button>`}</li>`).join('')}</ol></div>`}
+document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.chkoff){try{localStorage.setItem('hm_chk_off','1')}catch{}renderDash();return}
+  if('sendfamGo' in t.dataset){const el=document.getElementById('famInvite');if(el){el.scrollIntoView({behavior:'smooth',block:'center'});el.querySelector('input')?.focus()}}});
 document.addEventListener('change',e=>{if(e.target.matches&&e.target.matches('[data-dkind]')){DKIND=e.target.value;renderDash()}});
 function renderDash(){dashPage();
   if(viewRole()!=='organizer'){$('dashList').innerHTML='';return}
@@ -522,10 +552,10 @@ function renderDash(){dashPage();
       <label class="full">Personal note (optional)<input data-finote maxlength="300" placeholder="e.g. We'd love your help at Basket Bingo!"></label></div>
       <div class="row" style="margin:0"><button type="button" class="btn outline" data-sendfam="1">Email invitation</button><span class="err" data-fierr></span></div></div></div>`;
   const mine=LIST.filter(l=>l.uid===(ACT||me)&&l.kind!=='offer').sort((a,b)=>(a.status==='done')-(b.status==='done')||String(a.eventDate||a.date||'9').localeCompare(String(b.eventDate||b.date||'9')));
-  if(!mine.length){$('dashList').innerHTML='<div class="dempty"><b>You haven’t posted anything yet.</b><span>Post your first fundraiser with a wish list and volunteer jobs.</span><button class="btn primary" data-open="event">Post a fundraiser</button></div>'.replace('<div class="dempty">',approvalNote()+'<div class="dempty">')+famHtml+teamHtml();return}
+  if(!mine.length){$('dashList').innerHTML='<div class="dempty"><b>You haven’t posted anything yet.</b><span>Post your first fundraiser with a wish list and volunteer jobs.</span><button class="btn primary" data-open="event">Post a fundraiser</button></div>'.replace('<div class="dempty">',approvalNote()+checklistHtml(mine,fm,FIa)+'<div class="dempty">')+famHtml+teamHtml();return}
   const fams=(orgs[me]?.members||[]).length,keys=new Set(mine.map(etKey));if(DKIND&&!keys.has(DKIND))DKIND='';
   const kindSel=keys.size>1?`<label class="kindfilter"><span>Show</span><select data-dkind aria-label="Kind of event">${etOpts(mine,DKIND)}</select></label>`:'';
-  $('dashList').innerHTML=approvalNote()+kindSel+groupByOrg(DKIND?mine.filter(l=>etKey(l)===DKIND):mine,l=>{const all=PL.filter(p=>p.listingId===l.id),ps=all.filter(p=>p.state!=='declined'),todo=all.filter(p=>p.state==='pending').length,inv=INV.filter(i=>i.listing_id===l.id);
+  $('dashList').innerHTML=approvalNote()+checklistHtml(mine,fm,FIa)+kindSel+groupByOrg(DKIND?mine.filter(l=>etKey(l)===DKIND):mine,l=>{const all=PL.filter(p=>p.listingId===l.id),ps=all.filter(p=>p.state!=='declined'),todo=all.filter(p=>p.state==='pending').length,inv=INV.filter(i=>i.listing_id===l.id);
     const total=ps.reduce((s,p)=>s+(+p.amount||0),0),jobs=(l.shifts||[]).reduce((s,j)=>s+(shiftN(l.id,j.id)),0),spots=(l.shifts||[]).reduce((s,j)=>s+(+j.spots||0),0);
     return `<div class="drow"><div class="dtop"><div><h3 class="dtitle">${l.image_url?`<img class="dthumb" src="${esc(l.image_url)}" alt="" loading="lazy">`:''}${esc(l.title)}</h3><div class="dmeta">${countdown(l,true)}${esc(l.kind==='event'&&l.etype&&TPL[l.etype]?etLabel(l.etype):KIND[l.kind]||'')}${l.eventDate?' · '+esc(fmtDate(l.eventDate)):''} · ${esc(l.town)}${l.status==='done'?' · finished':''}</div></div>
       <div class="dstats">${todo?`<span class="dstat" style="background:#fff1d6;color:#8a4b00">${todo} to review</span>`:''}${(()=>{const n=rows.signups.filter(x=>x.listing_id===l.id&&x.status==='pending').length;return n?`<a class="dstat" style="background:#fff1d6;color:#8a4b00;text-decoration:none" href="#l-${esc(l.id)}" data-gojobs="${esc(l.id)}">${n} volunteer${n===1?'':'s'} to approve</a>`:''})()}<span class="dstat">${ps.length} pledge${ps.length===1?'':'s'}</span><span class="dstat">${l.confirmed.length} received</span>${spots?`<span class="dstat">${jobs} of ${spots} volunteer spots</span>`:''}<span class="dstat">${inv.length+EI.filter(e=>e.listing_id===l.id&&!e.claimed_by).length} invited</span></div></div>
@@ -587,7 +617,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
   const id=t.dataset.invdecline||t.dataset.invrestore;if(!id)return;const dec=!!t.dataset.invdecline;
   if(dec&&!confirm('Decline this invitation? It moves to Declined, and you can bring it back anytime.'))return;
   t.disabled=true;const {error}=await sb.rpc('decline_invitation',{p_id:id,p_decline:dec});
-  if(error){t.disabled=false;status(/decline_invitation/.test(error.message||'')?'Run supabase/invitation_decline.sql in Supabase first.':'Could not update: '+error.message);return}
+  if(error){t.disabled=false;status(/decline_invitation/.test(error.message||'')?'Run supabase/invitation_decline.sql in Supabase first.':'Could not update: '+friendly(error.message));return}
   const r=INV.find(x=>x.id===id);if(r)r.declined_at=dec?new Date().toISOString():null;if(!dec)INVTRASH=false;render();status(dec?'Declined. It’s in Declined at the bottom if you change your mind.':'Invitation brought back.')});
 // Families: events from their organizations that still need them to pick a volunteer job.
 function openVol(){if(!me)return {evs:[],appr:[]};const appr=rows.memberships.filter(m=>m.member===me&&m.status==='approved');const owners=appr.map(m=>m.org_owner),mine=signups[me]||[];
@@ -618,7 +648,13 @@ function renderVol(){volBadge();
   $('volList').innerHTML=h;
 }
 function renderRole(){applyRole();renderDash();renderInvites();renderVol()}
-{const _r=render;render=function(){_r();renderRole()}}
+{const _r=render;render=function(){_r();renderRole();resumeIntent()}}
+function resumeIntent(){let it=null;try{it=JSON.parse(localStorage.getItem('hm_intent')||'null')}catch{}
+  if(!it||!me)return;if(Date.now()-it.t>36e5){try{localStorage.removeItem('hm_intent')}catch{}return}
+  if(myRole!=='business'||!LIST.some(l=>l.id===it.id))return;
+  try{localStorage.removeItem('hm_intent')}catch{}
+  openPledge=it.id;openTier=it.tier||null;render();status('Welcome! Your pledge form is ready below.');
+  setTimeout(()=>{const el=document.getElementById('l-'+it.id);if(el){el.scrollIntoView({block:'start'});el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),2400)}},120)}
 document.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;
   if(t.dataset.goinvite){const l=LIST.find(x=>x.id===t.dataset.goinvite);if(!l)return;openInvite=l.id;if(location.hash!=='#dash'){if(!$('orgView').hidden)closeOrg();location.hash='#dash';dashPage()}
     if(isColl('sec:dash'))setColl('sec:dash',false);const ck='org:'+orgKey(l);if(isColl(ck))setColl(ck,false);
@@ -631,20 +667,20 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
     if(!name||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){er.textContent='Add the family name and a valid email.';return}
     t.disabled=true;er.textContent='Sending\u2026';
     try{await q(sb.from('family_invites').insert({org_owner:ACT||me,family_name:name,email,note}));await loadAll();status('Invitation emailed to '+name+'.')}
-    catch(err){er.textContent=/duplicate|unique/i.test(err.message||'')?'You already invited that email.':/row-level/i.test(err.message||'')?'You can send up to 30 family invitations a day.':'Could not send: '+(err.message||'');t.disabled=false}
+    catch(err){er.textContent=/duplicate|unique/i.test(err.message||'')?'You already invited that email.':/row-level/i.test(err.message||'')?'You can send up to 30 family invitations a day.':'Could not send: '+friendly(err.message||'');t.disabled=false}
     return}
   if(t.dataset.sendemail){const p=t.closest('.invpanel'),er=p.querySelector('[data-eierr]');
     const name=p.querySelector('[data-einame]').value.trim(),email=p.querySelector('[data-eiemail]').value.trim(),note=p.querySelector('[data-einote]').value.trim()||null;
     if(!name||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){er.textContent='Add the business name and a valid email.';return}
     t.disabled=true;er.textContent='Sending\u2026';
     try{await q(sb.from('email_invites').insert({listing_id:t.dataset.sendemail,business_name:name,email,note}));await loadAll();status('Invitation emailed to '+name+'.')}
-    catch(err){er.textContent=/duplicate|unique/i.test(err.message||'')?'You already invited that email to this fundraiser.':/row-level/i.test(err.message||'')?'You can send up to 20 email invitations a day.':'Could not send: '+(err.message||'');t.disabled=false}
+    catch(err){er.textContent=/duplicate|unique/i.test(err.message||'')?'You already invited that email to this fundraiser.':/row-level/i.test(err.message||'')?'You can send up to 20 email invitations a day.':'Could not send: '+friendly(err.message||'');t.disabled=false}
     return}
   if(t.dataset.sendinv){const p=t.closest('[data-invpanel]'),ids=[...p.querySelectorAll('input[type=checkbox]:checked:not(:disabled)')].map(i=>i.value);
     if(!ids.length){p.querySelector('[data-inverr]').textContent='Tick at least one business.';return}
     const note=p.querySelector('[data-invnote]').value.trim()||null;t.disabled=true;
     try{await q(sb.from('invitations').insert(ids.map(b=>({listing_id:t.dataset.sendinv,business:b,note}))));await loadAll();status(`Invitation${ids.length>1?'s':''} sent to ${ids.length} business${ids.length>1?'es':''}.`)}
-    catch(err){p.querySelector('[data-inverr]').textContent='Could not send: '+(err.message||'');t.disabled=false}}
+    catch(err){p.querySelector('[data-inverr]').textContent='Could not send: '+friendly(err.message||'');t.disabled=false}}
 });
 
 // ── Trophies and free advertising ───────────────────────────────────────────
@@ -722,7 +758,7 @@ $('bpForm').addEventListener('submit',async e=>{e.preventDefault();const v=id=>$
       logo=sb.storage.from('logos').getPublicUrl(path).data.publicUrl}
     await q(sb.from('business_profiles').upsert({owner:me,...(v('bpZip')||BPF[me]?.zip?{zip:v('bpZip')||null}:{}),name:v('bpName'),town:v('bpTown')||null,about:v('bpAbout')||null,address:v('bpAddress')||null,phone:v('bpPhone')||null,website:web||null,facebook:fb||null,instagram:ig||null,hours:v('bpHours')||null,logo_url:logo,updated_at:new Date().toISOString()},{onConflict:'owner'}));
     $('bpForm').hidden=true;await loadAll();status('Your company profile is saved.')}
-  catch(err){$('bpMsg').textContent=/'zip' column/.test(err.message||'')?'ZIP codes aren’t switched on yet (run zip_codes.sql). Clear the ZIP and save again.':/business_profiles|logos|bucket/i.test(err.message||'')?'Company profiles are not switched on for this site yet.':'Could not save: '+(err.message||'')}
+  catch(err){$('bpMsg').textContent=/'zip' column/.test(err.message||'')?'ZIP codes aren’t switched on yet (run zip_codes.sql). Clear the ZIP and save again.':/business_profiles|logos|bucket/i.test(err.message||'')?'Company profiles are not switched on for this site yet.':'Could not save: '+friendly(err.message||'')}
 });
 function showBiz(uid){
   const bp=BPF[uid],g=givers().find(x=>x.uid===uid),name=bp?.name||g?.org||PL.find(p=>p.uid===uid)?.org||'Local business';
@@ -794,7 +830,7 @@ function orgSwitchHtml(){const ch=orgChoices();
 document.addEventListener('change',e=>{if(e.target.matches&&e.target.matches('[data-actsel]'))setAct(e.target.value)});
 document.addEventListener('change',async e=>{const c=e.target;if(!c.matches||!c.matches('[data-sumsw]'))return;const on=c.checked;c.disabled=true;
   const {error}=on?await sb.from('summary_optout').delete().eq('user_id',me):await sb.from('summary_optout').upsert({user_id:me});c.disabled=false;
-  if(error){c.checked=!on;status(/summary_optout/.test(error.message||'')?'Run supabase/weekly_summary.sql in Supabase first.':'Couldn’t change it: '+error.message);return}
+  if(error){c.checked=!on;status(/summary_optout/.test(error.message||'')?'Run supabase/weekly_summary.sql in Supabase first.':'Couldn’t change it: '+friendly(error.message));return}
   SUMOFF=!on;status(on?'Weekly summary email is on. It comes Monday mornings when there’s news.':'Weekly summary email is off.')});
 document.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;
   if(t.dataset.neworg!==undefined&&t.hasAttribute('data-neworg')){const w=t.closest('.orgswitch').querySelector('.neworg');w.hidden=false;w.querySelector('input').focus();return}
@@ -804,7 +840,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
     if(orgChoices().some(c=>c.name.toLowerCase()===name.toLowerCase())){er.textContent='You already have an organization with that name.';return}
     t.disabled=true;er.textContent='';
     const {data,error}=await sb.from('organizations').insert({name,created_by:me}).select().single();t.disabled=false;
-    if(error){er.textContent=/organizations/.test(error.message||'')&&/exist|find/i.test(error.message||'')?'Run supabase/multi_org.sql in Supabase first.':/row-level/.test(error.message||'')?'Your organizer account needs to be approved first (or you have 10 organizations already).':'Couldn’t create it: '+error.message;return}
+    if(error){er.textContent=/organizations/.test(error.message||'')&&/exist|find/i.test(error.message||'')?'Run supabase/multi_org.sql in Supabase first.':/row-level/.test(error.message||'')?'Your organizer account needs to be approved first (or you have 10 organizations already).':'Couldn’t create it: '+friendly(error.message);return}
     ORGS.push(data);setTeam();setAct(data.id);status('Created '+name+'. Make its page or post its first fundraiser.');return}
 });
 const orgNameOf=uid=>(LIST.filter(l=>l.uid===uid).sort((a,b)=>b.createdAt-a.createdAt)[0]?.org)||'the organization';
@@ -822,7 +858,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
     if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){er.textContent='Add a valid email.';return}
     t.disabled=true;er.textContent='Sending…';
     try{await q(sb.from('co_organizers').insert({chair:ACT||me,email,name:name||null}));await loadAll();status('Co-organizer invitation emailed to '+(name||email)+'.')}
-    catch(err){er.textContent=/duplicate|unique/i.test(err.message||'')?'That email is already on your team.':/row-level/i.test(err.message||'')?'Only the chair can add co-organizers.':'Could not add: '+(err.message||'');t.disabled=false}return}
+    catch(err){er.textContent=/duplicate|unique/i.test(err.message||'')?'That email is already on your team.':/row-level/i.test(err.message||'')?'Only the chair can add co-organizers.':'Could not add: '+friendly(err.message||'');t.disabled=false}return}
   if(t.dataset.rmco||t.dataset.leaveco){if(t.dataset.sure!=='1'){t.dataset.sure='1';t.textContent=t.dataset.rmco?'Tap again to remove':'Tap again to leave';return}
     act(()=>q(sb.from('co_organizers').delete().eq('id',t.dataset.rmco||t.dataset.leaveco)))}
 });
@@ -911,14 +947,14 @@ document.addEventListener('submit',async e=>{if(e.target.id!=='oiForm')return;e.
   if(OINV.some(i=>i.email.toLowerCase()===email.toLowerCase())){msg.textContent='That email has already been invited.';return}
   const btn=f.querySelector('button[type=submit]');btn.disabled=true;msg.textContent='Sending…';
   const {error}=await sb.from('organizer_invites').insert({email,name:v('name')||null,org:v('org')||null,note:v('note')||null,invited_by:me});
-  btn.disabled=false;if(error){msg.textContent=/organizer_invites/.test(error.message||'')&&/exist|schema/.test(error.message||'')?'Run supabase/admin_invites.sql in Supabase first.':'Couldn’t send: '+error.message;return}
+  btn.disabled=false;if(error){msg.textContent=/organizer_invites/.test(error.message||'')&&/exist|schema/.test(error.message||'')?'Run supabase/admin_invites.sql in Supabase first.':'Couldn’t send: '+friendly(error.message);return}
   status('Invitation sent to '+email+'.');loadAll()});
 
 document.addEventListener('submit',async e=>{if(e.target.id!=='qoForm')return;e.preventDefault();const f=e.target,msg=$('qoMsg'),name=f.elements.name.value.trim(),email=f.elements.email.value.trim();
   if(!name){msg.textContent='Enter the organization’s name.';f.elements.name.focus();return}
   const btn=f.querySelector('button[type=submit]');btn.disabled=true;msg.textContent='Adding…';
   const {data,error}=await sb.rpc('admin_add_org',{p_name:name,p_email:email||null});btn.disabled=false;
-  if(error){msg.textContent=/admin_add_org/.test(error.message||'')&&/function|schema/.test(error.message||'')?'Run supabase/admin_add_org.sql in Supabase first.':error.message;return}
+  if(error){msg.textContent=/admin_add_org/.test(error.message||'')&&/function|schema/.test(error.message||'')?'Run supabase/admin_add_org.sql in Supabase first.':friendly(error.message);return}
   status(data==='invited'?name+' added. An invitation was emailed to '+email+'.':name+' added'+(email?' to '+email+'’s account':'')+'.');loadAll()});
 // ── Dashboard grouped by organization, and organization logos ──────────────
 const orgKey=l=>String(l.org||'').trim().toLowerCase();
@@ -938,9 +974,14 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-shar
   const l=LIST.find(x=>x.id===t.dataset.share);if(!l)return;
   const url=linkFor(l),text=`${l.title} · ${l.org}${l.eventDate?' · '+fmtDate(l.eventDate):''}. Help out on Hometown Match:`;
   try{if(navigator.share){await navigator.share({title:l.title,text,url});return}}catch(err){if(err?.name==='AbortError')return}
-  try{await navigator.clipboard.writeText(url);t.textContent='Link copied ✓';setTimeout(()=>{t.textContent='Share'},2500)}
-  catch{window.prompt('Copy this link to share:',url)}
+  document.querySelector('.sharepop')?.remove();
+  const u=encodeURIComponent(url),tx=encodeURIComponent(text+' '+url),pop=document.createElement('div');pop.className='sharepop';pop.setAttribute('role','dialog');pop.setAttribute('aria-label','Share this fundraiser');
+  pop.innerHTML=`<b>Share this fundraiser</b><a href="https://www.facebook.com/sharer/sharer.php?u=${u}" target="_blank" rel="noopener">Facebook</a><a href="sms:?&body=${tx}">Text message</a><a href="mailto:?subject=${encodeURIComponent(l.title)}&body=${tx}">Email</a><button type="button" data-copyshare>Copy link</button><button type="button" class="x" data-closeshare aria-label="Close">✕</button>`;
+  pop.dataset.url=url;t.insertAdjacentElement('afterend',pop);pop.querySelector('a').focus();
 });
+document.addEventListener('click',async e=>{const c=e.target.closest('[data-copyshare],[data-closeshare]');if(!c)return;const pop=c.closest('.sharepop');
+  if(c.matches('[data-closeshare]')){pop.remove();return}
+  try{await navigator.clipboard.writeText(pop.dataset.url);c.textContent='Link copied ✓'}catch{window.prompt('Copy this link to share:',pop.dataset.url)}});
 function routeListing(){const m=location.hash.match(/^#l-([0-9a-f-]{36})$/i);if(!m)return;const el=document.getElementById('l-'+m[1]);if(!el)return;
   setTimeout(()=>{el.scrollIntoView({block:'start'});el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),2400)},80)}
 
@@ -1029,7 +1070,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button,a')
     if(!me){closeOrg();openAuth('up');const r=document.querySelector('input[name=aRole][value=family]');if(r)r.checked=true;return}
     const fam=box.querySelector('[data-ojname]').value.trim(),ph=box.querySelector('[data-ojphone]').value.trim();if(!fam){er.textContent='Add your family name.';return}
     t.disabled=true;try{await q(sb.from('memberships').insert({org_owner:t.dataset.orgjoin,family:fam,phone:ph||null}));await loadAll();showOrg(t.dataset.orgjoin);status('Request sent. You’ll get an email when you’re approved.')}
-    catch(err){er.textContent=/duplicate|unique/i.test(err.message||'')?'You already asked to join.':'Could not send: '+(err.message||'');t.disabled=false}}
+    catch(err){er.textContent=/duplicate|unique/i.test(err.message||'')?'You already asked to join.':'Could not send: '+friendly(err.message||'');t.disabled=false}}
 });
 
 // ── Event templates and copying a past event ────────────────────────────────
@@ -1225,7 +1266,7 @@ async function quickAlerts(on,box){const msg=t=>{const n=box.closest('.qalerts')
       await q(sb.from('business_prefs').upsert({owner:me,org,email:myEmail,town:bp.town||'',contact:bp.phone||last.contact||null,website:bp.website||null,tagline:last.tagline||null,
         alerts:true,listed:true,cats:['goods','food','sponsor'],updated_at:new Date().toISOString()},{onConflict:'owner'}))}
     await loadPrefs();status(on?'Alerts are on. We’ll email '+myPrefs.email+' when a matching fundraiser is posted.':'Alerts are off.');render()}
-  catch(err){box.checked=!on;msg(/business_prefs/.test(err.message||'')&&/exist|find/i.test(err.message||'')?'Alerts are not switched on for this site yet.':'Couldn’t change alerts: '+(err.message||''))}}
+  catch(err){box.checked=!on;msg(/business_prefs/.test(err.message||'')&&/exist|find/i.test(err.message||'')?'Alerts are not switched on for this site yet.':'Couldn’t change alerts: '+friendly(err.message||''))}}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-qnamego]');if(!b)return;const q=b.closest('.qalerts'),i=q.querySelector('[data-qname]');if(!i.value.trim()){i.focus();return}const sw=q.querySelector('input[data-qalert]');sw.checked=true;b.disabled=true;quickAlerts(true,sw).finally(()=>{b.disabled=false})});
 document.addEventListener('change',e=>{const t=e.target;if(t.matches&&t.matches('input[data-qalert]')){t.disabled=true;quickAlerts(t.checked,t).finally(()=>{t.disabled=false})}});
 {const _rrQ=renderRole;renderRole=function(){_rrQ();try{renderQuickAlerts()}catch{}}}
@@ -1262,20 +1303,20 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
     if(!confirm(`Email this thank-you to ${ids.length} business${ids.length>1?'es':''}?`))return;
     t.disabled=true;er.textContent='Sending…';
     const {data,error}=await sb.rpc('send_thank_yous',{p_listing:t.dataset.thxsend,p_message:msg,p_pledges:ids});t.disabled=false;
-    if(error){er.textContent=/send_thank_yous/.test(error.message||'')?'Run supabase/thank_yous.sql in Supabase first.':error.message;return}
+    if(error){er.textContent=/send_thank_yous/.test(error.message||'')?'Run supabase/thank_yous.sql in Supabase first.':friendly(error.message);return}
     er.textContent='';delete thxDraft[t.dataset.thxsend];openThanks=null;status(`Thank-you sent to ${+data||0} business${+data===1?'':'es'}.`);loadAll();return}
 });
 document.addEventListener('click',async e=>{const t=e.target.closest('[data-pendrm]');if(!t)return;
   const [kind,id]=t.dataset.pendrm.split('|'),r=PEND.find(x=>x.id===id);
   if(!confirm(`Remove ${kind==='family request'?'the request from':'the invitation for'} ${r?.name||r?.email||'this person'}?${kind==='organizer'?' They won’t be approved automatically if they sign up later.':''}`))return;
   t.disabled=true;const {error}=await sb.rpc('admin_remove_pending',{p_kind:kind,p_id:id});
-  if(error){t.disabled=false;status(/admin_remove_pending/.test(error.message||'')?'Run supabase/pending_cleanup.sql in Supabase first.':'Couldn’t remove it: '+error.message);return}
+  if(error){t.disabled=false;status(/admin_remove_pending/.test(error.message||'')?'Run supabase/pending_cleanup.sql in Supabase first.':'Couldn’t remove it: '+friendly(error.message));return}
   PEND=PEND.filter(x=>x.id!==id);OINV=OINV.filter(x=>x.id!==id);renderAdmin();status('Removed.');loadAll()});
 document.addEventListener('click',async e=>{const t=e.target.closest('[data-opendrm],[data-opendremind]');if(!t)return;
   const rem=!!t.dataset.opendremind,[kind,id]=(t.dataset.opendrm||t.dataset.opendremind).split('|'),r=ORGPEND.find(x=>x.id===id);
   if(!rem&&!confirm(`Remove the invitation for ${r?.name||r?.email||'this person'}?`))return;
   t.disabled=true;const {data,error}=await sb.rpc(rem?'org_remind_invite':'org_remove_pending',{p_kind:kind,p_id:id});
-  if(error){t.disabled=false;status('Couldn’t do that: '+error.message);return}
+  if(error){t.disabled=false;status('Couldn’t do that: '+friendly(error.message));return}
   if(rem){if(r){r.reminders=(r.reminders||0)+1;r.last_sent=new Date().toISOString()}renderOrgCard();status(data?'Reminder sent.':'That invitation was already answered or removed.');if(!data)loadAll();return}
   ORGPEND=ORGPEND.filter(x=>x.id!==id);renderOrgCard();status('Removed.');loadAll()});
 // ── Admin: Hometown users list, grouped by account type ──────────────────────────────
@@ -1300,7 +1341,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-urol
   const label={organizer:'an Organizer (approved to post)',business:'a Business',family:'a Family / volunteer'}[role];
   if(!confirm(`Change ${u?.name||u?.email||'this account'} to ${label}?${u?.role==='organizer'&&role!=='organizer'?' They’ll no longer see their organizer dashboard.':''}`))return;
   t.disabled=true;const {error}=await sb.rpc('admin_set_role',{p_user:id,p_role:role});t.disabled=false;
-  if(error){status(/admin_set_role/.test(error.message||'')?'Run supabase/admin_users.sql in Supabase first.':'Couldn’t change it: '+error.message);return}
+  if(error){status(/admin_set_role/.test(error.message||'')?'Run supabase/admin_users.sql in Supabase first.':'Couldn’t change it: '+friendly(error.message));return}
   status(`${u?.name||u?.email} is now ${label}. They’ll see it the next time they open the site.`);loadAll()});
 // ── Admin: hide (restorable) or permanently remove an account or an organization ──
 let HID={};
@@ -1367,7 +1408,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
     t.disabled=true;er.textContent='Saving…';
     const {data:newPid,error}=await sb.rpc('add_manual_gift',a);t.disabled=false;
     if(!error&&gaddr&&newPid){await sb.rpc('set_manual_gift_address',{p_pledge:newPid,p_line1:gaddr.line1,p_line2:gaddr.line2,p_city:gaddr.city,p_state:gaddr.state,p_zip:gaddr.zip})}
-    if(error){er.textContent=/add_manual_gift/.test(error.message||'')?'Run supabase/manual_gifts.sql in Supabase first.':error.message;return}
+    if(error){er.textContent=/add_manual_gift/.test(error.message||'')?'Run supabase/manual_gifts.sql in Supabase first.':friendly(error.message);return}
     openGift=null;status(a.p_business_id?`Gift added to ${name}’s account${a.p_received?' and the thank-you wall':''}.`:`${name} added${a.p_received?' to the thank-you wall':''}${email&&a.p_invite?'. If that email is already on Hometown Match the gift goes to that business; otherwise they’re invited to join':''}.`);loadAll();return}
   if(t.dataset.giftinvite){t.disabled=true;const {error}=await sb.rpc('invite_manual_gift',{p_pledge:t.dataset.giftinvite});t.disabled=false;
     if(error){alert(error.message);return}status('Invitation emailed.');loadAll();return}
@@ -1403,7 +1444,7 @@ function linkBox(p){const m=LINKM[p.id];if(!m)return '';
 document.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;
   if(t.dataset.giftlink){const id=t.dataset.giftlink,p=PL.find(x=>x.id===id);if(!p)return;if(LINKM[id]){delete LINKM[id];render();return}
     t.disabled=true;const {data,error}=await sb.rpc('business_matches',{p_name:p.org,p_email:MGM[id]?.email||null});t.disabled=false;
-    if(error){alert(/business_matches/.test(error.message||'')?'Run supabase/manual_gifts.sql in Supabase again first.':error.message);return}
+    if(error){alert(/business_matches/.test(error.message||'')?'Run supabase/manual_gifts.sql in Supabase again first.':friendly(error.message));return}
     LINKM[id]=data||[];render();return}
   if(t.dataset.giftlinkto){const [pid,uid]=t.dataset.giftlinkto.split('|'),r=(LINKM[pid]||[]).find(x=>x.id===uid);
     if(!confirm(`Move this gift to ${r?.name||'this business'}’s account? It will count toward their trophy.`))return;
@@ -1437,15 +1478,15 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
   if(t.dataset.mailedit){mailEdit=t.dataset.mailedit;render();return}
   if(t.dataset.mailcancel){mailEdit=null;render();return}
   if(t.dataset.mailsave){const box=t.closest('[data-mailfor]'),er=box.querySelector('[data-mailerr]'),r=readAddr(box.querySelector('[data-addrf]'));if(r.err){er.textContent=r.err;return}
-    t.disabled=true;er.textContent='Saving…';try{await saveMail(t.dataset.mailsave,r.val);mailEdit=null;document.activeElement?.blur?.();render();status('Mailing address saved.')}catch(err){t.disabled=false;er.textContent='Could not save: '+(err.message||'')}return}
+    t.disabled=true;er.textContent='Saving…';try{await saveMail(t.dataset.mailsave,r.val);mailEdit=null;document.activeElement?.blur?.();render();status('Mailing address saved.')}catch(err){t.disabled=false;er.textContent='Could not save: '+friendly(err.message||'')}return}
   if(t.dataset.giftaddr){const id=t.dataset.giftaddr;ADDRP.has(id)?ADDRP.delete(id):ADDRP.add(id);render();return}
   if(t.dataset.giftaddrsave){const id=t.dataset.giftaddrsave,box=t.closest('[data-gaddrfor]'),er=box.querySelector('.err'),r=readAddr(box.querySelector('[data-addrf]'));if(r.err){er.textContent=r.err;return}
     const v=r.val||{};const {error}=await sb.rpc('set_manual_gift_address',{p_pledge:id,p_line1:v.line1||null,p_line2:v.line2||null,p_city:v.city||null,p_state:v.state||null,p_zip:v.zip||null});
-    if(error){er.textContent=/set_manual_gift_address/.test(error.message||'')?'Run supabase/mailing.sql in Supabase first.':error.message;return}
+    if(error){er.textContent=/set_manual_gift_address/.test(error.message||'')?'Run supabase/mailing.sql in Supabase first.':friendly(error.message);return}
     ADDRP.delete(id);status('Mailing address saved.');loadAll();return}
   if(t.dataset.mailcsv&&!csvUnlocked(t.dataset.mailcsv)){CSVOPEN=CSVOPEN===t.dataset.mailcsv?null:t.dataset.mailcsv;renderDash();return}
   if(t.dataset.mailcsv){const l=LIST.find(x=>x.id===t.dataset.mailcsv);t.disabled=true;const {data,error}=await sb.rpc('thank_you_mailing_list',{p_listing:t.dataset.mailcsv});t.disabled=false;
-    if(error){status(/thank_you_mailing_list/.test(error.message||'')?'Run supabase/mailing.sql in Supabase first.':'Could not make the list: '+error.message);return}
+    if(error){status(/thank_you_mailing_list/.test(error.message||'')?'Run supabase/mailing.sql in Supabase first.':'Could not make the list: '+friendly(error.message));return}
     const rows=data||[],cell=v=>{v=v==null?'':String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
     const head=['Business','Attention','Address 1','Address 2','City','State','ZIP','Gift','Received','From','From address 1','From address 2','From city','From state','From ZIP'];
     const csv=[head,...rows.map(r=>[r.business,r.attn,r.line1,r.line2,r.city,r.state,r.zip,r.gift,r.received?'yes':'no',r.from_org,r.from_line1,r.from_line2,r.from_city,r.from_state,r.from_zip])].map(x=>x.map(cell).join(',')).join('\r\n');
@@ -1477,14 +1518,14 @@ document.addEventListener('input',e=>{const m=e.target.closest&&e.target.closest
 document.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;
   if(t.dataset.cardreq){const id=t.dataset.cardreq;if(CRQ===id){CRQ=null;renderDash();return}CRQ=id;delete crqInfo[id];renderDash();
     const {data,error}=await sb.rpc('thank_you_mailing_list',{p_listing:id});
-    crqInfo[id]=error?{err:/thank_you_mailing_list/.test(error.message||'')?'Run supabase/mailing.sql in Supabase first.':error.message}:{n:(data||[]).filter(r=>r.line1||r.has_address).length,miss:(data||[]).filter(r=>!(r.line1||r.has_address)).length};
+    crqInfo[id]=error?{err:/thank_you_mailing_list/.test(error.message||'')?'Run supabase/mailing.sql in Supabase first.':friendly(error.message)}:{n:(data||[]).filter(r=>r.line1||r.has_address).length,miss:(data||[]).filter(r=>!(r.line1||r.has_address)).length};
     if(!error&&!crqInfo[id].n)crqInfo[id]={err:'None of the businesses that gave have a mailing address yet. Add addresses to your offline gifts, or ask businesses to add theirs, then try again.'};
     renderDash();return}
   if(t.dataset.crqsend){const id=t.dataset.crqsend,box=t.closest('[data-crqfor]'),er=box.querySelector('[data-crqerr]'),msg=box.querySelector('[data-crqmsg]').value.trim(),st='letter',inf=crqInfo[id];
     if(msg.length<10){er.textContent='Write a short thank-you message.';return}
     if(!confirm(`Order ${inf.n} letter${inf.n===1?'':'s'} for $${cardTotal(inf.n,st).toFixed(2)}? You’ll pay securely with Square next.`))return;
     t.disabled=true;er.textContent='Sending…';const {error}=await sb.rpc('request_mailed_cards',{p_listing:id,p_style:st,p_message:msg});
-    if(error){t.disabled=false;er.textContent=/request_mailed_cards/.test(error.message||'')?'Run supabase/card_orders.sql in Supabase first.':error.message;return}
+    if(error){t.disabled=false;er.textContent=/request_mailed_cards/.test(error.message||'')?'Run supabase/card_orders.sql in Supabase first.':friendly(error.message);return}
     CRQ=null;delete crqDraft[id];document.activeElement?.blur?.();await loadAll();status('Letter order saved. Taking you to Square to pay…');sqPay('letters',id);return}
 });
 
@@ -1521,7 +1562,7 @@ $('near').onchange=()=>{nearSet=true;if($('near').value&&!nearZip()){$('near').v
 document.addEventListener('click',async e=>{const t=e.target.closest('[data-sudo]');if(!t)return;const ok=t.dataset.ok==='1';
   if(!ok&&t.dataset.sure!=='1'){t.dataset.sure='1';t.textContent='Tap again to decline';return}
   t.disabled=true;const {data,error}=await sb.rpc('decide_signup',{p_id:t.dataset.sudo,p_approve:ok});t.disabled=false;
-  if(error){status(/decide_signup/.test(error.message||'')?'Run supabase/volunteer_approval.sql in Supabase first.':'Couldn’t do that: '+error.message);return}
+  if(error){status(/decide_signup/.test(error.message||'')?'Run supabase/volunteer_approval.sql in Supabase first.':'Couldn’t do that: '+friendly(error.message));return}
   const r=rows.signups.find(x=>x.id===t.dataset.sudo);if(r)r.status=data||(ok?'approved':'declined');rebuild();render();
   setTimeout(()=>status(ok?`${r?.family||'They'} ${r?.family?'is':'are'} approved. We emailed them.`:`Declined. We let ${r?.family||'them'} know, and the spot is open again.`),0);loadAll()});
 // ── Thank-you mailing list (CSV): $25 per fundraiser, free with a paid card order ──
@@ -1534,7 +1575,7 @@ function csvBox(l){if(CSVOPEN!==l.id||csvUnlocked(l.id))return '';const c=CSVP[l
     <div class="row" style="margin:10px 0 0"><button type="button" class="btn primary" data-csvbuy="${esc(l.id)}">Buy the mailing list · $${CSV_PRICE.toFixed(2)}</button><button type="button" class="btn outline" data-mailcsv="${esc(l.id)}">Not now</button><span class="err" data-csverr></span></div></div>`}
 document.addEventListener('click',async e=>{const t=e.target.closest('[data-csvbuy]');if(!t)return;const id=t.dataset.csvbuy;if(SQ_ON){sqPay('csv',id,t);return}t.disabled=true;
   const {data,error}=await sb.rpc('request_mailing_list',{p_listing:id});t.disabled=false;
-  if(error){const er=t.parentNode.querySelector('[data-csverr]');if(er)er.textContent=/request_mailing_list/.test(error.message||'')?'Run supabase/mailing_list_purchase.sql in Supabase first.':error.message;return}
+  if(error){const er=t.parentNode.querySelector('[data-csverr]');if(er)er.textContent=/request_mailing_list/.test(error.message||'')?'Run supabase/mailing_list_purchase.sql in Supabase first.':friendly(error.message);return}
   CSVP[id]={...(CSVP[id]||{}),listing_id:id,status:data?.status||'requested',price:data?.price||CSV_PRICE,link:data?.link||null};renderDash();
   setTimeout(()=>status(data?.status==='paid'?'It’s already unlocked. Tap Download mailing list.':data?.link?'Order placed. Pay with the Square button and we’ll unlock your list.':'Order placed. We’ll email you a secure payment link.'),0);
   if(data?.link)window.open(data.link,'_blank','noopener')});
@@ -1559,16 +1600,16 @@ function cardOrdersCard(){const k='adm:cards',os=Object.values(CO).sort((a,b)=>S
     </div></div>`}
 document.addEventListener('change',async e=>{const s=e.target.closest&&e.target.closest('[data-costatus]');if(!s)return;const o=Object.values(CO).find(x=>x.id===s.dataset.costatus);
   if(!confirm(`Change this order to “${s.value}”?`)){s.value=o?.status||s.value;return}
-  const {error}=await sb.from('card_orders').update({status:s.value}).eq('id',s.dataset.costatus);if(error){status('Couldn’t change it: '+error.message);s.value=o?.status;return}
+  const {error}=await sb.from('card_orders').update({status:s.value}).eq('id',s.dataset.costatus);if(error){status('Couldn’t change it: '+friendly(error.message));s.value=o?.status;return}
   if(o)o.status=s.value;renderAdmin();setTimeout(()=>status('Order updated.'),0)});
 document.addEventListener('click',async e=>{const t=e.target.closest('[data-lobsend],[data-lobres],[data-lobcsv],[data-csvset]');if(!t)return;
   const miss=m=>/admin_lob|admin_set_csv/.test(m||'')&&/function|schema cache/i.test(m||'');
   if(t.dataset.csvset){t.disabled=true;const {error}=await sb.rpc('admin_set_csv_purchase',{p_id:t.dataset.csvset,p_status:t.dataset.st});t.disabled=false;
-    if(error){status(miss(error.message)?'Run supabase/mailing_list_purchase.sql in Supabase first.':'Couldn’t do that: '+error.message);return}
+    if(error){status(miss(error.message)?'Run supabase/mailing_list_purchase.sql in Supabase first.':'Couldn’t do that: '+friendly(error.message));return}
     const c=Object.values(CSVP).find(x=>x.id===t.dataset.csvset);if(c)c.status=t.dataset.st;renderAdmin();setTimeout(()=>status(t.dataset.st==='canceled'?'Canceled.':'Unlocked. We emailed the organizer.'),0);return}
   const id=t.dataset.lobsend||t.dataset.lobres||t.dataset.lobcsv;
   if(t.dataset.lobcsv){t.disabled=true;const {data,error}=await sb.rpc('admin_lob_csv',{p_order:id});t.disabled=false;
-    if(error){status(miss(error.message)?'Run supabase/lob.sql in Supabase first.':'Couldn’t make it: '+error.message);return}
+    if(error){status(miss(error.message)?'Run supabase/lob.sql in Supabase first.':'Couldn’t make it: '+friendly(error.message));return}
     const rows=data||[],cols=['name','company','address_line1','address_line2','address_city','address_state','address_zip','address_country','gift','fundraiser','message','from_name','from_address_line1','from_address_line2','from_address_city','from_address_state','from_address_zip'];
     const cell=v=>{v=v==null?'':String(v);return /[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
     const csv=[cols.join(','),...rows.map(r=>cols.map(c=>cell(r[c])).join(','))].join('\r\n');
@@ -1576,15 +1617,15 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-lobs
     status(`Letters CSV downloaded: ${rows.length} letter${rows.length===1?'':'s'}.`);return}
   if(t.dataset.lobsend){const o=Object.values(CO).find(x=>x.id===id);if(!confirm(`Send ${o?.cards||''} letter${o?.cards===1?'':'s'} to Lob now? With a live key, Lob prints and mails them and bills your Lob account. Businesses already sent are skipped.`))return;
     t.disabled=true;const {data,error}=await sb.rpc('admin_lob_send',{p_order:id});t.disabled=false;
-    if(error){status(miss(error.message)?'Run supabase/lob.sql in Supabase first.':'Lob: '+error.message);return}
+    if(error){status(miss(error.message)?'Run supabase/lob.sql in Supabase first.':'Lob: '+friendly(error.message));return}
     status(data?`Sent ${data} letter${data===1?'':'s'} to Lob. Checking results…`:'Nothing new to send: every letter was already sent.');setTimeout(()=>document.querySelector(`[data-lobres="${CSS.escape(id)}"]`)?.click(),4000);return}
   t.disabled=true;const {data,error}=await sb.rpc('admin_lob_results',{p_order:id});t.disabled=false;
-  LOBR[id]=error?{err:miss(error.message)?'Run supabase/lob.sql in Supabase first.':error.message}:{rows:data||[]};renderAdmin()});
+  LOBR[id]=error?{err:miss(error.message)?'Run supabase/lob.sql in Supabase first.':friendly(error.message)}:{rows:data||[]};renderAdmin()});
 // ── Organizers: automatically approve volunteer sign-ups (switch in Families) ──
 let VSET=null;
 document.addEventListener('change',async e=>{const c=e.target.closest&&e.target.closest('[data-volauto]');if(!c)return;const owner=c.dataset.volauto,on=c.checked;c.disabled=true;
   const {data,error}=await sb.rpc('set_volunteer_auto',{p_owner:owner,p_on:on});c.disabled=false;
-  if(error){c.checked=!on;status(/set_volunteer_auto/.test(error.message||'')?'Run supabase/volunteer_auto.sql in Supabase first.':'Couldn’t change it: '+error.message);return}
+  if(error){c.checked=!on;status(/set_volunteer_auto/.test(error.message||'')?'Run supabase/volunteer_auto.sql in Supabase first.':'Couldn’t change it: '+friendly(error.message));return}
   (VSET=VSET||{})[owner]=on;renderDash();setTimeout(()=>status(on?`Volunteers are now approved automatically.${data?` ${data} waiting sign-up${data===1?' was':'s were'} approved.`:''}`:'Volunteer sign-ups will wait for your approval.'),0);if(data)loadAll()});
 // Logo note: an older logo saved as .webp can't be printed on mailed letters; ask for a PNG or JPG.
 const logoWebp=u=>/\.webp($|\?)/i.test(u||'');
@@ -1633,12 +1674,12 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-uorg
     if(!org){status('Choose an organization first.');return}
     if(as==='co-organizer'&&u?.role!=='organizer'&&!confirm(`Make ${u?.name||u?.email} a co-organizer of ${on}? Their account type will change to Organizer.`))return;
     t.disabled=true;const {data,error}=await sb.rpc('admin_add_to_org',{p_user:id,p_org:org,p_as:as});t.disabled=false;
-    if(error){status(/admin_add_to_org/.test(error.message||'')?'Run supabase/admin_org_members.sql in Supabase first.':'Couldn’t add them: '+error.message);return}
+    if(error){status(/admin_add_to_org/.test(error.message||'')?'Run supabase/admin_org_members.sql in Supabase first.':'Couldn’t add them: '+friendly(error.message));return}
     status(data==='already'?`${u?.name||u?.email} is already a co-organizer of ${on}.`:`${u?.name||u?.email} is now ${as==='family'?'a volunteer family with':'a co-organizer of'} ${on}. We emailed them.`);
     await uorgLoad(id);loadAll();return}
   if(t.dataset.uorgrm){const id=t.dataset.uorgrm;if(t.dataset.sure!=='1'){t.dataset.sure='1';t.textContent='Tap again to remove';return}
     t.disabled=true;const {error}=await sb.rpc('admin_remove_from_org',{p_user:id,p_org:t.dataset.org,p_kind:t.dataset.kind});
-    if(error){t.disabled=false;status('Couldn’t remove them: '+error.message);return}status('Removed from the organization.');await uorgLoad(id);loadAll()}});
+    if(error){t.disabled=false;status('Couldn’t remove them: '+friendly(error.message));return}status('Removed from the organization.');await uorgLoad(id);loadAll()}});
 // ── Admin: $1 test of Square checkout (sandbox test card 4111 1111 1111 1111) ──
 let SQP=null;
 function squareTestCard(){if(!IS_ADMIN)return '';if(SQP===null){SQP=false;sb.from('square_payments').select('*').order('created_at',{ascending:false}).limit(50).then(({data})=>{SQP=data||[];renderAdmin()})}
@@ -1651,7 +1692,7 @@ function squareTestCard(){if(!IS_ADMIN)return '';if(SQP===null){SQP=false;sb.fro
 let REMS={};
 document.addEventListener('click',async e=>{const t=e.target.closest('[data-pendremind]');if(!t)return;const [kind,id]=t.dataset.pendremind.split('|');
   t.disabled=true;const {data,error}=await sb.rpc('admin_remind_invite',{p_kind:kind,p_id:id});t.disabled=false;
-  if(error){status(/admin_remind_invite/.test(error.message||'')?'Run supabase/invite_reminders.sql in Supabase first.':'Couldn’t send it: '+error.message);return}
+  if(error){status(/admin_remind_invite/.test(error.message||'')?'Run supabase/invite_reminders.sql in Supabase first.':'Couldn’t send it: '+friendly(error.message));return}
   if(!data){status('That invitation was already answered or removed.');loadAll();return}
   const k=kind+'|'+id;REMS[k]={n:(REMS[k]?.n||0)+1,last_sent:new Date().toISOString()};renderAdmin();setTimeout(()=>status('Reminder sent.'),0)});
 
