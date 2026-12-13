@@ -65,9 +65,6 @@ function render(){
   const open=L.filter(l=>l.status!=='done');
   const events=open.filter(l=>l.kind==='event'&&(l.eventDate||'')>=today);
   const needs=open.filter(l=>l.kind==='need'),offers=open.filter(l=>l.kind==='offer');
-  {const tw=[...new Set(Object.values(ORGP||{}).map(p=>cap(String(p.town||'').trim())).filter(Boolean))],no=Object.keys(ORGP||{}).length,pl=$('places'),sw=$('statwrap');
-    if(pl&&no){pl.hidden=false;pl.innerHTML=`📍 Now fundraising in <b>${tw.map(esc).join(', ')||'your area'}</b> · ${no} organization${no===1?'':'s'} · ${events.length} upcoming fundraiser${events.length===1?'':'s'}`}
-    if(sw)sw.hidden=events.length<5||offers.length<3}
   $('fEvents').textContent=events.length;$('fNeeds').textContent=needs.length;$('fOffers').textContent=offers.length;
   $('fPledged').textContent=P.filter(p=>p.state!=='declined').reduce((s,p)=>s+Math.max(1,+p.qty||1),0);
   const seasons=open.filter(l=>l.kind==='season');
