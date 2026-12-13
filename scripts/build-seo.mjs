@@ -32,7 +32,7 @@ ${CSS}<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u
 const write = (p, h) => { fs.mkdirSync(p.replace(/^\//, ''), { recursive: true }); fs.writeFileSync(p.replace(/^\//, '') + '/index.html', h) };
 const evCard = l => `<div class="ev"><h3>${esc(l.title)}</h3><div>${esc(fmt(ymd(l.event_date)))}${l.time ? ' · ' + esc(tm(l.time)) : ''}${l.venue ? ' · ' + esc(l.venue) : ''}</div>${l.details ? `<p>${esc(short(l.details, 220))}</p>` : ''}<a href="/#l-${esc(l.id)}">See what they need and how to help →</a></div>`;
 const evLd = (l, o) => ({ '@type': 'Event', name: l.title, startDate: ymd(l.event_date), eventStatus: 'https://schema.org/EventScheduled', eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode', location: { '@type': 'Place', name: l.venue || l.town, address: { '@type': 'PostalAddress', addressLocality: cap(l.town), addressRegion: 'PA' } }, organizer: { '@type': 'Organization', name: o.name, url: `${SITE}/o/${o.slug}/` }, description: short(l.details || `${l.title}, a fundraiser for ${o.name}.`, 300), url: `${SITE}/#l-${l.id}`, ...(l.image_url ? { image: l.image_url } : {}) });
-const urls = [['/', 1.0], ['/for-businesses/', .8], ['/thank-you-cards/', .8], ['/privacy/', .3], ['/terms/', .3]];
+const urls = [['/', 1.0], ['/how-it-works/', .9], ['/for-businesses/', .8], ['/thank-you-cards/', .8], ['/privacy/', .3], ['/terms/', .3]];
 const towns = new Map();
 for (const o of orgs.filter(o => o.slug && o.name)) {
   const evs = listings.filter(l => l.owner === o.owner && upcoming(l)), town = cap(o.town), p = `/o/${o.slug}/`;
