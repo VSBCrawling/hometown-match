@@ -26,38 +26,58 @@ p,li{color:var(--ink)}ul{padding-left:22px}li{margin:4px 0}
 a{color:#0a5cff}
 footer{border-top:1px solid var(--rule);color:var(--mute);font-size:14px;padding:20px max(5vw,16px);text-align:center}
 .hn{display:flex;flex-direction:column;line-height:1.05}.hn small{font:600 12px Inter,system-ui,sans-serif;opacity:.7;margin-top:3px}@media(max-width:600px){.hn small{font-size:10px}}</style>
-<meta name="description" content="How Hometown Match works for the groups that run fundraisers, the local businesses that give, and the families who volunteer."><link rel="canonical" href="https://hometownmatch.org/how-it-works/"><style>.tabsnav{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0 8px}.tabsnav a{padding:10px 16px;border:1px solid var(--rule);border-radius:999px;text-decoration:none;font-weight:600;color:var(--ink)}.role{border:1px solid var(--rule);border-radius:16px;padding:22px 24px;margin:22px 0;background:var(--alt)}.role h2{margin-top:0}.role ol{padding-left:22px}.role .cta{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}.btn{display:inline-block;background:#0a5cff;color:#fff!important;text-decoration:none;padding:12px 20px;border-radius:10px;font-weight:700}.btn.o{background:transparent;color:#0a5cff!important;border:1px solid #0a5cff}.cost{font-size:15px;color:var(--mute)}</style></head>
+<meta name="description" content="How Hometown Match works for the groups that run fundraisers, the local businesses that give, and the families who volunteer."><link rel="canonical" href="https://hometownmatch.org/how-it-works/"><style>.tabsnav{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0 8px}.tabsnav a{padding:10px 16px;border:1px solid var(--rule);border-radius:999px;text-decoration:none;font-weight:600;color:var(--ink)}.role{border:1px solid var(--rule);border-radius:16px;padding:22px 24px;margin:22px 0;background:var(--alt)}.role h2{margin-top:0}.role ol{padding-left:22px}.role .cta{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}.btn{display:inline-block;background:#0a5cff;color:#fff!important;text-decoration:none;padding:12px 20px;border-radius:10px;font-weight:700}.btn.o{background:transparent;color:#0a5cff!important;border:1px solid #0a5cff}.cost{font-size:15px;color:var(--mute)}</style><style>
+svg.i{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.lead{font-size:18px;margin:0 0 6px;color:var(--mute)}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin:14px 0 6px;counter-reset:s}
+.st{background:var(--bg);border:1px solid var(--rule);border-radius:14px;padding:14px;display:grid;gap:4px;align-content:start;counter-increment:s;position:relative}
+.st::after{content:counter(s);position:absolute;top:10px;right:12px;font:800 13px Figtree,sans-serif;color:var(--mute)}
+.sic{width:44px;height:44px;border-radius:12px;background:#e8f0ff;color:#0a5cff;display:grid;place-items:center;margin-bottom:6px}
+.sic svg{width:24px;height:24px}
+.st b{font:700 16px/1.25 Figtree,Inter,sans-serif}.st small{color:var(--mute);font-size:14px;line-height:1.35}
+.pill{display:inline-block;background:#e3f6ea;color:#0b6b35;font-weight:700;border-radius:999px;padding:2px 12px;margin-right:6px}
+.flow{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:22px 0 10px;padding:0;position:relative}
+.flow::before{content:"";position:absolute;left:12%;right:12%;top:36px;height:3px;background:var(--rule);border-radius:3px}
+.fn{position:relative;text-align:center;display:grid;align-content:start;justify-items:center;gap:3px;padding:6px 4px}
+.fn .sic{width:58px;height:58px;border-radius:50%;background:var(--bg);border:3px solid var(--rule);color:var(--mute);margin:0 0 6px;animation:fnp 8s infinite}
+.fn .sic svg{width:28px;height:28px}
+.fn b{font:800 17px Figtree,sans-serif}.fn small{color:var(--mute);font-size:13px;line-height:1.3}
+.n2 .sic{animation-delay:2s}.n3 .sic{animation-delay:4s}.n4 .sic{animation-delay:6s}
+@keyframes fnp{0%,28%{background:#0a5cff;border-color:#0a5cff;color:#fff;transform:scale(1.12)}34%,100%{background:var(--bg);border-color:var(--rule);color:var(--mute);transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){.fn .sic{animation:none;background:#e8f0ff;border-color:#0a5cff;color:#0a5cff}}
+@media(max-width:560px){.flow{grid-template-columns:repeat(2,1fr);row-gap:18px}.flow::before{display:none}}
+</style></head>
 <body>
-<header><a href="/"><img src="/icon.svg?v=202612161719" alt="" width="32" height="32"><span class="hn">Hometown Match<small>Fundraising Powered by Your Community</small></span></a></header>
+<header><a href="/"><img src="/icon.svg?v=202612170516" alt="" width="32" height="32"><span class="hn">Hometown Match<small>Fundraising Powered by Your Community</small></span></a></header>
 <main>
-<h1>How Hometown Match works</h1>
-<p class="meta">Three kinds of people use the site. Find yours, see what you do and what it costs, and join when you’re ready.</p>
+<h1>How it works</h1>
+<p class="meta">Free for everyone. Pick your role.</p>
+
+<figure class="flow" aria-label="Post it, businesses give, families volunteer, everyone is thanked">
+<div class="fn n1"><span class="sic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12"/></svg></span><b>Post</b><small>A group lists what it needs</small></div>
+<div class="fn n2"><span class="sic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9l1.5-5h13L20 9M4 9v11h16V9M4 9a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0A2.7 2.7 0 0 0 20 9M10 20v-5h4v5"/></svg></span><b>Give</b><small>Local businesses pledge</small></div>
+<div class="fn n3"><span class="sic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14a5 5 0 0 1 4 6"/></svg></span><b>Volunteer</b><small>Families sign up for jobs</small></div>
+<div class="fn n4"><span class="sic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></span><b>Thanked</b><small>Everyone is on the wall</small></div>
+</figure>
+
 <div class="tabsnav"><a href="#organizers">I run a fundraiser</a><a href="#businesses">I’m a local business</a><a href="#families">I’m a family</a></div>
 
-<section class="role" id="organizers"><h2>If you run a fundraiser</h2>
-<p>For schools, sports teams, fire companies, clubs and charities. You post what you need, and local businesses and families step up.</p>
-<ol><li><b>Set up your page.</b> Your own page with a link to share: logo, story, upcoming events and sponsorship levels.</li>
-<li><b>Post a fundraiser.</b> Choose the kind of event (bingo, raffle, golf outing and more), then list what you need: baskets, raffle prizes, food, a venue, sponsors. Add the volunteer jobs too.</li>
-<li><b>Invite people.</b> Email the businesses and families you already know. You can also record gifts that came in outside the site.</li>
-<li><b>Thank everyone.</b> Every gift goes on a public thank-you wall. You can email your supporters in a few taps, or have Hometown Match mail real thank-you cards for you.</li></ol>
-<p class="cost"><b>Cost:</b> posting and managing fundraisers is free. Mailed thank-you cards are optional: $3.50 per letter ($25 minimum), or $25 for a mailing list so you can mail them yourself.</p>
+<section class="role" id="organizers"><h2>Run a fundraiser</h2>
+<p class="lead">Schools, teams, clubs and fire companies.</p>
+<div class="steps"><div class="st"><span class="sic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/></svg></span><b>Set up your page</b><small>Logo, story, link</small></div><div class="st"><span class="sic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg></span><b>Post a need</b><small>Baskets, food, sponsors, jobs</small></div><div class="st"><span class="sic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3 10 14M21 3l-7 18-4-7-7-4z"/></svg></span><b>Invite people</b><small>Businesses and families</small></div><div class="st"><span class="sic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></span><b>Thank everyone</b><small>Email or mailed card</small></div></div>
+<p class="cost"><span class="pill">Free to post</span> Mailed thank-you cards are optional.</p>
 <div class="cta"><a class="btn" href="/#signup-organizer">Create an organizer account</a><a class="btn o" href="/#fundraisers">See fundraisers first</a></div></section>
 
-<section class="role" id="businesses"><h2>If you’re a local business</h2>
-<p>You’re asked for help all the time. Hometown Match puts every request in one place, so you can say yes to the ones that matter to you.</p>
-<ol><li><b>Create a free business account.</b> Add your logo, tagline and website. Choose your town and the kinds of help you like to give, such as gift baskets, raffle prizes, food or sponsorships.</li>
-<li><b>Hear about matches.</b> When a local group posts something that fits, you get an email.</li>
-<li><b>Give in a few taps.</b> Pick what you’ll give and send. The organizer confirms it.</li>
-<li><b>Get thanked.</b> Confirmed gifts put your business on the public thank-you wall. As your giving adds up you earn trophies, and the groups you help can mail you a real thank-you card.</li></ol>
-<p class="cost"><b>Cost:</b> free. You can also read more on the <a href="/for-businesses/">page for businesses</a>.</p>
-<div class="cta"><a class="btn" href="/#signup-business">Create a business account</a><a class="btn o" href="/for-businesses/">Read more for businesses</a></div></section>
+<section class="role" id="businesses"><h2>Local business</h2>
+<p class="lead">Say yes to the requests that matter to you.</p>
+<div class="steps"><div class="st"><span class="sic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9l1.5-5h13L20 9M4 9v11h16V9M4 9a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0A2.7 2.7 0 0 0 20 9M10 20v-5h4v5"/></svg></span><b>Create your account</b><small>Logo, town, what you give</small></div><div class="st"><span class="sic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></span><b>Get matches</b><small>One email per fit</small></div><div class="st"><span class="sic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7"/></svg></span><b>Give in a tap</b><small>Organizer confirms</small></div><div class="st"><span class="sic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M9 20h6M10 17h4"/></svg></span><b>Get thanked</b><small>Wall, trophies, cards</small></div></div>
+<p class="cost"><span class="pill">Free</span> <a href="/for-businesses/">More for businesses</a></p>
+<div class="cta"><a class="btn" href="/#signup-business">Create a business account</a><a class="btn o" href="/for-businesses/">Read more</a></div></section>
 
-<section class="role" id="families"><h2>If you’re a family</h2>
-<p>You want to help your child’s school or team without a pile of group texts.</p>
-<ol><li><b>Create a free family account.</b> Find your organization and ask to join. An organizer approves you, and invited families are approved automatically.</li>
-<li><b>Pick a volunteer job.</b> See each event’s jobs and times, and choose the ones that fit your schedule.</li>
-<li><b>Add it to your calendar.</b> One tap adds the event to your phone’s calendar, and you get a reminder before the day.</li></ol>
-<p class="cost"><b>Cost:</b> free.</p>
+<section class="role" id="families"><h2>Family</h2>
+<p class="lead">Help your school or team without the group texts.</p>
+<div class="steps"><div class="st"><span class="sic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14a5 5 0 0 1 4 6"/></svg></span><b>Join your group</b><small>Organizer approves</small></div><div class="st"><span class="sic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg></span><b>Pick a job</b><small>Choose your times</small></div><div class="st"><span class="sic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span><b>Add to calendar</b><small>One tap, plus reminder</small></div></div>
+<p class="cost"><span class="pill">Free</span></p>
 <div class="cta"><a class="btn" href="/#signup-family">Create a family account</a><a class="btn o" href="/#find">Find your organization</a></div></section>
 
 <h2>Questions?</h2><p>Write to <a href="mailto:hello@hometownmatch.org">hello@hometownmatch.org</a>. A real person answers.</p>
