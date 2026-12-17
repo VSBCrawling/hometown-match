@@ -146,6 +146,8 @@ function evRings(l,ps){
   const sh=Array.isArray(l.shifts)?l.shifts:[];
   if(sh.length){const cap=sh.reduce((a,s)=>a+Math.max(1,+s.spots||1),0),got=sh.reduce((a,s)=>a+Math.min(Math.max(1,+s.spots||1),Math.max(validSignups(l,s.id).length,shiftN(l.id,s.id))),0);out+=ring(got,cap,'Volunteers','signed up')}
   return out?`<div class="rngs">${out}</div>`:(ps.length?`<div class="note">${ps.length} gift${ps.length===1?'':'s'} pledged so far</div>`:'')}
+const OPENEV=new Set();
+const isOpenEv=l=>OPENEV.has(l.id)||openPledge===l.id||openGift===l.id||location.hash==='#l-'+l.id;
 function eventCard(l){
   const ps=pledgesFor(l.id),d=new Date((l.eventDate||today)+'T12:00'),past=(l.eventDate||'')<today,done=l.status==='done'||past;
   const time=l.time?(/^\d{1,2}:\d{2}$/.test(l.time)?new Date('2000-01-01T'+l.time.padStart(5,'0')).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'}):l.time):'';
@@ -158,10 +160,10 @@ function eventCard(l){
   const act=done?'':(canPledge()&&!isMine(l)?`<button type="button" class="bn small" data-pledge="${esc(l.id)}">Support this event</button>`:'');
   return `<article id="l-${esc(l.id)}" class="card ev${done?' done':''}"><div class="evside"><div class="date"><span>${d.toLocaleDateString(undefined,{month:'short'})}</span><b>${d.getDate()}</b><span>${d.toLocaleDateString(undefined,{weekday:'short'})}</span></div>${l.image_url?`<img class="evimg" src="${esc(l.image_url)}" alt="" loading="lazy">`:''}</div>
   <div><div class="meta"><span class="tag x">Event</span>${l.example?'<span class="tag">Example</span>':''}${past?'<span class="tag g">Finished</span>':''}<span>${esc(l.town)}</span>${time?`<span>${esc(time)}</span>`:''}<span>${l.venue?esc(l.venue):'Venue needed'}</span></div>
-  <h3>${esc(l.title)}</h3><div class="org">${orgLink(l)}${isMine(l)?' <span class="note">(you)</span>':''}</div>${done?'':countdown(l)}
-  <div class="evgrid"><div>${evRings(l,ps)}${l.details?`<p class="clamp" data-clamp>${esc(l.details)}</p>`:''}<div class="contact"><span class="note">Contact:</span> ${esc(l.contact)}</div>${docsHtml(l)}${thanks?`<div class="thanks"><b>Thank you:</b> ${thanks}</div>`:''}</div>
+  <h3>${esc(l.title)}</h3><div class="org">${orgLink(l)}${isMine(l)?' <span class="note">(you)</span>':''}</div>${done?'':countdown(l)}${evRings(l,ps)}<div class="row evtop">${act}<button type="button" class="ghost small" data-evtoggle="${esc(l.id)}" aria-expanded="${isOpenEv(l)}">${isOpenEv(l)?'Hide details':'Details'}</button></div>
+  <div class="evmore"${isOpenEv(l)?'':' hidden'}><div class="evgrid"><div>${l.details?`<p class="clamp" data-clamp>${esc(l.details)}</p>`:''}<div class="contact"><span class="note">Contact:</span> ${esc(l.contact)}</div>${docsHtml(l)}${thanks?`<div class="thanks"><b>Thank you:</b> ${thanks}</div>`:''}</div>
   <div><b style="font-size:14px">${wl?'Wish list':'Help needed'}</b><ul class="checklist">${asks}</ul>${l.perks?`<div class="perks"><b>What businesses get</b>${esc(l.perks)}</div>`:''}</div></div>
-  ${volunteerSection(l,done)}${pledgeList(l,ps)}<div class="row">${act}</div>${openPledge===l.id?pledgeForm(l):''}${ownerBtns(l)}</div></article>`}
+  ${volunteerSection(l,done)}${pledgeList(l,ps)}${openPledge===l.id?pledgeForm(l):''}${ownerBtns(l)}</div></div></article>`}
 
 function seasonCard(l){
   const ps=pledgesFor(l.id),done=l.status==='done',conf=l.confirmed||[];
@@ -1744,6 +1746,8 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-cal]');if(
   const mine=(signups[me]||[]).filter(s=>s.eventId===l.id).map(s=>{const j=(l.shifts||[]).find(j=>j.id===s.shiftId);return j&&{...j,st:s.status}}).filter(Boolean);
   const u=URL.createObjectURL(new Blob([calIcs(l,mine)],{type:'text/calendar'})),a=document.createElement('a');a.href=u;a.download='event.ics';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)});
 document.addEventListener('click',e=>{const c=e.target.closest('[data-clamp]');if(c&&!e.target.closest('a'))c.classList.toggle('open')});
+document.addEventListener('click',e=>{const t=e.target.closest('[data-evtoggle]');if(!t)return;const id=t.dataset.evtoggle,card=t.closest('article'),m=card&&card.querySelector('.evmore');if(!m)return;
+  const open=m.hidden;m.hidden=!open;if(open)OPENEV.add(id);else OPENEV.delete(id);t.textContent=open?'Hide details':'Details';t.setAttribute('aria-expanded',open)});
 // Links from other pages: /#signin opens sign-in, /#join opens sign-up (when signed out).
 function routeAuth(){const h=location.hash;if(h!=='#signin'&&h!=='#join')return;history.replaceState(null,'',location.pathname+location.search);if(!me)setTimeout(()=>openAuth(h==='#signin'?'in':'up'),0)}
 window.addEventListener('hashchange',routeAuth);
