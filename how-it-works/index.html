@@ -46,9 +46,28 @@ svg.i{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 @keyframes fnp{0%,28%{background:#0a5cff;border-color:#0a5cff;color:#fff;transform:scale(1.12)}34%,100%{background:var(--bg);border-color:var(--rule);color:var(--mute);transform:scale(1)}}
 @media(prefers-reduced-motion:reduce){.fn .sic{animation:none;background:#e8f0ff;border-color:#0a5cff;color:#0a5cff}}
 @media(max-width:560px){.flow{grid-template-columns:repeat(2,1fr);row-gap:18px}.flow::before{display:none}}
+</style><style>
+.scope{background:var(--bg);border:1px solid var(--rule);border-left:4px solid #0a5cff;border-radius:10px;padding:12px 16px;margin:16px 0;font-size:16px}
+.dayof{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:28px;align-items:center;margin:26px 0 6px;padding:22px;background:var(--bg);border:1px solid var(--rule);border-radius:18px}
+.dayof h3{font:800 22px Figtree,sans-serif;margin:0 0 2px}
+.dl{list-style:none;padding:0;margin:12px 0;display:grid;gap:10px}.dl li{display:flex;gap:12px;align-items:center;font-weight:600}
+.dl .sic{width:36px;height:36px;flex:none;border-radius:10px;margin:0}.dl .sic svg{width:20px;height:20px}
+.sheetwrap{margin:0;justify-self:center;width:100%;max-width:360px}
+.sheet{background:#fff;color:#0b1e4a;border:1px solid #d8dfec;border-radius:6px;box-shadow:0 18px 40px rgba(16,24,40,.18);padding:16px;transform:rotate(1.5deg);font:11px/1.35 Inter,system-ui,sans-serif}
+.sheet small{display:block;color:#5d6b82;font-size:10px}.sheet b{font-size:15px;display:block}
+.sh-top{display:flex;justify-content:space-between;gap:10px;border-bottom:2px solid #0b1e4a;padding-bottom:8px}
+.qrm{width:46px;height:46px;flex:none;background:conic-gradient(#0b1e4a 25%,#fff 0 50%,#0b1e4a 0 75%,#fff 0) 0 0/9px 9px;border:3px solid #fff;outline:2px solid #0b1e4a}
+.sh-sum{display:flex;gap:12px;margin:8px 0;font-size:10px}.sh-sum b{display:inline;font-size:13px}
+.sheet h4{font-size:11px;margin:10px 0 4px;border-bottom:1px solid #c9d3e6;padding-bottom:2px}
+.sheet table{width:100%;border-collapse:collapse}.sheet th,.sheet td{border:1px solid #d5dcea;padding:3px 5px;text-align:left;font-size:10px}.sheet th{background:#eef2f8}
+.sheet td:last-child{width:26px}.sheet i{display:block;width:11px;height:11px;border:1.5px solid #0b1e4a;border-radius:2px;margin:auto}
+.sheet .ok{color:#0a7a3d;font-weight:700}.sheet .wt2{color:#8a4b00}
+.ck{display:grid;gap:4px;font-size:10px}.ck span{display:flex;gap:6px;align-items:center}.ck i{margin:0}
+.sheetwrap figcaption{text-align:center;color:var(--mute);font-size:13px;margin-top:12px}
+@media(max-width:700px){.dayof{grid-template-columns:1fr;padding:16px}}
 </style></head>
 <body>
-<header><a href="/"><img src="/icon.svg?v=202612192148" alt="" width="32" height="32"><span class="hn">Hometown Match<small>Fundraising Powered by Your Community</small></span></a></header>
+<header><a href="/"><img src="/icon.svg?v=202612192152" alt="" width="32" height="32"><span class="hn">Hometown Match<small>Fundraising Powered by Your Community</small></span></a></header>
 <main>
 <h1>How it works</h1>
 <p class="meta">Free for everyone. Pick your role.</p>
@@ -65,6 +84,30 @@ svg.i{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 <section class="role" id="organizers"><h2>Run a fundraiser</h2>
 <p class="lead">Schools, teams, clubs and fire companies.</p>
 <div class="steps"><div class="st"><span class="sic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/></svg></span><b>Set up your page</b><small>Logo, story, link</small></div><div class="st"><span class="sic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg></span><b>Post a need</b><small>Baskets, food, sponsors, jobs</small></div><div class="st"><span class="sic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3 10 14M21 3l-7 18-4-7-7-4z"/></svg></span><b>Invite people</b><small>Businesses and families</small></div><div class="st"><span class="sic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></span><b>Thank everyone</b><small>Email or mailed card</small></div></div>
+<p class="scope"><b>What we do and don’t do.</b> Hometown Match helps you find gifts, sponsors and volunteers. It doesn’t sell tickets or collect money for your event. You handle that your usual way.</p>
+
+<div class="dayof">
+<div class="dtext"><h3>Your day-of sheet</h3>
+<p class="lead">One page with everything for the night.</p>
+<ul class="dl"><li><span class="sic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg></span>Who is bringing what, with contacts</li>
+<li><span class="sic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14a5 5 0 0 1 4 6"/></svg></span>Volunteers and their phone numbers</li>
+<li><span class="sic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></span>A thank-you list to read aloud</li>
+<li><span class="sic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7"/></svg></span>A checklist and room for notes</li></ul>
+<p class="cost">Tap <b>Print day-of sheet</b> on any fundraiser. Print it or save it as a PDF.</p></div>
+<figure class="sheetwrap" aria-label="Example day-of sheet"><div class="sheet" aria-hidden="true">
+<div class="sh-top"><div><small>Warrington Little League</small><b>Spring Basket Bingo</b><small>Sat, Apr 11 · 6:00 PM · Fire hall</small></div><div class="qrm"></div></div>
+<div class="sh-sum"><span><b>12</b> pledges</span><span><b>9</b> received</span><span><b>6</b> jobs filled</span></div>
+<h4>Gifts and sponsors</h4>
+<table><tr><th>Business</th><th>Gift</th><th>Status</th><th></th></tr>
+<tr><td>Main Street Bakery</td><td>Gift basket</td><td class="ok">Received</td><td><i></i></td></tr>
+<tr><td>Corner Hardware</td><td>$50 gift card</td><td class="ok">Received</td><td><i></i></td></tr>
+<tr><td>Pizza Palace</td><td>4 pizzas</td><td class="wt2">Waiting</td><td><i></i></td></tr></table>
+<h4>Volunteer jobs</h4>
+<table><tr><td>Check people in</td><td>5:30</td><td>Garcia family · 555-0142</td><td><i></i></td></tr>
+<tr><td>Call numbers</td><td>7:00</td><td>Open spot</td><td><i></i></td></tr></table>
+<h4>Checklist</h4><div class="ck"><span><i></i>Set up tables and banners</span><span><i></i>Label every basket</span><span><i></i>Thank sponsors out loud</span></div>
+</div><figcaption>Example. Yours fills in from your fundraiser.</figcaption></figure>
+</div>
 <p class="cost"><span class="pill">Free to post</span> Mailed thank-you cards are optional.</p>
 <div class="cta"><a class="btn" href="/#signup-organizer">Create an organizer account</a><a class="btn o" href="/#fundraisers">See fundraisers first</a></div></section>
 
