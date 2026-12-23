@@ -889,11 +889,17 @@ function approvalNote(){
 const PEND_KINDS=[['organizer','Organizers invited','haven’t created their account yet'],['co-organizer','Co-organizers invited','haven’t joined their team yet'],
   ['business','Businesses invited','haven’t joined yet'],['business on site','Businesses asked to support','haven’t pledged yet'],['gift invite','Businesses thanked for an offline gift','haven’t joined yet'],['family','Families invited','haven’t joined yet'],['family request','Families asking to join','waiting for the organizer to approve']];
 const pendAgo=d=>{const n=Math.floor((Date.now()-new Date(d))/864e5);return n<1?'today':n===1?'1 day ago':n+' days ago'};
+const REM_CAP=5;
 function pendGroups(list,org){const px=org?'data-opend':'data-pend';
-  return PEND_KINDS.map(([kind,title,sub])=>{const rows=list.filter(r=>r.kind===kind);if(!rows.length)return '';
+  const remOf=(kind,r)=>org?(r.reminders?{n:r.reminders,last_sent:r.last_sent}:null):REMS[kind+'|'+r.id];
+  const rowHtml=(r,kind,tag)=>{const rm=remOf(kind,r);
+    return `<div class="req"><b>${esc(r.name||r.email)}</b><span class="note">${tag?esc(tag)+' · ':''}${r.name&&r.email?esc(r.email)+' · ':''}${r.org?esc(r.org)+' · ':''}${(kind==='business'||kind==='gift invite')&&r.detail?'for '+esc(r.detail)+' · ':''}${kind==='family request'&&r.detail?esc(r.detail)+' · ':''}${r.invited_by?'by '+esc(r.invited_by)+' · ':''}${esc(pendAgo(r.created_at))}</span>${r.id&&kind!=='family request'?`<span class="note rem">${rm?'reminded '+rm.n+'× · last '+esc(pendAgo(rm.last_sent)):'no reminders yet'}</span><button type="button" class="ghost small" ${px}remind="${esc(kind)}|${esc(r.id)}">Remind</button>`:''}${r.id?`<button type="button" class="ghost small" ${px}rm="${esc(kind)}|${esc(r.id)}">Remove</button>`:''}</div>`};
+  const used=r=>!org&&r.id&&r.kind!=='family request'&&(REMS[r.kind+'|'+r.id]?.n||0)>=REM_CAP;
+  const stuck=list.filter(used);
+  const bucket=stuck.length?`<details class="pendgrp" open><summary><b>Reminders used up</b> <span class="dstat">${stuck.length}</span> <span class="note">${REM_CAP} automatic reminders sent. Send one by hand or remove.</span></summary>${stuck.map(r=>rowHtml(r,r.kind,(PEND_KINDS.find(k=>k[0]===r.kind)||[])[1])).join('')}</details>`:'';
+  return bucket+PEND_KINDS.map(([kind,title,sub])=>{const rows=list.filter(r=>r.kind===kind&&!used(r));if(!rows.length)return '';
     return `<details class="pendgrp"${rows.length<=5?' open':''}><summary><b>${esc(title)}</b> <span class="dstat">${rows.length}</span> <span class="note">${esc(sub)}</span></summary>
-      ${rows.map(r=>{const rm=org?(r.reminders?{n:r.reminders,last_sent:r.last_sent}:null):REMS[kind+'|'+r.id];
-        return `<div class="req"><b>${esc(r.name||r.email)}</b><span class="note">${r.name&&r.email?esc(r.email)+' · ':''}${r.org?esc(r.org)+' · ':''}${(kind==='business'||kind==='gift invite')&&r.detail?'for '+esc(r.detail)+' · ':''}${kind==='family request'&&r.detail?esc(r.detail)+' · ':''}${r.invited_by?'by '+esc(r.invited_by)+' · ':''}${esc(pendAgo(r.created_at))}</span>${r.id&&kind!=='family request'?`<span class="note rem">${rm?'reminded '+rm.n+'× · last '+esc(pendAgo(rm.last_sent)):'no reminders yet'}</span><button type="button" class="ghost small" ${px}remind="${esc(kind)}|${esc(r.id)}">Remind</button>`:''}${r.id?`<button type="button" class="ghost small" ${px}rm="${esc(kind)}|${esc(r.id)}">Remove</button>`:''}</div>`}).join('')}</details>`}).join('')}
+      ${rows.map(r=>rowHtml(r,kind)).join('')}</details>`}).join('')}
 function orgPendCard(){if(!ORGPEND.length)return '';const k='org:pend';
   return `<div class="drow" style="margin-bottom:12px"><div class="dtop">${collBtn(k)}<div><h3>Pending invitations</h3><div class="dmeta">People you invited who haven’t joined or pledged yet. Send a reminder or remove them.</div></div><span class="dstat" style="background:#fff1d6;color:#8a4b00">${ORGPEND.length} pending</span></div>
     <div data-collbody="${k}"${isColl(k)?' hidden':''}>${pendGroups(ORGPEND,true)}</div></div>`}
@@ -1698,7 +1704,7 @@ function squareTestCard(){if(!IS_ADMIN)return '';if(SQP===null){SQP=false;sb.fro
   return `<div class="drow"><div class="dtop">${collBtn(k)}<div><h3>Square payments</h3><div class="dmeta">Payments made on the site. Refunds are done in your Square Dashboard. The $1 test button charges a real card while Square is live.</div></div><button type="button" class="btn outline small" data-sqpay="test" data-sqfor="">Test · $1</button></div>
     <div data-collbody="${k}"${isColl(k)?' hidden':''}>${SQP===false?'<div class="note2">Loading…</div>':ps.map(row).join('')||'<div class="note2">No payments yet.</div>'}</div></div>`}
 
-// ── Admin: send a reminder for a pending invite (automatic ones go out every 48 hours, up to 3) ──
+// ── Admin: send a reminder for a pending invite (automatic ones go out every 48 hours, up to 5, then the person moves to the Reminders used up bucket) ──
 let REMS={};
 document.addEventListener('click',async e=>{const t=e.target.closest('[data-pendremind]');if(!t)return;const [kind,id]=t.dataset.pendremind.split('|');
   t.disabled=true;const {data,error}=await sb.rpc('admin_remind_invite',{p_kind:kind,p_id:id});t.disabled=false;
