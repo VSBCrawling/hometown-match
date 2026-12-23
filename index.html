@@ -20,13 +20,13 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192">
-<link rel="icon" href="icon.svg?v=202612230401" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon-192.png?v=202612230401">
+<link rel="icon" href="icon.svg?v=202612230409" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png?v=202612230409">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Hometown Match">
 <link rel="preload" as="image" href="main-street.webp" type="image/webp" media="(min-width:761px)"><link rel="preload" as="image" href="main-street-800.webp" type="image/webp" media="(max-width:760px)">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Figtree:wght@600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Poppins:wght@600&family=Figtree:wght@600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 /* VOICE everyday, civic and warm
    IDEA a community noticeboard: causes and their events on one side, local businesses on the other, a line joining them, and a thank-you wall for those who give
@@ -529,32 +529,40 @@ body{background:var(--bg)}
 @media(max-width:400px){.logo small{max-width:116px}.logo span{font-size:16px}}
 @media(max-width:600px){.navin{gap:8px}.authbar .btn{padding:12px 14px}}
 @media(max-width:340px){.logo small{display:none}.logo{gap:8px}.logo span{font-size:15px}.navin{gap:6px}.authbar .btn{padding:10px 10px;font-size:14px}}
+/* friendlier headings and warmer accents */
+:root{--warm:#d9480f;--warm-soft:#fdeadd}
+h1,h2,h3,h4,.logo span,.statcard b{font-family:Poppins,Figtree,system-ui,sans-serif;font-weight:600}
+.hero h1{letter-spacing:-.015em;max-width:16ch;line-height:1.1;text-wrap:balance}
+.hero .btn.primary{background:var(--warm)}.hero .btn.primary:hover{background:#b83c08;box-shadow:0 6px 16px rgba(217,72,15,.3)}
+.statcard.strip b{color:var(--warm)}
+.num{background:var(--warm-soft);color:var(--warm)}
+.tybadge b{background:var(--warm)!important}
 </style>
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","name":"Hometown Match","url":"https://hometownmatch.org/"},{"@type":"Organization","name":"Hometown Match","url":"https://hometownmatch.org/","logo":"https://hometownmatch.org/icon-512.png","description":"Local fundraising for schools, sports teams, fire departments and charities. Connect your cause with local businesses and volunteer families."}]}</script>
 </head>
 <body>
 <header class="nav"><div class="navin">
-  <a class="logo" href="#top"><img src="icon.svg?v=202612230401" alt="" width="36" height="36"><span>Hometown Match<small>Fundraising Powered by Your Community</small></span></a>
+  <a class="logo" href="#top"><img src="icon.svg?v=202612230409" alt="" width="36" height="36"><span>Hometown Match<small>Fundraising Powered by Your Community</small></span></a>
   <button type="button" class="menubtn" id="menuBtn" aria-expanded="false" aria-controls="navLinks" aria-label="Menu"><span></span><span></span><span></span></button>
-  <nav class="links" id="navLinks" aria-label="Sections"><a href="/how-it-works/">How it works</a><a href="#fundraisers">Fundraisers</a><a href="#sponsorships">Sponsorships</a><a href="#supporters">Thank-you wall</a><a href="#find">Find</a><a href="#board">Hometown help needed</a><a href="#about">About</a></nav>
+  <nav class="links" id="navLinks" aria-label="Sections"><a href="/how-it-works/">How it works</a><a href="#fundraisers">Fundraisers</a><a href="#supporters">Thank-you wall</a><a href="#about">About</a></nav>
   <div class="authbar" id="authbar"></div>
 </div></header>
 
 <section class="hero" id="top"><div class="wrap heroin">
   <div class="herotext">
     <a class="tybadge" href="/thank-you-cards/" data-for="guest organizer"><b>New</b><span>We mail real thank-you cards to every business that gives</span></a>
-    <h1>People helping people through fundraising</h1>
-    <p class="lede">Post a fundraiser. Give a gift. Sign up to volunteer.</p>
-    <div class="cta"><button class="btn primary" data-open="event" data-for="guest organizer">Post a fundraiser</button><a class="btn primary" href="#invites" data-for="business">Your invitations</a><a class="btn primary" href="#volunteering" data-for="family">Your volunteering</a><a class="btn light" href="#fundraisers">See fundraisers</a><a class="btn light" href="#alerts" data-for="guest business">Business? Get alerts</a></div>
+    <h1>Where neighbors show up for each other</h1>
+    <p class="lede">Connecting local fundraisers with neighbors and businesses ready to lend a hand.</p>
+    <div class="cta"><button class="btn primary" data-open="event" data-for="guest organizer">Start a fundraiser</button><a class="btn primary" href="#invites" data-for="business">Your invitations</a><a class="btn primary" href="#volunteering" data-for="family">Your volunteering</a><a class="btn light" href="#fundraisers">Explore fundraisers</a><a class="btn light" href="#alerts" data-for="guest business">Help as a business</a></div>
   </div>
 </div></section>
 
 <div class="statwrap" id="statwrap"><div class="wrap">
   <div class="statcard strip" aria-label="Board totals">
     <div class="stat"><b id="fEvents">0</b><span>Upcoming fundraisers</span></div>
-    <div class="stat"><b id="fNeeds">0</b><span>Hometown help needed</span></div>
+    <div class="stat"><b id="fNeeds">0</b><span>Local requests for help</span></div>
     <div class="stat"><b id="fOffers">0</b><span>Businesses giving</span></div>
-    <div class="stat"><b id="fPledged">0</b><span>Gifts pledged so far</span></div>
+    <div class="stat"><b id="fPledged">0</b><span>Gifts pledged</span></div>
   </div>
 </div></div>
 
@@ -668,9 +676,9 @@ body{background:var(--bg)}
 
 <section class="band steps"><div class="wrap">
   <ol class="how">
-    <li><span class="num">1</span><div><h3>Organizers post</h3><p>Wish list, volunteer jobs and a printable day-of sheet.</p></div></li>
-    <li><span class="num">2</span><div><h3>Businesses pledge</h3><p>Baskets, food, a venue or a sponsorship.</p></div></li>
-    <li><span class="num">3</span><div><h3>Everyone is thanked</h3><p>Trophies, the thank-you wall and <a href="/thank-you-cards/">mailed cards</a>.</p></div></li>
+    <li><span class="num">1</span><div><h3>Share your cause</h3><p>Create a fundraiser and tell your community what you need.</p></div></li>
+    <li><span class="num">2</span><div><h3>Neighbors and businesses help</h3><p>Local supporters give gifts, services, sponsorships or their time.</p></div></li>
+    <li><span class="num">3</span><div><h3>Everyone gets recognized</h3><p>Public thank-yous, a thank-you wall and <a href="/thank-you-cards/">personalized cards</a>.</p></div></li>
   </ol>
 </div></section>
 
@@ -818,13 +826,14 @@ body{background:var(--bg)}
 <div class="overlay" id="bizView" hidden role="dialog" aria-modal="true" aria-labelledby="bizTitle"><div class="sheet" id="bizSheet"></div></div>
 
 <footer class="footer"><div class="wrap footin">
-  <div class="logo"><img src="icon.svg?v=202612230401" alt="" width="36" height="36"><span>Hometown Match<small>Fundraising Powered by Your Community</small></span></div>
+  <div class="logo"><img src="icon.svg?v=202612230409" alt="" width="36" height="36"><span>Hometown Match<small>Fundraising Powered by Your Community</small></span></div>
   <p>People helping people through fundraising.</p>
   <p class="small">Sponsorships and donations are arranged directly between businesses and organizers. To report a post, use its Report button.</p>
+  <p class="small">Explore: <a href="#sponsorships" style="color:#c9d4ec">Sponsorships</a> · <a href="#find" style="color:#c9d4ec">Find an organization</a> · <a href="#board" style="color:#c9d4ec">Hometown help needed</a></p>
   <p class="small"><a href="/how-it-works/" style="color:#c9d4ec">How it works</a> · <a href="/for-businesses/" style="color:#c9d4ec">For businesses</a> · <a href="/thank-you-cards/" style="color:#c9d4ec">Thank-you cards</a> · <a href="/privacy/" style="color:#c9d4ec">Privacy Policy</a> · <a href="/terms/" style="color:#c9d4ec">Terms of Use</a> · <a href="mailto:hello@hometownmatch.org" style="color:#c9d4ec">hello@hometownmatch.org</a></p>
 </div></footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="config.js?v=202612230401"></script>
-<script src="app.js?v=202612230401"></script>
+<script src="config.js?v=202612230409"></script>
+<script src="app.js?v=202612230409"></script>
 </body>
 </html>

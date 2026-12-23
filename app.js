@@ -296,7 +296,7 @@ async function loadAll(){
     rows={listings:L,pledges:P,confirmations:C,contacts:K,memberships:M,signups:S};
     try{DEC=Object.fromEntries((await q(sb.from('pledge_decisions').select('pledge_id,status').limit(5000))).map(d=>[d.pledge_id,d.status]))}catch{DEC={}}
     shiftN_=Object.fromEntries(N.map(r=>[r.listing_id+'|'+r.shift_id,+r.n]));
-    rebuild();status(signed?'':'Browsing as a guest. Sign in to post, pledge or volunteer.');
+    rebuild();status('');
     if(!document.activeElement?.closest?.('[data-pform],[data-jform],[data-giftfor],[data-mailfor],[data-gaddrfor],[data-crqfor]'))render();
     try{INV=signed?await q(sb.from('invitations').select('*').limit(2000)):[]}catch{INV=[]}
     try{FI=signed&&myRole==='organizer'?await q(sb.from('family_invites').select('*').limit(2000)):[]}catch{FI=[]}
