@@ -31,7 +31,7 @@ begin
     h := h || '<p style="font-size:16px">Thanks for joining Hometown Match! Local schools, teams and charities post what they need, and you choose how to help. Here''s how to get started:</p>'
       || public.welcome_step(1, 'Turn on alerts', 'Pick your town, what you like to give (gift baskets, food, a venue, sponsorships) and your usual gift. When a matching fundraiser is posted, you get an email and can offer help in one tap.', 'Set up alerts', p_site || '#alerts', btn)
       || public.welcome_step(2, 'Create your business profile', 'Add your logo, a short "about us", your website and hours. It shows on the thank-you wall so the community knows who''s giving back.', 'Edit your profile', p_site || '#invites', btn)
-      || public.welcome_step(3, 'Give and get thanked', 'Offer a gift, the organizer confirms it, and your business is featured on the thank-you wall. As your gifts add up you earn trophies, from Helping Hand to Hometown Hero.', 'See fundraisers', p_site || '#fundraisers', btn);
+      || public.welcome_step(3, 'Give and get thanked', 'Offer a gift, the organizer confirms it, and your business is featured on the thank-you wall. As your gifts add up you earn trophies, from Helping Hand to Community Hero.', 'See fundraisers', p_site || '#fundraisers', btn);
   elsif p_role = 'family' then
     h := h || '<p style="font-size:16px">Welcome to Hometown Match! It''s where your school, team or club organizes its fundraisers. Here''s how to pitch in:</p>'
       || public.welcome_step(1, 'Join your organization', 'Find your school, team or club and ask to join. An organizer approves you, usually within a day or two.', 'Find your organization', p_site || '#find', btn)

@@ -694,7 +694,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
 
 // ── Trophies and free advertising ───────────────────────────────────────────
 const TROPHIES=[
-  {key:'hero',name:'Hometown Hero',min:10,color:'#0a5cff',perk:'First spot on the home page and the biggest ad on the wall'},
+  {key:'hero',name:'Community Hero',min:10,color:'#0a5cff',perk:'First spot on the home page and the biggest ad on the wall'},
   {key:'champion',name:'Champion',min:6,color:'#d99a00',perk:'Featured on the home page and a large ad on the wall'},
   {key:'neighbor',name:'Good Neighbor',min:3,color:'#8a96a8',perk:'An ad with your tagline and website on the wall'},
   {key:'helper',name:'Helping Hand',min:1,color:'#b8733a',perk:'Your name on the thank-you wall'}];
@@ -1335,7 +1335,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-open
   if(error){t.disabled=false;status('Couldn’t do that: '+friendly(error.message));return}
   if(rem){if(r){r.reminders=(r.reminders||0)+1;r.last_sent=new Date().toISOString()}renderOrgCard();status(data?'Reminder sent.':'That invitation was already answered or removed.');if(!data)loadAll();return}
   ORGPEND=ORGPEND.filter(x=>x.id!==id);renderOrgCard();status('Removed.');loadAll()});
-// ── Admin: Hometown users list, grouped by account type ──────────────────────────────
+// ── Admin: Site users list, grouped by account type ──────────────────────────────
 const USER_GROUPS=[['organizer','Organizers'],['business','Businesses'],['family','Families / volunteers'],['','No type chosen yet']];
 function userRows(list){const d=x=>x?new Date(x).toLocaleDateString():'never';
   return list.map(u=>`<div class="req urow"><div class="umain"><b>${esc(u.name||u.email)}</b>${HID[u.id]?' <span class="tag x" title="'+esc(HID[u.id].reason||'')+'">Hidden</span>':''}${u.is_admin?' <span class="rolechip admin">Admin</span>':''}${u.role==='organizer'&&u.approval&&u.approval!=='approved'?` <span class="tag ${u.approval==='declined'?'x':'amb'}">${u.approval==='declined'?'Declined':'Waiting for approval'}</span>`:''}${u.confirmed===false?' <span class="tag amb">Email not confirmed</span>':''}
@@ -1348,7 +1348,7 @@ function peopleBody(){const q=userQ.trim().toLowerCase(),hit=u=>!q||[u.email,u.n
     return `<details class="pendgrp"${q||rs.length<=8?' open':''}><summary><b>${esc(t)}</b> <span class="dstat">${rs.length}</span></summary>${userRows(rs)}</details>`}).join('');
   return g||`<div class="note2">${q?'No one matches “'+esc(userQ)+'”.':'No accounts yet.'}</div>`}
 function peopleCard(){const k='adm:people',n=r=>USERS.filter(u=>(u.role||'')===r).length;
-  return `<div class="drow"><div class="dtop">${collBtn(k)}<div><h3>Hometown users</h3><div class="dmeta">Every account on Hometown Match, by type. Change someone’s type if they picked the wrong one when signing up.</div></div><span class="dstat">${USERS.length} accounts</span></div>
+  return `<div class="drow"><div class="dtop">${collBtn(k)}<div><h3>Site users</h3><div class="dmeta">Every account on Hometown Match, by type. Change someone’s type if they picked the wrong one when signing up.</div></div><span class="dstat">${USERS.length} accounts</span></div>
     <div data-collbody="${k}"${isColl(k)?' hidden':''}><div class="ustats">${[['organizer','organizer','organizers'],['business','business','businesses'],['family','family','families']].map(([r,s,pl])=>`<span class="dstat">${n(r)} ${n(r)===1?s:pl}</span>`).join('')}</div>
     <input type="search" class="usearch" data-usearch placeholder="Search by name, email or organization" value="${esc(userQ)}" aria-label="Search users"><div data-ubody>${peopleBody()}</div></div></div>`}
 document.addEventListener('input',e=>{const s=e.target.closest&&e.target.closest('[data-usearch]');if(!s)return;userQ=s.value;const b=document.querySelector('[data-ubody]');if(b)b.innerHTML=peopleBody()});
@@ -1715,7 +1715,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-pend
 // ── Admin: tabs and a "needs your attention" list so the page isn't one long scroll ──
 let ADMTAB='overview';try{ADMTAB=localStorage.getItem('hm-admtab')||'overview'}catch{}
 const ADM_TABS=[['overview','Overview'],['people','People & organizations'],['money','Orders & payments'],['invites','Invites']];
-const ADM_SEC={'Reported posts':'overview','Fundraisers':'overview','Organizers':'people','Hometown users':'people','Organizations':'people','Thank-you card orders':'money','Square payments':'money','Pending invitations':'invites','Add an organizer':'invites'};
+const ADM_SEC={'Reported posts':'overview','Fundraisers':'overview','Organizers':'people','Site users':'people','Organizations':'people','Thank-you card orders':'money','Square payments':'money','Pending invitations':'invites','Add an organizer':'invites'};
 function admTodo(){const co=Object.values(CO||{}),cs=Object.values(CSVP||{});
   return [[ADM.filter(o=>o.status==='pending').length,'organizer','organizers','waiting for approval','people'],
     [REPORTS.length,'reported post','reported posts','to review','overview'],

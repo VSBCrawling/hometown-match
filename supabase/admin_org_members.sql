@@ -1,4 +1,4 @@
--- Hometown Match: admins add people to an organization (or take them off), from Admin > Hometown users.
+-- Hometown Match: admins add people to an organization (or take them off), from Admin > Site users.
 --   Co-organizer: can run the organization's fundraisers (account type becomes Organizer, approved).
 --   Volunteer family: approved straight away, can sign up for volunteer jobs.
 -- Run AFTER multi_org.sql, co_organizers.sql, families.sql and admin_users.sql. Safe to run again.

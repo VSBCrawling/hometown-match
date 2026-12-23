@@ -168,9 +168,9 @@ Organizers create their organization's public page from the dashboard (**Create 
 
 Setup: run `supabase/org_pages.sql` after `organizer_approval.sql`.
 
-## Hometown users (admin page)
+## Site users (admin page)
 
-Run `supabase/admin_users.sql` after `organizer_org.sql`. The admin page then has a **Hometown users** card listing every account grouped by type (Organizers, Businesses, Families / volunteers, No type chosen yet) with their email, organizations, invite, approval, when they joined and last signed in, and a search box. Use the type menu and **Save** to change an account's type; changing someone to Organizer also approves them and connects any organizer invite for their email.
+Run `supabase/admin_users.sql` after `organizer_org.sql`. The admin page then has a **Site users** card listing every account grouped by type (Organizers, Businesses, Families / volunteers, No type chosen yet) with their email, organizations, invite, approval, when they joined and last signed in, and a search box. Use the type menu and **Save** to change an account's type; changing someone to Organizer also approves them and connects any organizer invite for their email.
 
 ## Organizers added with an organization name
 
@@ -247,7 +247,7 @@ Fundraisers here collect items (gift baskets, gift cards, food, a venue, cash gi
 
 - Fundraiser cards show progress by wish-list items ("14 of 20 wish-list items pledged") instead of a dollar goal, and the post form no longer asks for a goal.
 - The home page shows **Gifts pledged so far** (a count).
-- Trophies are earned by the number of confirmed gifts: Helping Hand (1), Good Neighbor (3+), Champion (6+), Hometown Hero (10+).
+- Trophies are earned by the number of confirmed gifts: Helping Hand (1), Good Neighbor (3+), Champion (6+), Community Hero (10+).
 - A gift's value is optional. Only the fundraiser's organizers (and the business itself) see it. Sponsorship package prices still show, since that's what a business is choosing.
 
 ## Organizer dashboard page
@@ -298,7 +298,7 @@ Run `supabase/card_orders.sql` after `mailing.sql`.
 
 ## Admin: hide or remove accounts and organizations
 
-Run `supabase/admin_moderation.sql` (installed). On the Admin page, every account in **Hometown users** and every organization in **Organizations** has:
+Run `supabase/admin_moderation.sql` (installed). On the Admin page, every account in **Site users** and every organization in **Organizations** has:
 - **Hide**: takes it off the site (profile, fundraisers, offers, pledges) and blocks posting, pledging and signing up. Nothing is deleted; **Restore** brings it back.
 - **Remove**: permanent. You type the name to confirm. An account takes everything it owns with it; an organization removes its page, fundraisers, team and families but keeps the chair's account. Admins get an email record.
 
@@ -337,7 +337,7 @@ Organizers pay on the site for the mailing list ($25) and for mailed letters. Fi
 - Webhook URL: `https://lrnxhfgtumqhgzgjpagw.supabase.co/functions/v1/square-webhook`. Payments are logged in the `square_payments` table. Admins can still mark things paid by hand.
 
 ## Admin: add people to an organization
-Admin > Hometown users > **Organizations** on any account shows what they belong to, lets you add them to any organization as a **co-organizer** (their account becomes an approved Organizer) or a **volunteer family** (approved right away), and remove them. They get an email. File: `supabase/admin_org_members.sql`.
+Admin > Site users > **Organizations** on any account shows what they belong to, lets you add them to any organization as a **co-organizer** (their account becomes an approved Organizer) or a **volunteer family** (approved right away), and remove them. They get an email. File: `supabase/admin_org_members.sql`.
 The Admin page also has **Square checkout test** ($1) to check Square end to end.
 
 ## Invite reminders
