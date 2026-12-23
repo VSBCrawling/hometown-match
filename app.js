@@ -535,7 +535,7 @@ function checklistHtml(mine,fm,FIa){let off=false;try{off=localStorage.getItem('
   const st=[[!!p,'Create your organization page','Your own link to share, with your logo and story.','data-editorg="1"','Create page'],
     [!!(p&&p.logo_url),'Add your logo','Businesses trust a page that looks like a real organization.','data-editorg="1"','Add logo'],
     [mine.length>0,'Post your first fundraiser','List what you need and the volunteer jobs.','data-open="event"','Post it'],
-    [INV.some(i=>ids.has(i.listing_id))||PL.some(x=>ids.has(x.listingId))||ORGPEND.some(r=>/business|gift/.test(r.kind)),'Invite local businesses','Email the businesses you know. They give in a few taps.',(mine[0]?'data-goinvite="'+esc(mine[0].id)+'"':'data-open="event"'),'Invite'],
+    [INV.some(i=>ids.has(i.listing_id))||PL.some(x=>ids.has(x.listingId))||orgPendNow().some(r=>/business|gift/.test(r.kind)),'Invite local businesses','Email the businesses you know. They give in a few taps.',(mine[0]?'data-goinvite="'+esc(mine[0].id)+'"':'data-open="event"'),'Invite'],
     [fm.length>0||FIa.length>0,'Invite your families','Families sign up for volunteer jobs.','data-sendfam-go="1"','Invite families']];
   const done=st.filter(x=>x[0]).length;if(done===st.length)return '';
   const next=st.findIndex(x=>!x[0]);
@@ -900,9 +900,10 @@ function pendGroups(list,org){const px=org?'data-opend':'data-pend';
   return bucket+PEND_KINDS.map(([kind,title,sub])=>{const rows=list.filter(r=>r.kind===kind&&!used(r));if(!rows.length)return '';
     return `<details class="pendgrp"${rows.length<=5?' open':''}><summary><b>${esc(title)}</b> <span class="dstat">${rows.length}</span> <span class="note">${esc(sub)}</span></summary>
       ${rows.map(r=>rowHtml(r,kind)).join('')}</details>`}).join('')}
-function orgPendCard(){if(!ORGPEND.length)return '';const k='org:pend';
-  return `<div class="drow" style="margin-bottom:12px"><div class="dtop">${collBtn(k)}<div><h3>Pending invitations</h3><div class="dmeta">People you invited who haven’t joined or pledged yet. Send a reminder or remove them.</div></div><span class="dstat" style="background:#fff1d6;color:#8a4b00">${ORGPEND.length} pending</span></div>
-    <div data-collbody="${k}"${isColl(k)?' hidden':''}>${pendGroups(ORGPEND,true)}</div></div>`}
+const orgPendNow=()=>ORGPEND.filter(r=>r.owner===(ACT||me));
+function orgPendCard(){const OP=orgPendNow();if(!OP.length)return '';const k='org:pend';
+  return `<div class="drow" style="margin-bottom:12px"><div class="dtop">${collBtn(k)}<div><h3>Pending invitations</h3><div class="dmeta">People you invited who haven’t joined or pledged yet. Send a reminder or remove them.</div></div><span class="dstat" style="background:#fff1d6;color:#8a4b00">${OP.length} pending</span></div>
+    <div data-collbody="${k}"${isColl(k)?' hidden':''}>${pendGroups(OP,true)}</div></div>`}
 function pendingCard(){const k='adm:pend',groups=pendGroups(PEND,false);
   return `<div class="drow"><div class="dtop">${collBtn(k)}<div><h3>Pending invitations</h3><div class="dmeta">Everyone invited who hasn’t joined yet, across all organizations, and families waiting for an organizer’s answer.</div></div>${PEND.length?`<span class="dstat" style="background:#fff1d6;color:#8a4b00">${PEND.length} pending</span>`:''}</div>
     <div data-collbody="${k}"${isColl(k)?' hidden':''}>${PEND_ERR?`<div class="note2" style="color:#b42318">Couldn’t load the pending list: ${esc(PEND_ERR)}. Run supabase/admin_invites.sql, then supabase/multi_org.sql, in Supabase.</div>`:''}${groups||(PEND_ERR?'':'<div class="note2">Nothing pending. ✓</div>')}</div></div>`}
