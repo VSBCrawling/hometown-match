@@ -58,3 +58,17 @@ begin
 end $$;
 revoke all on function public.admin_set_role(uuid, text) from public, anon;
 grant execute on function public.admin_set_role(uuid, text) to authenticated;
+
+-- Admin: fix the name shown for an account (sign-up name and profile).
+create or replace function public.admin_set_user_name(p_user uuid, p_name text) returns boolean
+language plpgsql security definer set search_path = public, auth as $$
+declare n text := nullif(trim(p_name), '');
+begin
+  if not public.is_admin() then raise exception 'Admins only'; end if;
+  if n is null or length(n) > 80 then raise exception 'Enter a name up to 80 characters'; end if;
+  update auth.users set raw_user_meta_data = jsonb_set(coalesce(raw_user_meta_data, '{}'), '{name}', to_jsonb(n)) where id = p_user;
+  update profiles set name = n where id = p_user;
+  return found;
+end $$;
+revoke all on function public.admin_set_user_name(uuid, text) from public, anon;
+grant execute on function public.admin_set_user_name(uuid, text) to authenticated;
