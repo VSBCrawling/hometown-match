@@ -745,7 +745,7 @@ function renderProfileCard(){
 }
 function openBpForm(){const bp=BPF[me]||{};
   $('bpName').value=bp.name||myPrefs?.org||'';$('bpTown').value=bp.town||myPrefs?.town||'';$('bpZip').value=bp.zip||'';$('bpAbout').value=bp.about||'';$('bpAddress').value=bp.address||'';$('bpPhone').value=bp.phone||'';
-  $('bpWebsite').value=(bp.website||myPrefs?.website||'').replace(/^https:\/\//,'');$('bpHours').value=bp.hours||'';$('bpFacebook').value=(bp.facebook||'').replace(/^https:\/\//,'');$('bpInstagram').value=(bp.instagram||'').replace(/^https:\/\//,'');
+  $('bpWebsite').value=(bp.website||myPrefs?.website||'').replace(/^https:\/\//,'');$('bpHours').value=bp.hours||'';$('bpPublic').checked=!!bp.page_public;$('bpLink').innerHTML=bp.page_public&&bp.slug?'Your page: <a href="/b/'+esc(bp.slug)+'/" target="_blank" rel="noopener">hometownmatch.org/b/'+esc(bp.slug)+'</a> (it appears after the next nightly update)':'';$('bpFacebook').value=(bp.facebook||'').replace(/^https:\/\//,'');$('bpInstagram').value=(bp.instagram||'').replace(/^https:\/\//,'');
   bpLogo=undefined;$('bpLogoPrev').innerHTML=logoBox(bp,bp.name||$('bpName').value);$('bpMsg').textContent='';$('bpForm').hidden=false;$('bpName').focus()}
 $('bpCancel').onclick=()=>{$('bpForm').hidden=true};
 $('bpLogoRemove').onclick=()=>{bpLogo=null;$('bpLogoPrev').textContent=initials($('bpName').value)};
@@ -766,7 +766,7 @@ $('bpForm').addEventListener('submit',async e=>{e.preventDefault();const v=id=>$
     else if(bpLogo){const ext=bpLogo.type==='image/png'?'png':'webp',path=`${me}/logo-${Date.now()}.${ext}`;
       const up=await sb.storage.from('logos').upload(path,bpLogo,{contentType:bpLogo.type,upsert:true});if(up.error)throw up.error;
       logo=sb.storage.from('logos').getPublicUrl(path).data.publicUrl}
-    await q(sb.from('business_profiles').upsert({owner:me,...(v('bpZip')||BPF[me]?.zip?{zip:v('bpZip')||null}:{}),name:v('bpName'),town:v('bpTown')||null,about:v('bpAbout')||null,address:v('bpAddress')||null,phone:v('bpPhone')||null,website:web||null,facebook:fb||null,instagram:ig||null,hours:v('bpHours')||null,logo_url:logo,updated_at:new Date().toISOString()},{onConflict:'owner'}));
+    await q(sb.from('business_profiles').upsert({owner:me,...(v('bpZip')||BPF[me]?.zip?{zip:v('bpZip')||null}:{}),name:v('bpName'),town:v('bpTown')||null,about:v('bpAbout')||null,address:v('bpAddress')||null,phone:v('bpPhone')||null,website:web||null,facebook:fb||null,instagram:ig||null,hours:v('bpHours')||null,page_public:$('bpPublic').checked,logo_url:logo,updated_at:new Date().toISOString()},{onConflict:'owner'}));
     $('bpForm').hidden=true;await loadAll();status('Your company profile is saved.')}
   catch(err){$('bpMsg').textContent=/'zip' column/.test(err.message||'')?'ZIP codes aren’t switched on yet (run zip_codes.sql). Clear the ZIP and save again.':/business_profiles|logos|bucket/i.test(err.message||'')?'Company profiles are not switched on for this site yet.':'Could not save: '+friendly(err.message||'')}
 });
@@ -783,6 +783,7 @@ function showBiz(uid){
       ${t?`<div class="btrophy">${cup(t.color,36)}<div><b>${t.name}</b><div class="note2">Has given ${giftsTxt(g.gifts)} to ${g.n} local cause${g.n===1?'':'s'}</div></div></div>`:''}
       <div class="bfacts">${fact('Website',link(bp?.website))}${fact('Phone',tel)}${fact('Address',addr)}${fact('Hours',bp?.hours?esc(bp.hours):'')}${fact('Facebook',link(bp?.facebook,'Facebook page'))}${fact('Instagram',link(bp?.instagram,'Instagram'))}</div>
       <div><h3 style="margin:0 0 10px;font-size:18px">Causes supported</h3>${causes.length?`<ul class="blist">${causes.map(({p,l})=>`<li><b>${esc(l.title)}</b><small>${esc(l.org)}${l.eventDate?' · '+esc(fmtDate(l.eventDate)):''}${p.item?' · '+esc(p.item):''}</small></li>`).join('')}</ul>`:'<p class="note2" style="margin:0">No confirmed gifts yet.</p>'}</div>
+      ${bp?.page_public&&bp.slug?`<p class="note2" style="margin:0"><a href="/b/${esc(bp.slug)}/">Shareable page: hometownmatch.org/b/${esc(bp.slug)}</a></p>`:''}
       ${uid===me?'<div class="dacts"><button type="button" class="btn outline" data-editbp="1">Edit profile</button></div>':''}
     </div>`;
   $('bizView').hidden=false;document.body.style.overflow='hidden';setTimeout(()=>$('bizSheet').querySelector('.bclose')?.focus(),30);

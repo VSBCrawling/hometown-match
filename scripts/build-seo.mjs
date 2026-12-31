@@ -7,9 +7,10 @@ const SITE = 'https://hometownmatch.org';
 const cfg = fs.readFileSync('config.js', 'utf8');
 const URL_ = cfg.match(/url:\s*"([^"]+)"/)[1], KEY = cfg.match(/key:\s*"([^"]+)"/)[1];
 const get = async t => { const r = await fetch(`${URL_}/rest/v1/${t}`, { headers: { apikey: KEY, Authorization: 'Bearer ' + KEY } }); if (!r.ok) throw new Error(t + ' ' + r.status); return r.json(); };
-let orgs, listings;
-if (process.argv[2]) ({ orgs, listings } = JSON.parse(fs.readFileSync(process.argv[2], 'utf8')));
-else { orgs = await get('org_profiles?select=owner,slug,name,town,zip,about,logo_url,cover_url,website,facebook,instagram,updated_at&order=name'); listings = await get('listings?select=id,owner,kind,org,town,title,details,event_date,time,venue,status,etype,image_url&kind=eq.event&order=event_date'); }
+let orgs, listings, businesses = [], pledges = [], confirmations = [];
+if (process.argv[2]) ({ orgs, listings, businesses = [], pledges = [], confirmations = [] } = JSON.parse(fs.readFileSync(process.argv[2], 'utf8')));
+else { orgs = await get('org_profiles?select=owner,slug,name,town,zip,about,logo_url,cover_url,website,facebook,instagram,updated_at&order=name'); listings = await get('listings?select=id,owner,kind,org,town,title,details,event_date,time,venue,status,etype,image_url&kind=eq.event&order=event_date');
+  try { businesses = await get('business_profiles?select=owner,slug,name,town,zip,about,logo_url,address,phone,website,facebook,instagram,hours&page_public=eq.true&slug=not.is.null&order=name'); pledges = await get('pledges?select=id,owner,listing_id,item,manual&manual=eq.false&limit=5000'); confirmations = await get('confirmations?select=pledge_id&limit=5000'); } catch (e) { console.log('business pages skipped: ' + e.message) } }
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const slug = t => String(t || '').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 const cap = t => String(t || '').replace(/\b\w/g, c => c.toUpperCase());
@@ -60,5 +61,22 @@ for (const [k, g] of towns) {
   write(p, page({ path: p, title: `Fundraisers in ${g.town}, PA | Hometown Match`, desc: short(`Upcoming fundraisers and local organizations in ${g.town}, PA: ${g.orgs.map(o => o.name).join(', ')}.`, 158), body, ld }));
   urls.push([p, .7]);
 }
+// One page per business that turned on "Show my page on the web": what they do and the causes they have helped.
+const confirmed = new Set(confirmations.map(c => c.pledge_id)), lById = new Map(listings.map(l => [l.id, l]));
+for (const b of businesses.filter(b => b.slug && b.name)) {
+  const p = `/b/${b.slug}/`, town = cap(b.town);
+  const gifts = pledges.filter(x => x.owner === b.owner && confirmed.has(x.id) && lById.has(x.listing_id)).map(x => ({ x, l: lById.get(x.listing_id) }));
+  const causes = [...new Set(gifts.map(({ l }) => l.org))];
+  const desc = short(`${b.name}${town ? ' in ' + town + ', PA' : ''}. ${b.about || 'A local business that gives back to the community.'}`, 158);
+  const facts = [b.address && ['Address', esc(b.address) + (town ? ', ' + esc(town) : '')], b.phone && ['Phone', esc(b.phone)], b.hours && ['Hours', esc(b.hours)], b.website && ['Website', `<a rel="noopener" href="${esc(b.website)}">${esc(b.website.replace(/^https:\/\/(www\.)?/, '').replace(/\/$/, ''))}</a>`], b.facebook && ['Facebook', `<a rel="noopener" href="${esc(b.facebook)}">Facebook page</a>`], b.instagram && ['Instagram', `<a rel="noopener" href="${esc(b.instagram)}">Instagram</a>`]].filter(Boolean);
+  const body = `${b.logo_url ? `<img class="logo" src="${esc(b.logo_url)}" alt="${esc(b.name)} logo">` : ''}<h1>${esc(b.name)}</h1><p class="meta">${esc(town)}${b.zip ? ', PA ' + esc(b.zip) : ''} · Local business giving back through Hometown Match</p>
+${b.about ? b.about.split(/\n+/).filter(x => x.replace(/[\s\u200b]/g, '')).map(x => `<p>${esc(x)}</p>`).join('') : ''}
+<h2>Causes supported</h2>${gifts.length ? `<ul>${gifts.map(({ x, l }) => `<li><b>${esc(l.title)}</b> · ${esc(l.org)}${x.item ? ' · ' + esc(x.item) : ''}</li>`).join('')}</ul>` : '<p>Gifts will be listed here as organizers confirm them.</p>'}
+${facts.length ? `<h2>Visit</h2>${facts.map(([k, v]) => `<p><b>${k}:</b> ${v}</p>`).join('')}` : ''}
+<a class="btn" href="/#biz-${esc(b.owner)}">See ${esc(b.name)} on Hometown Match</a><a class="btn" style="background:#101828" href="/#fundraisers">Local fundraisers</a>`;
+  const ld = { '@context': 'https://schema.org', '@type': 'LocalBusiness', name: b.name, url: SITE + p, ...(b.logo_url ? { logo: b.logo_url, image: b.logo_url } : {}), ...(b.about ? { description: short(b.about, 300) } : {}), ...(b.phone ? { telephone: b.phone } : {}), address: { '@type': 'PostalAddress', ...(b.address ? { streetAddress: b.address } : {}), addressLocality: town, addressRegion: 'PA', postalCode: b.zip || undefined }, sameAs: [b.website, b.facebook, b.instagram].filter(Boolean) };
+  write(p, page({ path: p, title: `${b.name}${town ? ' · ' + town + ', PA' : ''} | Hometown Match`, desc, body, ld, image: b.logo_url }));
+  urls.push([p, .6]);
+}
 fs.writeFileSync('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(([u, pr]) => `  <url><loc>${SITE}${u}</loc><lastmod>${today}</lastmod><priority>${pr}</priority></url>`).join('\n')}\n</urlset>\n`);
-console.log(`built ${orgs.length} organization pages, ${towns.size} town pages`);
+console.log(`built ${orgs.length} organization pages, ${towns.size} town pages, ${businesses.length} business pages`);
